@@ -30,7 +30,9 @@ Single-context: root `GLOSSARY.md` and `docs/adr/`. Before domain exploration, r
 
 ## General
 
-- Prefer focused checks while iterating; run relevant quality gates and tests before handoff. For docs-only changes, verify referenced paths and run `git diff --check`.
+- During iteration, run focused tests for affected code and format/lint changed files rather than rerunning full project checks after every edit. For longer frontend tasks, use `pnpm check:watch` and `pnpm exec vitest watch <test-file>` when a persistent process is available.
+- Before handoff, run the relevant full quality gates once, locally or in CI, and inspect their results. Run focused tests for the affected behavior; run broader tests for substantial changes and E2E tests when cross-system behavior warrants them. Report failures, skipped checks, and CI runs still pending; do not claim verification before checks complete.
+- For docs-only changes, verify referenced paths and run `git diff --check`.
 - Capture verbose check/test output outside the repository; inspect failures and summaries.
 - Add comments only when they provide real value. Never commit secrets.
 
