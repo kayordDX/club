@@ -436,20 +436,13 @@ public partial class AdminBookingTests(AppFixture app)
         await CleanupFacilities(db, facilityId, otherFacilityId);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task CreateBooking_WithMultipleOrMissingFacilities_IsRejected(bool missingFacility)
+    [Fact]
+    public async Task CreateBooking_WithMultipleFacilities_IsRejected()
     {
         await using var scope = app.Server.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var (slot, slotContract, facilityId) = await CreateBookingSetup(db);
         var (otherSlot, otherContract, otherFacilityId) = await CreateBookingSetup(db);
-        if (missingFacility)
-        {
-            otherSlot.FacilityId = null;
-            await db.SaveChangesAsync(app.Context.CancellationToken);
-        }
         var count = await db.Booking.CountAsync(app.Context.CancellationToken);
         var (response, _) = await app.Client.POSTAsync<BookingCreateEndpoint, BookingCreateRequest, BookingCreateResponse>(
             new BookingCreateRequest
@@ -532,7 +525,7 @@ public partial class AdminBookingTests(AppFixture app)
         var ct = app.Context.CancellationToken;
         var outletIds = await db.Facility.Where(f => facilityIds.Contains(f.Id)).Select(f => f.OutletId).ToListAsync(ct);
         await db.Booking.Where(b => b.FacilityId.HasValue && facilityIds.Contains(b.FacilityId.Value)).ExecuteDeleteAsync(ct);
-        await db.Slot.Where(s => s.FacilityId.HasValue && facilityIds.Contains(s.FacilityId.Value)).ExecuteDeleteAsync(ct);
+        await db.Slot.Where(s => facilityIds.Contains(s.FacilityId)).ExecuteDeleteAsync(ct);
         await db.UserRoles.Where(r => r.FacilityId.HasValue && facilityIds.Contains(r.FacilityId.Value)).ExecuteDeleteAsync(ct);
         await db.Outlet.Where(o => outletIds.Contains(o.Id)).ExecuteDeleteAsync(ct);
     }
@@ -551,8 +544,8 @@ public partial class AdminBookingTests(AppFixture app)
         await using var db = new AppDbContext(options, new HttpContextAccessor());
         var migrator = db.GetService<IMigrator>();
         await migrator.MigrateAsync("20260929204410_WalletVoucherGrantProvenance", ct);
-        var (_, slotContract, facilityId) = await CreateBookingSetup(db);
-        var (_, otherContract, _) = await CreateBookingSetup(db);
+        var (_, slotContract, facilityId) = await CreateBookingSetup(db, legacySchema: true);
+        var (_, otherContract, _) = await CreateBookingSetup(db, legacySchema: true);
         var facility = await db.Facility.SingleAsync(f => f.Id == facilityId, ct);
         var extra = new Extra
         {
@@ -628,7 +621,10 @@ public partial class AdminBookingTests(AppFixture app)
         }
     }
 
-    internal static async Task<(Club.Entities.Slot Slot, SlotContract SlotContract, int FacilityId)> CreateBookingSetup(AppDbContext db)
+    internal static async Task<(Club.Entities.Slot Slot, SlotContract SlotContract, int FacilityId)> CreateBookingSetup(
+        AppDbContext db,
+        bool legacySchema = false
+    )
     {
         var business = new Business { Name = $"Business_{Guid.NewGuid()}" };
         db.Business.Add(business);
@@ -677,11 +673,20 @@ public partial class AdminBookingTests(AppFixture app)
         {
             Id = Guid.NewGuid(),
             FacilityId = facility.Id,
+            Resource = new Resource
+            {
+                Name = "Test resource",
+                Facility = facility,
+                IsActive = true,
+            },
             StartDatetime = DateTime.UtcNow.AddDays(1),
             EndDatetime = DateTime.UtcNow.AddDays(1).AddHours(1),
             MaxBookings = 4,
         };
-        db.Slot.Add(slot);
+        if (legacySchema)
+            db.Resource.Add(slot.Resource!);
+        else
+            db.Slot.Add(slot);
 
         var contract = new Contract { Name = $"Contract_{Guid.NewGuid()}", IsPublic = true };
         db.Contract.Add(contract);
@@ -697,8 +702,25 @@ public partial class AdminBookingTests(AppFixture app)
             Price = 100m,
             CanPayLater = false,
         };
-        db.SlotContract.Add(slotContract);
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        if (legacySchema)
+        {
+            var ct = TestContext.Current.CancellationToken;
+            var now = DateTime.UtcNow;
+            slotContract.Id = facility.Id;
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO slot (id, resource_id, facility_id, start_datetime, end_datetime, max_bookings, created) VALUES ({slot.Id}, {slot.Resource!.Id}, {facility.Id}, {slot.StartDatetime}, {slot.EndDatetime}, {slot.MaxBookings}, {now})",
+                ct
+            );
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO slot_contract (id, slot_id, contract_id, price, can_pay_later, created) VALUES ({slotContract.Id}, {slot.Id}, {contract.Id}, {slotContract.Price}, {false}, {now})",
+                ct
+            );
+        }
+        else
+        {
+            db.SlotContract.Add(slotContract);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
 
         return (slot, slotContract, facility.Id);
     }

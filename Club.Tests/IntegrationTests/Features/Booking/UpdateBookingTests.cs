@@ -350,7 +350,7 @@ public class UpdateBookingTests(AppFixture app)
         getResponse.IsSuccessStatusCode.ShouldBeTrue();
         path.ShouldNotBeNull();
         path.BookingId.ShouldBe(createdBooking.Id);
-        path.FacilityId.ShouldBe(slot.FacilityId!.Value);
+        path.FacilityId.ShouldBe(slot.FacilityId);
         path.SlotId.ShouldBe(slot.Id);
         path.OutletSlug.ShouldNotBeNullOrEmpty();
         path.OutletName.ShouldNotBeNullOrEmpty();
@@ -516,6 +516,12 @@ public class UpdateBookingTests(AppFixture app)
         {
             Id = Guid.NewGuid(),
             FacilityId = facility.Id,
+            Resource = new Resource
+            {
+                Name = "Test resource",
+                Facility = facility,
+                IsActive = true,
+            },
             StartDatetime = DateTime.UtcNow.AddDays(1),
             EndDatetime = DateTime.UtcNow.AddDays(1).AddHours(1),
             MaxBookings = 4,

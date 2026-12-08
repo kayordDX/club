@@ -64,6 +64,12 @@ public class GetSlotsByFacilityAndDateTests(AppFixture app)
             FacilityId = facility.Id,
             StartDatetime = slotStartTime,
             EndDatetime = slotEndTime,
+            Resource = new Resource
+            {
+                Name = "Test resource",
+                Facility = facility,
+                IsActive = true,
+            },
         };
         db.Slot.Add(slot);
         await db.SaveChangesAsync(app.Context.CancellationToken);
@@ -123,6 +129,14 @@ public class GetSlotsByFacilityAndDateTests(AppFixture app)
             EndDatetime = new DateTime(tomorrow.Year, tomorrow.Month, tomorrow.Day, 11, 0, 0, DateTimeKind.Utc),
         };
 
+        var resource = new Resource
+        {
+            Name = "Test resource",
+            Facility = facility,
+            IsActive = true,
+        };
+        slotToday.Resource = resource;
+        slotTomorrow.Resource = resource;
         db.Slot.AddRange(slotToday, slotTomorrow);
         await db.SaveChangesAsync(app.Context.CancellationToken);
 
@@ -202,6 +216,15 @@ public class GetSlotsByFacilityAndDateTests(AppFixture app)
             EndDatetime = new DateTime(today.Year, today.Month, today.Day, 13, 0, 0, DateTimeKind.Utc),
         };
 
+        var resource = new Resource
+        {
+            Name = "Test resource",
+            Facility = facility,
+            IsActive = true,
+        };
+        slot1.Resource = resource;
+        slot2.Resource = resource;
+        slot3.Resource = resource;
         db.Slot.AddRange(slot1, slot2, slot3);
         await db.SaveChangesAsync(app.Context.CancellationToken);
 
@@ -343,6 +366,18 @@ public class GetSlotsByFacilityAndDateTests(AppFixture app)
             EndDatetime = new DateTime(today.Year, today.Month, today.Day, 11, 0, 0, DateTimeKind.Utc),
         };
 
+        slot1.Resource = new Resource
+        {
+            Name = "Test resource 1",
+            Facility = facility1,
+            IsActive = true,
+        };
+        slot2.Resource = new Resource
+        {
+            Name = "Test resource 2",
+            Facility = facility2,
+            IsActive = true,
+        };
         db.Slot.AddRange(slot1, slot2);
         await db.SaveChangesAsync(app.Context.CancellationToken);
 

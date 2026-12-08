@@ -24,8 +24,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IHttpContextAc
     public DbSet<Business> Business => Set<Business>();
     public DbSet<Contract> Contract => Set<Contract>();
     public DbSet<ContractFacility> ContractFacility => Set<ContractFacility>();
+    public DbSet<ContractRate> ContractRate => Set<ContractRate>();
+    public DbSet<ContractRateRule> ContractRateRule => Set<ContractRateRule>();
     public DbSet<ContractVoucher> ContractVoucher => Set<ContractVoucher>();
     public DbSet<EmailLog> EmailLog => Set<EmailLog>();
+    public DbSet<Event> Event => Set<Event>();
     public DbSet<Extra> Extra => Set<Extra>();
     public DbSet<ExtraBooking> ExtraBooking => Set<ExtraBooking>();
     public DbSet<Facility> Facility => Set<Facility>();

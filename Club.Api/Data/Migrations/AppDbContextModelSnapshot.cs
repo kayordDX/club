@@ -18,7 +18,7 @@ namespace Club.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -343,6 +343,144 @@ namespace Club.Data.Migrations
                     b.ToTable("contract_facility", (string)null);
                 });
 
+            modelBuilder.Entity("Club.Entities.ContractRate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("CanPayLater")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_pay_later");
+
+                    b.Property<int>("ContractId")
+                        .HasColumnType("integer")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<decimal>("DefaultPrice")
+                        .HasColumnType("numeric")
+                        .HasColumnName("default_price");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("FacilityId")
+                        .HasColumnType("integer")
+                        .HasColumnName("facility_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTime?>("LastModified")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_modified_by");
+
+                    b.Property<int?>("ValidationId")
+                        .HasColumnType("integer")
+                        .HasColumnName("validation_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contract_rate");
+
+                    b.HasIndex("ValidationId")
+                        .HasDatabaseName("ix_contract_rate_validation_id");
+
+                    b.HasIndex("ContractId", "FacilityId")
+                        .HasDatabaseName("ix_contract_rate_contract_id_facility_id");
+
+                    b.ToTable("contract_rate", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_contract_rate_default_price", "default_price >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Club.Entities.ContractRateRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ContractRateId")
+                        .HasColumnType("integer")
+                        .HasColumnName("contract_rate_id");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTime?>("LastModified")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_modified_by");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("numeric")
+                        .HasColumnName("price");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer")
+                        .HasColumnName("priority");
+
+                    b.Property<TimeOnly?>("StartTimeBefore")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("start_time_before");
+
+                    b.Property<TimeOnly?>("StartTimeFrom")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("start_time_from");
+
+                    b.Property<int?>("Weekday")
+                        .HasColumnType("integer")
+                        .HasColumnName("weekday");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contract_rate_rule");
+
+                    b.HasIndex("ContractRateId", "Priority")
+                        .IsUnique()
+                        .HasDatabaseName("ix_contract_rate_rule_contract_rate_id_priority");
+
+                    b.ToTable("contract_rate_rule", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_contract_rate_rule_conditions", "weekday IS NOT NULL OR start_time_from IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_contract_rate_rule_price", "price >= 0");
+
+                            t.HasCheckConstraint("ck_contract_rate_rule_time", "(start_time_from IS NULL AND start_time_before IS NULL) OR (start_time_from IS NOT NULL AND start_time_before IS NOT NULL AND start_time_from < start_time_before)");
+
+                            t.HasCheckConstraint("ck_contract_rate_rule_weekday", "weekday IS NULL OR weekday BETWEEN 0 AND 6");
+                        });
+                });
+
             modelBuilder.Entity("Club.Entities.ContractVoucher", b =>
                 {
                     b.Property<int>("ContractId")
@@ -414,6 +552,61 @@ namespace Club.Data.Migrations
                         .HasDatabaseName("ix_email_log_is_sent_created_at_utc");
 
                     b.ToTable("email_log", (string)null);
+                });
+
+            modelBuilder.Entity("Club.Entities.Event", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<int>("FacilityId")
+                        .HasColumnType("integer")
+                        .HasColumnName("facility_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTime?>("LastModified")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified");
+
+                    b.Property<Guid?>("LastModifiedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_modified_by");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_event");
+
+                    b.HasAlternateKey("Id", "FacilityId")
+                        .HasName("ak_event_id_facility_id");
+
+                    b.HasIndex("FacilityId")
+                        .HasDatabaseName("ix_event_facility_id");
+
+                    b.ToTable("event", (string)null);
                 });
 
             modelBuilder.Entity("Club.Entities.Extra", b =>
@@ -1103,6 +1296,9 @@ namespace Club.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_resource");
 
+                    b.HasAlternateKey("Id", "FacilityId")
+                        .HasName("ak_resource_id_facility_id");
+
                     b.HasIndex("FacilityId")
                         .HasDatabaseName("ix_resource_facility_id");
 
@@ -1160,7 +1356,11 @@ namespace Club.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("end_datetime");
 
-                    b.Property<int?>("FacilityId")
+                    b.Property<int?>("EventId")
+                        .HasColumnType("integer")
+                        .HasColumnName("event_id");
+
+                    b.Property<int>("FacilityId")
                         .HasColumnType("integer")
                         .HasColumnName("facility_id");
 
@@ -1176,7 +1376,7 @@ namespace Club.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("max_bookings");
 
-                    b.Property<int?>("ResourceId")
+                    b.Property<int>("ResourceId")
                         .HasColumnType("integer")
                         .HasColumnName("resource_id");
 
@@ -1190,8 +1390,11 @@ namespace Club.Data.Migrations
                     b.HasIndex("FacilityId")
                         .HasDatabaseName("ix_slot_facility_id");
 
-                    b.HasIndex("ResourceId")
-                        .HasDatabaseName("ix_slot_resource_id");
+                    b.HasIndex("EventId", "FacilityId")
+                        .HasDatabaseName("ix_slot_event_id_facility_id");
+
+                    b.HasIndex("ResourceId", "FacilityId")
+                        .HasDatabaseName("ix_slot_resource_id_facility_id");
 
                     b.ToTable("slot", (string)null);
                 });
@@ -1311,6 +1514,10 @@ namespace Club.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("contract_id");
 
+                    b.Property<int?>("ContractRateId")
+                        .HasColumnType("integer")
+                        .HasColumnName("contract_rate_id");
+
                     b.Property<DateTime>("Created")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created");
@@ -1348,6 +1555,9 @@ namespace Club.Data.Migrations
 
                     b.HasIndex("ContractId")
                         .HasDatabaseName("ix_slot_contract_contract_id");
+
+                    b.HasIndex("ContractRateId")
+                        .HasDatabaseName("ix_slot_contract_contract_rate_id");
 
                     b.HasIndex("SlotId")
                         .HasDatabaseName("ix_slot_contract_slot_id");
@@ -1418,6 +1628,12 @@ namespace Club.Data.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("text")
                         .HasColumnName("concurrency_stamp");
+
+                    b.Property<DateTime?>("Created")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<string>("Email")
                         .HasMaxLength(256)
@@ -2140,6 +2356,38 @@ namespace Club.Data.Migrations
                     b.Navigation("Facility");
                 });
 
+            modelBuilder.Entity("Club.Entities.ContractRate", b =>
+                {
+                    b.HasOne("Club.Entities.Validation", "Validation")
+                        .WithMany()
+                        .HasForeignKey("ValidationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_contract_rate_validation_validation_id");
+
+                    b.HasOne("Club.Entities.ContractFacility", "ContractFacility")
+                        .WithMany()
+                        .HasForeignKey("ContractId", "FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_contract_rate_contract_facility_contract_id_facility_id");
+
+                    b.Navigation("ContractFacility");
+
+                    b.Navigation("Validation");
+                });
+
+            modelBuilder.Entity("Club.Entities.ContractRateRule", b =>
+                {
+                    b.HasOne("Club.Entities.ContractRate", "ContractRate")
+                        .WithMany("Rules")
+                        .HasForeignKey("ContractRateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_contract_rate_rule_contract_rate_contract_rate_id");
+
+                    b.Navigation("ContractRate");
+                });
+
             modelBuilder.Entity("Club.Entities.ContractVoucher", b =>
                 {
                     b.HasOne("Club.Entities.Contract", "Contract")
@@ -2159,6 +2407,18 @@ namespace Club.Data.Migrations
                     b.Navigation("Contract");
 
                     b.Navigation("Voucher");
+                });
+
+            modelBuilder.Entity("Club.Entities.Event", b =>
+                {
+                    b.HasOne("Club.Entities.Facility", "Facility")
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_facility_facility_id");
+
+                    b.Navigation("Facility");
                 });
 
             modelBuilder.Entity("Club.Entities.Extra", b =>
@@ -2352,12 +2612,26 @@ namespace Club.Data.Migrations
                     b.HasOne("Club.Entities.Facility", "Facility")
                         .WithMany("Slots")
                         .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
                         .HasConstraintName("fk_slot_facility_facility_id");
+
+                    b.HasOne("Club.Entities.Event", "Event")
+                        .WithMany("Slots")
+                        .HasForeignKey("EventId", "FacilityId")
+                        .HasPrincipalKey("Id", "FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_slot_event_event_id_facility_id");
 
                     b.HasOne("Club.Entities.Resource", "Resource")
                         .WithMany("Slots")
-                        .HasForeignKey("ResourceId")
-                        .HasConstraintName("fk_slot_resource_resource_id");
+                        .HasForeignKey("ResourceId", "FacilityId")
+                        .HasPrincipalKey("Id", "FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_slot_resource_resource_id_facility_id");
+
+                    b.Navigation("Event");
 
                     b.Navigation("Facility");
 
@@ -2385,6 +2659,12 @@ namespace Club.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_slot_contract_contract_contract_id");
 
+                    b.HasOne("Club.Entities.ContractRate", "ContractRate")
+                        .WithMany()
+                        .HasForeignKey("ContractRateId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_slot_contract_contract_rate_contract_rate_id");
+
                     b.HasOne("Club.Entities.Slot", "Slot")
                         .WithMany("SlotContracts")
                         .HasForeignKey("SlotId")
@@ -2398,6 +2678,8 @@ namespace Club.Data.Migrations
                         .HasConstraintName("fk_slot_contract_validation_validation_id");
 
                     b.Navigation("Contract");
+
+                    b.Navigation("ContractRate");
 
                     b.Navigation("Slot");
 
@@ -2689,6 +2971,16 @@ namespace Club.Data.Migrations
             modelBuilder.Entity("Club.Entities.Contract", b =>
                 {
                     b.Navigation("ContractFacilities");
+                });
+
+            modelBuilder.Entity("Club.Entities.ContractRate", b =>
+                {
+                    b.Navigation("Rules");
+                });
+
+            modelBuilder.Entity("Club.Entities.Event", b =>
+                {
+                    b.Navigation("Slots");
                 });
 
             modelBuilder.Entity("Club.Entities.Facility", b =>
