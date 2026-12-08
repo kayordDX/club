@@ -1,7 +1,6 @@
 using Club.Common.Enums;
 using Club.Data;
 using Microsoft.EntityFrameworkCore;
-using TickerQ.Utilities.Base;
 
 namespace Club.Jobs;
 
@@ -9,17 +8,12 @@ public class FunctionJob(AppDbContext dbContext)
 {
     private readonly AppDbContext _dbContext = dbContext;
 
-    [TickerFunction("Sql")]
-    public async Task RawSql(TickerFunctionContext<string> tickerContext, CancellationToken ct)
+    public async Task RawSql(string sql, CancellationToken ct)
     {
         _dbContext.Database.SetCommandTimeout(TimeSpan.FromMinutes(2));
-        var sql = tickerContext.Request;
-        if (sql == null)
-            return;
         await _dbContext.Database.ExecuteSqlRawAsync(sql, ct);
     }
 
-    [TickerFunction("ClearExpiredBookings", "0 * * * * *")]
     public async Task ClearExpiredBookings(CancellationToken ct)
     {
         // Expiry releases capacity through ReservationRules.ActiveReservations, not by deleting players.
