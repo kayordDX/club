@@ -55,9 +55,9 @@ public static class BookingMutationValidation
 
         var selectedContracts = request.Bookings.Select(x => contracts.First(y => y.Id == x.SlotContractId)).ToList();
         var facilityIds = selectedContracts.Select(x => x.Slot.FacilityId).Distinct().ToArray();
-        if (facilityIds.Length != 1 || !facilityIds[0].HasValue)
+        if (facilityIds.Length != 1)
             return (null, new(400, "All slots must belong to the same facility."));
-        var facilityId = facilityIds[0]!.Value;
+        var facilityId = facilityIds[0];
         var ownerContracts = await db.UserContract.Where(x => x.UserId == ownerId && x.IsActive).ToListAsync(ct);
         var isManager =
             allowManagerContractBypass

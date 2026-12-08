@@ -42,6 +42,7 @@ public class CreateBookingTests(AppFixture app)
             EndDatetime = DateTime.UtcNow.AddDays(1).AddHours(1),
             MaxBookings = 4,
         };
+        slot.Resource = new Resource { Name = "Test resource", Facility = facility, IsActive = true };
         db.Slot.Add(slot);
 
         var contract = new Contract { Name = $"Contract_{Guid.NewGuid()}", IsPublic = true };
@@ -243,6 +244,7 @@ public class CreateBookingTests(AppFixture app)
             EndDatetime = DateTime.UtcNow.AddDays(1).AddHours(1),
             MaxBookings = 4,
         };
+        slot.Resource = new Resource { Name = "Test resource", Facility = facility, IsActive = true };
         db.Slot.Add(slot);
 
         var contract = new Contract { Name = $"Contract_{Guid.NewGuid()}", IsPublic = isPublic };

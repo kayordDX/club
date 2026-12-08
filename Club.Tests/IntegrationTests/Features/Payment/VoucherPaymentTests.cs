@@ -316,7 +316,7 @@ public class VoucherPaymentTests(AppFixture app)
         await using var scope = app.Server.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var (booking, template) = await SetupAsync(db);
-        var facilityId = booking.SlotContractBookings.First().SlotContract.Slot.FacilityId!.Value;
+        var facilityId = booking.SlotContractBookings.First().SlotContract.Slot.FacilityId;
         await AssignManagerAsync(db, facilityId);
         UserContract? membership = null;
         if (contractSource)
@@ -399,7 +399,7 @@ public class VoucherPaymentTests(AppFixture app)
         await using var scope = app.Server.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var (booking, template) = await SetupAsync(db);
-        var facilityId = booking.SlotContractBookings.First().SlotContract.Slot.FacilityId!.Value;
+        var facilityId = booking.SlotContractBookings.First().SlotContract.Slot.FacilityId;
         if (invalid != "unauthorized")
             await AssignManagerAsync(db, facilityId);
         if (invalid == "facility")

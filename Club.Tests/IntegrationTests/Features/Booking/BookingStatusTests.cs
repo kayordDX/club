@@ -153,6 +153,8 @@ public partial class AdminBookingTests
             (await SetAdminStatus(facilityId, newBooking!.Id, BookingStatusEnum.Cancelled)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         }
         var (otherSlot, otherContract, otherFacilityId) = await CreateBookingSetup(db);
+        otherSlot.Resource = slot.Resource;
+        otherSlot.ResourceId = slot.ResourceId;
         otherSlot.FacilityId = facilityId;
         await db.SaveChangesAsync(ct);
         var editId = await CreateStatusBooking(otherSlot, otherContract);

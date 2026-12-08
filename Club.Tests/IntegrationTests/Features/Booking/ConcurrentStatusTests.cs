@@ -19,6 +19,8 @@ public partial class AdminBookingTests
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var (slot, contract, facilityId) = await CreateBookingSetup(db);
         var (otherSlot, otherContract, otherFacilityId) = await CreateBookingSetup(db);
+        otherSlot.Resource = slot.Resource;
+        otherSlot.ResourceId = slot.ResourceId;
         otherSlot.FacilityId = facilityId;
         await db.SaveChangesAsync(ct);
         await AssignManagerRole(db, facilityId);

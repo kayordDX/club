@@ -576,6 +576,7 @@ public class AdminBookingPaymentTests(AppFixture app)
         {
             Id = Guid.NewGuid(),
             FacilityId = source.FacilityId,
+            ResourceId = source.ResourceId,
             StartDatetime = source.StartDatetime.AddHours(2),
             EndDatetime = source.EndDatetime?.AddHours(2),
             MaxBookings = 4,
