@@ -35,11 +35,14 @@ public class VoucherGrantMigrationTests(AppFixture app)
             LastName = "Owner",
             LastSync = DateTime.UtcNow,
         };
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
             INSERT INTO "user" (id, user_name, first_name, last_name, last_sync, access_failed_count, email_confirmed,
                 lockout_enabled, phone_number_confirmed, two_factor_enabled)
             VALUES ({user.Id}, {user.UserName}, {user.FirstName}, {user.LastName}, {user.LastSync}, {0}, {false}, {false}, {false}, {false})
-            """, ct);
+            """,
+            ct
+        );
         db.Users.Attach(user);
         var wallet = new Wallet { Id = Guid.NewGuid(), User = user };
         var voucher = new Voucher { Name = "Legacy credit", RedemptionKind = VoucherRedemptionKind.Credit };

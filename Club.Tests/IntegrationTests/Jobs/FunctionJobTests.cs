@@ -56,7 +56,12 @@ public class FunctionJobTests(AppFixture app)
         {
             Id = Guid.NewGuid(),
             FacilityId = facility.Id,
-            Resource = new Resource { Name = "Test resource", Facility = facility, IsActive = true },
+            Resource = new Resource
+            {
+                Name = "Test resource",
+                Facility = facility,
+                IsActive = true,
+            },
             StartDatetime = DateTime.UtcNow.AddHours(1),
             EndDatetime = DateTime.UtcNow.AddHours(2),
             MaxBookings = 2,

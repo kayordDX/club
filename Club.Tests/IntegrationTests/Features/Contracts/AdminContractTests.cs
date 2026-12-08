@@ -169,7 +169,12 @@ public class AdminContractTests(AppFixture app)
         {
             Id = Guid.NewGuid(),
             FacilityId = facilityId,
-            Resource = new Resource { Name = "Test resource", Facility = facility, IsActive = true },
+            Resource = new Resource
+            {
+                Name = "Test resource",
+                Facility = facility,
+                IsActive = true,
+            },
             StartDatetime = DateTime.UtcNow.AddDays(1),
             EndDatetime = DateTime.UtcNow.AddDays(1).AddHours(1),
             MaxBookings = 4,

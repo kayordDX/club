@@ -621,7 +621,10 @@ public partial class AdminBookingTests(AppFixture app)
         }
     }
 
-    internal static async Task<(Club.Entities.Slot Slot, SlotContract SlotContract, int FacilityId)> CreateBookingSetup(AppDbContext db, bool legacySchema = false)
+    internal static async Task<(Club.Entities.Slot Slot, SlotContract SlotContract, int FacilityId)> CreateBookingSetup(
+        AppDbContext db,
+        bool legacySchema = false
+    )
     {
         var business = new Business { Name = $"Business_{Guid.NewGuid()}" };
         db.Business.Add(business);
@@ -670,7 +673,12 @@ public partial class AdminBookingTests(AppFixture app)
         {
             Id = Guid.NewGuid(),
             FacilityId = facility.Id,
-            Resource = new Resource { Name = "Test resource", Facility = facility, IsActive = true },
+            Resource = new Resource
+            {
+                Name = "Test resource",
+                Facility = facility,
+                IsActive = true,
+            },
             StartDatetime = DateTime.UtcNow.AddDays(1),
             EndDatetime = DateTime.UtcNow.AddDays(1).AddHours(1),
             MaxBookings = 4,
@@ -700,9 +708,13 @@ public partial class AdminBookingTests(AppFixture app)
             var now = DateTime.UtcNow;
             slotContract.Id = facility.Id;
             await db.Database.ExecuteSqlInterpolatedAsync(
-                $"INSERT INTO slot (id, resource_id, facility_id, start_datetime, end_datetime, max_bookings, created) VALUES ({slot.Id}, {slot.Resource!.Id}, {facility.Id}, {slot.StartDatetime}, {slot.EndDatetime}, {slot.MaxBookings}, {now})", ct);
+                $"INSERT INTO slot (id, resource_id, facility_id, start_datetime, end_datetime, max_bookings, created) VALUES ({slot.Id}, {slot.Resource!.Id}, {facility.Id}, {slot.StartDatetime}, {slot.EndDatetime}, {slot.MaxBookings}, {now})",
+                ct
+            );
             await db.Database.ExecuteSqlInterpolatedAsync(
-                $"INSERT INTO slot_contract (id, slot_id, contract_id, price, can_pay_later, created) VALUES ({slotContract.Id}, {slot.Id}, {contract.Id}, {slotContract.Price}, {false}, {now})", ct);
+                $"INSERT INTO slot_contract (id, slot_id, contract_id, price, can_pay_later, created) VALUES ({slotContract.Id}, {slot.Id}, {contract.Id}, {slotContract.Price}, {false}, {now})",
+                ct
+            );
         }
         else
         {

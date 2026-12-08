@@ -11,9 +11,17 @@ public class SlotConfig : IEntityTypeConfiguration<Slot>
         builder.Property(x => x.FacilityId).IsRequired();
         builder.Property(x => x.ResourceId).IsRequired();
         builder.HasOne(x => x.Facility).WithMany(x => x.Slots).HasForeignKey(x => x.FacilityId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(x => x.Resource).WithMany(x => x.Slots).HasForeignKey(x => new { x.ResourceId, x.FacilityId })
-            .HasPrincipalKey(x => new { x.Id, x.FacilityId }).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(x => x.Event).WithMany(x => x.Slots).HasForeignKey(x => new { x.EventId, x.FacilityId })
-            .HasPrincipalKey(x => new { x.Id, x.FacilityId }).OnDelete(DeleteBehavior.Restrict);
+        builder
+            .HasOne(x => x.Resource)
+            .WithMany(x => x.Slots)
+            .HasForeignKey(x => new { x.ResourceId, x.FacilityId })
+            .HasPrincipalKey(x => new { x.Id, x.FacilityId })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder
+            .HasOne(x => x.Event)
+            .WithMany(x => x.Slots)
+            .HasForeignKey(x => new { x.EventId, x.FacilityId })
+            .HasPrincipalKey(x => new { x.Id, x.FacilityId })
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

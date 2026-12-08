@@ -87,8 +87,7 @@ public class BookingVoucherService(AppDbContext db)
         {
             foreach (
                 var slot in booking.SlotContractBookings.Where(x =>
-                    facilities.Contains(x.SlotContract.Slot.FacilityId)
-                    && ValidDate(x.SlotContract.Slot.StartDatetime)
+                    facilities.Contains(x.SlotContract.Slot.FacilityId) && ValidDate(x.SlotContract.Slot.StartDatetime)
                 )
             )
             {

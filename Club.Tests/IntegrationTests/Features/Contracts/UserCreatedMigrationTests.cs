@@ -30,17 +30,25 @@ public class UserCreatedMigrationTests(AppFixture app)
         var now = DateTime.UtcNow;
         var firstName = "Legacy";
         var lastName = "User";
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
             INSERT INTO "user" (id, first_name, last_name, last_sync, access_failed_count, email_confirmed,
                 lockout_enabled, phone_number_confirmed, two_factor_enabled)
             VALUES ({legacyId}, {firstName}, {lastName}, {now}, {0}, {false}, {false}, {false}, {false})
-            """, ct);
+            """,
+            ct
+        );
         await migrator.MigrateAsync(cancellationToken: ct);
         var legacy = await db.Users.SingleAsync(x => x.Id == legacyId, ct);
         legacy.Created.ShouldBeNull();
 
         var before = DateTime.UtcNow;
-        var user = new User { Id = Guid.NewGuid(), FirstName = "New", LastName = "User" };
+        var user = new User
+        {
+            Id = Guid.NewGuid(),
+            FirstName = "New",
+            LastName = "User",
+        };
         db.Users.Add(user);
         await db.SaveChangesAsync(ct);
         var after = DateTime.UtcNow;

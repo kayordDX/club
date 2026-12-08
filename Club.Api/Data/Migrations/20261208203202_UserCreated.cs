@@ -11,11 +11,7 @@ namespace Club.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<DateTime>(
-                name: "created",
-                table: "user",
-                type: "timestamp with time zone",
-                nullable: true);
+            migrationBuilder.AddColumn<DateTime>(name: "created", table: "user", type: "timestamp with time zone", nullable: true);
 
             migrationBuilder.Sql("ALTER TABLE \"user\" ALTER COLUMN created SET DEFAULT CURRENT_TIMESTAMP;");
         }
@@ -23,9 +19,7 @@ namespace Club.Data.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "created",
-                table: "user");
+            migrationBuilder.DropColumn(name: "created", table: "user");
         }
     }
 }
