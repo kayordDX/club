@@ -9,5 +9,6 @@ public class UserConfig : IEntityTypeConfiguration<User>
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.ToTable("user");
+        builder.Property(x => x.Created).HasDefaultValueSql("CURRENT_TIMESTAMP");
     }
 }
