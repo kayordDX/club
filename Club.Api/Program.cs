@@ -4,7 +4,6 @@ using Npgsql;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
-using TickerQ.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,7 +17,7 @@ builder.Services.ConfigureHealth(builder.Configuration);
 builder.Services.ConfigureCors(builder.Configuration);
 
 builder.Services.ConfigureEF(builder.Configuration, builder.Environment);
-builder.Services.ConfigureTickerQ(builder.Configuration);
+builder.Services.ConfigureBackgroundJobs(builder.Configuration, builder.Environment);
 builder.Services.ConfigureGeneral(builder.Configuration);
 builder.Services.ConfigurePayments(builder.Configuration);
 builder.Services.ConfigureAuth(builder.Configuration, builder.Environment);
@@ -44,7 +43,12 @@ if (!app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+{
+    app.UseMiddleware<JobMasterBasicAuthMiddleware>();
+}
+
 app.UseApi();
 app.MapDefaultEndpoints();
-app.UseTickerQ();
+await app.UseBackgroundJobsAsync();
 app.Run();

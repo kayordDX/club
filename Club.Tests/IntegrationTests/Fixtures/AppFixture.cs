@@ -1,3 +1,5 @@
+using System.Net.Http.Headers;
+using System.Text;
 using Club.Data;
 using Club.Entities;
 using Club.Services;
@@ -49,6 +51,7 @@ public class AppFixture : AppFixture<Program>, IAsyncLifetime
 
     protected override void ConfigureApp(IWebHostBuilder builder)
     {
+        builder.UseSetting("ConnectionStrings:DefaultConnection", _connectionString);
         builder.ConfigureAppConfiguration(
             (context, config) =>
             {
@@ -61,6 +64,8 @@ public class AppFixture : AppFixture<Program>, IAsyncLifetime
                     {
                         ["ConnectionStrings:DefaultConnection"] = _connectionString,
                         ["ConnectionStrings:Redis"] = _redisConnectionString,
+                        ["JobMaster:Dashboard:Username"] = "test-admin",
+                        ["JobMaster:Dashboard:Password"] = "test-password",
                     }
                 );
             }
@@ -112,6 +117,10 @@ public class AppFixture : AppFixture<Program>, IAsyncLifetime
 
     protected override async ValueTask SetupAsync()
     {
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Basic",
+            Convert.ToBase64String(Encoding.UTF8.GetBytes("test-admin:test-password"))
+        );
         // Apply migrations on the test database
         await using var scope = Server.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
