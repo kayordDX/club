@@ -1,5 +1,10 @@
 [
   {
+    "label": "Check",
+    "command": "mise run check",
+    "tags": ["test"],
+  },
+  {
     "label": "Build",
     "command": "dotnet build ./Club.Api",
     "tags": ["run"],

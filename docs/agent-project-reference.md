@@ -19,23 +19,47 @@ Load this when the task needs project layout, commands, or domain-specific conve
 
 ## Quality Gates
 
-Run relevant gates after the changeset; format before linting.
+Fast local check (default; mise runs only tasks whose declared `sources` changed, with backend and frontend tasks in parallel):
 
-Frontend, from `client/`:
+```sh
+mise run check
+```
+
+It runs backend CSharpier format check, solution build, unit tests, and frontend Prettier, ESLint on changed files, type-check, and related Vitest tests. Backend integration tests and isolated browser tests are skipped unless requested; GitHub Actions runs the full suites.
+
+Side-only checks and focused suites:
+
+```sh
+mise run check:api
+mise run check:client
+mise run test:api:integration --filter-class <FullyQualifiedClassName>
+mise run test:client:isolated
+```
+
+Full local gates (CI-equivalent, no Aspire-dependent E2E):
+
+```sh
+mise run check:full
+```
+
+Individual full commands remain available when needed. Frontend, from `client/`:
 
 ```sh
 pnpm format
 pnpm check
 pnpm lint
-pnpm test
+pnpm test:unit
+pnpm test:e2e:diagnostics
+pnpm test:e2e:payments
 ```
 
 Backend, from the repository root:
 
 ```sh
-dotnet build
+dotnet build club.slnx
 csharpier check .
-dotnet test
+dotnet test Club.Tests/UnitTests/UnitTests.csproj --no-build
+dotnet test Club.Tests/IntegrationTests/IntegrationTests.csproj --no-build
 ```
 
 Use `csharpier format .` to fix backend formatting. Frontend E2E requires the Aspire stack; start it with `aspire start`, run `pnpm test:e2e` from `client/`, then stop it with `aspire stop`.
@@ -44,6 +68,7 @@ Focused backend integration test:
 
 ```sh
 dotnet test Club.Tests/IntegrationTests/IntegrationTests.csproj -- --filter-class <FullyQualifiedClassName>
+# or: mise run test:api:integration --filter-class <FullyQualifiedClassName>
 ```
 
 ## Conventions and Domain Facts
