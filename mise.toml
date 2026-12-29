@@ -33,6 +33,215 @@ flag "-c --context <context>" {
 '''
 run = "dotnet ef migrations remove --project Club.Api/Club.Api.csproj -c ${usage_context?}"
 
+[tasks.sync-client]
+description = "Sync SvelteKit generated files"
+run = "pnpm --dir client exec svelte-kit sync"
+
+[tasks."check:api:format"]
+description = "Check backend formatting with CSharpier"
+run = "csharpier check ."
+sources = ["**/*.cs", ".csharpierrc.yaml"]
+outputs = []
+output = "summary"
+
+[tasks."check:api:build"]
+description = "Build backend solution"
+run = "dotnet build club.slnx --nologo -v:q"
+sources = [
+    "Club.Api/**",
+    "Club.Tests/**",
+    "Club.ServiceDefaults/**",
+    "Club.AppHost/**",
+    "Directory.Build.props",
+    "Directory.Packages.props",
+    "club.slnx",
+    "global.json",
+    ".config/dotnet-tools.json",
+    ".editorconfig",
+]
+outputs = []
+output = "summary"
+
+[tasks."check:api:unit"]
+description = "Run backend unit tests"
+depends = ["check:api:build"]
+run = "dotnet test Club.Tests/UnitTests/UnitTests.csproj --no-build --nologo"
+sources = [
+    "Club.Api/**",
+    "Club.Tests/**",
+    "Club.ServiceDefaults/**",
+    "Club.AppHost/**",
+    "Directory.Build.props",
+    "Directory.Packages.props",
+    "club.slnx",
+    "global.json",
+    ".editorconfig",
+]
+outputs = []
+output = "summary"
+
+[tasks."check:client:format"]
+description = "Check client formatting with Prettier"
+run = "pnpm --dir client exec prettier --check . --cache"
+sources = ["client/**"]
+outputs = []
+output = "summary"
+
+[tasks."check:client:lint"]
+description = "Lint changed client files"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+cd client
+if [ "${MISE_AFFECTED:-}" = 1 ]; then
+    files=()
+    while IFS= read -r file; do
+        files+=("$file")
+    done < <(
+        {
+            git -C .. diff --name-only --diff-filter=ACMR "$MISE_AFFECTED_BASE" -- client
+            git -C .. ls-files --others --exclude-standard -- client
+        } | grep -E '^client/.*\.(js|mjs|cjs|ts|svelte)$' \
+          | grep -Ev '^client/(src/lib/api/generated|src/lib/api/remote|src/lib/server/api/generated)/' \
+          | sed 's#^client/##' | sort -u || true
+    )
+    if [ "${files[*]:-}" = "" ]; then
+        echo "No changed lintable client files."
+        exit 0
+    fi
+    exec pnpm exec eslint "${files[@]}"
+fi
+exec pnpm exec eslint .
+'''
+sources = ["client/**/*.js", "client/**/*.mjs", "client/**/*.cjs", "client/**/*.ts", "client/**/*.svelte", "client/*.js", "client/*.mjs", "client/*.cjs", "client/*.ts"]
+outputs = []
+output = "summary"
+
+[tasks."check:client:typecheck"]
+description = "Type-check client with svelte-check"
+depends = ["sync-client"]
+run = "pnpm --dir client exec svelte-check --tsconfig ./tsconfig.json"
+sources = [
+    "client/**/*.svelte",
+    "client/**/*.ts",
+    "client/**/*.js",
+    "client/*.js",
+    "client/*.ts",
+    "client/tsconfig.json",
+    "client/package.json",
+    "client/pnpm-lock.yaml",
+]
+outputs = []
+output = "summary"
+
+[tasks."check:client:unit"]
+description = "Run related client unit tests"
+depends = ["sync-client"]
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+cd client
+if [ "${MISE_AFFECTED:-}" = 1 ]; then
+    files=()
+    while IFS= read -r file; do
+        files+=("$file")
+    done < <(
+        {
+            git -C .. diff --name-only --diff-filter=ACMR "$MISE_AFFECTED_BASE" -- client/src
+            git -C .. ls-files --others --exclude-standard -- client/src
+        } | grep -E '^client/src/.*\.(svelte|ts|js|mjs)$' \
+          | sed 's#^client/##' | sort -u || true
+    )
+    config_changed=$(
+        {
+            git -C .. diff --name-only --diff-filter=ACMR "$MISE_AFFECTED_BASE" -- \
+                client/package.json client/pnpm-lock.yaml client/tsconfig.json \
+                client/vite.config.ts client/vite.config.js client/vitest-setup-client.ts
+            git -C .. ls-files --others --exclude-standard -- \
+                client/package.json client/pnpm-lock.yaml client/tsconfig.json \
+                client/vite.config.ts client/vite.config.js client/vitest-setup-client.ts
+        } | sort -u || true
+    )
+    if [ -n "$config_changed" ] || [ "${files[*]:-}" = "" ]; then
+        exec pnpm exec vitest run --passWithNoTests
+    fi
+    exec pnpm exec vitest related --run --passWithNoTests "${files[@]}"
+fi
+exec pnpm exec vitest run --passWithNoTests
+'''
+sources = [
+    "client/src/**",
+    "client/vite.config.ts",
+    "client/vite.config.js",
+    "client/vitest-setup-client.ts",
+    "client/tsconfig.json",
+    "client/package.json",
+    "client/pnpm-lock.yaml",
+]
+outputs = []
+output = "summary"
+
+[tasks."check:api"]
+description = "Run all backend checks"
+depends = ["check:api:format", "check:api:unit"]
+
+[tasks."check:client"]
+description = "Run all frontend checks"
+depends = ["check:client:*"]
+
+[tasks.check]
+description = "Fast changed-scoped checks for backend and frontend"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+base="${MISE_AFFECTED_BASE:-origin/main}"
+if ! git rev-parse --verify --quiet "$base" >/dev/null; then
+    base="HEAD"
+fi
+exec mise run --affected --affected-base "$base" 'check:{api,client}:**'
+'''
+
+[tasks."test:api:integration"]
+description = "Run backend integration tests (optional xUnit arguments)"
+depends = ["check:api:build"]
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if [ "${1:-}" = "--" ]; then
+    shift
+fi
+args=()
+if [ "$#" -gt 0 ]; then
+    args=(-- "$@")
+fi
+exec dotnet test Club.Tests/IntegrationTests/IntegrationTests.csproj --no-build --nologo "${args[@]}"
+'''
+outputs = []
+output = "summary"
+
+[tasks."test:client:diagnostics"]
+description = "Run client runtime diagnostics regression tests"
+run = "pnpm --dir client run test:e2e:diagnostics"
+outputs = []
+output = "summary"
+
+[tasks."test:client:payments"]
+description = "Run isolated client browser tests"
+run = "pnpm --dir client run test:e2e:payments"
+outputs = []
+output = "summary"
+
+[tasks."test:client:isolated"]
+description = "Run isolated client browser test suites"
+run = [
+    { task = "test:client:diagnostics" },
+    { task = "test:client:payments" },
+]
+
+[tasks."check:full"]
+description = "Run all local checks including backend integration and isolated client browser tests"
+depends = ["check:{api,client}:**", "test:api:integration", "test:client:isolated"]
+
 [tools]
 "dotnet:csharpier" = "1.4.1"
 aspire = "latest"

@@ -2,7 +2,7 @@
 
 `pnpm test:e2e` runs the existing tests against the Aspire-started application (see the root `AGENTS.md`).
 
-`pnpm test:e2e:payments` runs the authenticated booking payment scenarios independently of Aspire:
+`pnpm test:e2e:payments` (or `mise run test:client:isolated` from the repo root) runs the authenticated booking payment scenarios independently of Aspire:
 
 - Starts an isolated SvelteKit dev server on `127.0.0.1:5174` and a deterministic API fixture on `127.0.0.1:5194`. Both ports must be free.
 - Uses an encrypted session cookie with a test-only secret, exercising the real protected layouts, remote functions and server-side bearer-token proxy. The fixture rejects API requests without the expected token.

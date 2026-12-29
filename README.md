@@ -66,6 +66,31 @@ Useful local endpoints when the AppHost is running:
 - Frontend: `http://localhost:5173`
 - Keycloak realm: `http://localhost:8088/realms/kayord`
 
+## Checks
+
+Fast changed-scoped checks (mise runs only affected tasks, backend and frontend in parallel):
+
+```bash
+mise run check
+mise run check:api
+mise run check:client
+```
+
+Focused suites:
+
+```bash
+mise run test:api:integration --filter-class <FullyQualifiedClassName>
+mise run test:client:isolated
+```
+
+Full local CI-equivalent checks (includes backend integration and isolated browser tests):
+
+```bash
+mise run check:full
+```
+
+Full backend integration and Aspire E2E suites run in GitHub Actions.
+
 ## Production deployment
 
 See [the deployment guide](docs/deployment.md) for the POS-style SSH/Docker rollout workflow,

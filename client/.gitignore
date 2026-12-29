@@ -1,3 +1,6 @@
+# Prettier cache
+.prettiercache
+
 test-results
 playwright-report
 node_modules

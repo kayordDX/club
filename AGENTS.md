@@ -30,8 +30,8 @@ Single-context: root `GLOSSARY.md` and `docs/adr/`. Before domain exploration, r
 
 ## General
 
-- During iteration, run focused tests for affected code and format/lint changed files rather than rerunning full project checks after every edit. For longer frontend tasks, use `pnpm check:watch` and `pnpm exec vitest watch <test-file>` when a persistent process is available.
-- Before handoff, run the relevant full quality gates once, locally or in CI, and inspect their results. Run focused tests for the affected behavior; run broader tests for substantial changes and E2E tests when cross-system behavior warrants them. Report failures, skipped checks, and CI runs still pending; do not claim verification before checks complete.
+- During iteration, prefer `mise run check`: mise's affected-task runner checks changed backend/frontend files in parallel using each task's declared sources, usually in ~10–15s. Use `mise run check:api` or `mise run check:client` to force a side, `mise run test:api:integration --filter-class <FullyQualifiedClassName>` for a focused backend integration test, and `mise run test:client:isolated` for isolated browser tests. For longer frontend tasks, use `pnpm check:watch` and `pnpm exec vitest watch <test-file>` when a persistent process is available.
+- Full backend integration and Aspire E2E suites run in GitHub Actions. Locally, run `mise run check:full` only when you need all CI-equivalent checks, or run focused tests for changed behavior. Before handoff, run `mise run check` plus any focused tests for affected behavior, then let CI run the broad suites. Report failures, skipped checks, and CI runs still pending; do not claim verification before checks complete.
 - For docs-only changes, verify referenced paths and run `git diff --check`.
 - Capture verbose check/test output outside the repository; inspect failures and summaries.
 - Add comments only when they provide real value. Never commit secrets.
