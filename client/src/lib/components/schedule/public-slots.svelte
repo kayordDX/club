@@ -2,6 +2,7 @@
 	import { Empty } from "@kayord/ui";
 	import { TicketXIcon } from "@lucide/svelte";
 	import type { SlotGetAllResponse } from "#lib/api/index.js";
+	import AvailabilityGrid from "./availability-grid.svelte";
 	import PublicSlot from "./public-slot.svelte";
 	import SlotFilters from "./slot-filters.svelte";
 
@@ -12,6 +13,7 @@
 	};
 
 	let { slots, selectedDate, onBook }: Props = $props();
+	let selectedSlotId = $state<string | null>(null);
 </script>
 
 <div class="space-y-4">
@@ -27,11 +29,18 @@
 				</Empty.Root>
 			{/if}
 
-			<div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] items-start gap-4">
-				{#each filteredSlots as slot (slot.id)}
-					<PublicSlot slot={slot as SlotGetAllResponse} {selectedDate} {onBook} />
-				{/each}
-			</div>
+			{#if filteredSlots.length > 0}
+				{@const selectedSlot = filteredSlots.find((slot) => slot.id === selectedSlotId) as SlotGetAllResponse | undefined}
+				<AvailabilityGrid slots={filteredSlots} selectedSlotId={selectedSlot ? selectedSlot.id : null} onSelect={(slotId) => (selectedSlotId = slotId)} />
+
+				{#if selectedSlot}
+					<div class="pt-1">
+						<PublicSlot slot={selectedSlot} {selectedDate} {onBook} />
+					</div>
+				{:else if availableSlots.length > 0}
+					<p class="text-muted-foreground px-1 text-sm">Select an available court and time above to see booking details.</p>
+				{/if}
+			{/if}
 		{/snippet}
 	</SlotFilters>
 </div>

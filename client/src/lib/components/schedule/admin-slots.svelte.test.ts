@@ -10,7 +10,7 @@ const makeSlot = (id: string, resourceName: string | null, overrides: Partial<Ad
 	id,
 	resourceName,
 	startDatetime: "2026-08-04T09:00:00Z",
-	endDatetime: "2026-08-04T09:10:00Z",
+	endDatetime: "2026-08-04T10:00:00Z",
 	booked: 1,
 	total: 4,
 	isEnabled: true,
@@ -22,14 +22,36 @@ const slots = [makeSlot("court-1", "Court 1"), makeSlot("court-2", "Court 2")];
 
 afterEach(() => vi.clearAllMocks());
 
-it("keeps manager booking creation attached to the filtered slot", async () => {
+it("renders the admin grid and keeps booking creation attached to the filtered slot", async () => {
 	await render(AdminSlots, {
 		slots,
 		selectedDate: "2026-08-04",
 		onCreateBooking,
 		bookingHref: (id: number) => `/admin/bookings/${id}` as ResolvedPathname,
 	});
+	await expect.element(page.getByRole("rowheader", { name: "Court 1", exact: true })).toBeVisible();
+	await expect.element(page.getByRole("rowheader", { name: "Court 2", exact: true })).toBeVisible();
+
 	await page.getByRole("button", { name: "Court 2", exact: true }).click();
+	await expect.element(page.getByRole("rowheader", { name: "Court 1", exact: true })).not.toBeInTheDocument();
+	await page.getByRole("button", { name: /Court 2 at .* 3 of 4 available/ }).click();
 	await page.getByRole("button", { name: "Create booking", exact: true }).click();
 	expect(onCreateBooking).toHaveBeenCalledWith("court-2", "2026-08-04");
+});
+
+it("opens a selected admin cell with its bookings and management links", async () => {
+	const bookingSlots = [
+		makeSlot("court-1", "Court 1", {
+			bookings: [{ bookingId: 42, playerName: "Sam Customer", bookingStatusId: 2, bookingStatusName: "Confirmed" }],
+		}),
+	];
+	await render(AdminSlots, {
+		slots: bookingSlots,
+		selectedDate: "2026-08-04",
+		onCreateBooking,
+		bookingHref: (id: number) => `/admin/bookings/${id}` as ResolvedPathname,
+	});
+	await page.getByRole("button", { name: /Court 1 at .* 3 of 4 available/ }).click();
+	await expect.element(page.getByText("Sam Customer", { exact: true })).toBeVisible();
+	await expect.element(page.getByRole("link", { name: "Manage booking #42" })).toHaveAttribute("href", "/admin/bookings/42");
 });
