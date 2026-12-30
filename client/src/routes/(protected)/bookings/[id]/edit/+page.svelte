@@ -29,6 +29,19 @@
 	const slotDate = slotStartDatetime?.slice(0, 10) ?? "";
 	const facilityId = booking.slotContractBookings?.[0]?.slotContract?.slot?.facilityId ?? 0;
 	const ownPlayerCount = booking.slotContractBookings?.length ?? 0;
+	const preservedContracts = [
+		...new Map(
+			(booking.slotContractBookings ?? []).map((player) => [
+				player.slotContractId,
+				{
+					id: player.slotContractId,
+					contractName: player.slotContract?.contractName ?? "Existing contract",
+					description: player.slotContract?.description,
+					price: player.slotContract?.price ?? 0,
+				},
+			])
+		).values(),
+	];
 
 	let isSubmitting = $state(false);
 
@@ -36,7 +49,7 @@
 		players,
 		extras,
 	}: {
-		players: { name: string; cellNo: string; email: string; contractId: string }[];
+		players: { userId?: string; name: string; cellNo: string; email: string; contractId: string }[];
 		extras: { id: number; amount: number }[];
 	}) => {
 		try {
@@ -47,6 +60,7 @@
 					bookings: players.map((player) => ({
 						slotId,
 						slotContractId: Number(player.contractId),
+						...(player.userId ? { userId: player.userId } : {}),
 						name: player.name,
 						cellphone: player.cellNo,
 						email: player.email,
@@ -111,6 +125,7 @@
 					{slotEndDatetime}
 					initialPlayers={buildPlayers(booking)}
 					initialExtras={buildExtras(booking)}
+					{preservedContracts}
 					{ownPlayerCount}
 					onSubmit={handleSubmit}
 				>

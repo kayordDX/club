@@ -81,6 +81,19 @@ export interface SlotGetContractsResponse {
 	description?: string | null;
 }
 
+export interface SlotSearchPlayerResponse {
+	userId: string;
+	/** @nullable */
+	firstName?: string | null;
+	/** @nullable */
+	lastName?: string | null;
+	/** @nullable */
+	email?: string | null;
+	/** @nullable */
+	phoneNumber?: string | null;
+	contracts: SlotGetContractsResponse[];
+}
+
 /**
  * the collection of errors for the current context
  */
@@ -859,6 +872,8 @@ export interface BookingRequest {
 	slotId: string;
 	slotContractId: number;
 	/** @nullable */
+	userId?: string | null;
+	/** @nullable */
 	name?: string | null;
 	/** @nullable */
 	email?: string | null;
@@ -1362,6 +1377,10 @@ export interface CredentialDisableRequest {
 
 export type TestParams = {
 	name: string;
+};
+
+export type SlotSearchPlayerParams = {
+	query: string;
 };
 
 export type SlotGetAllParams = {

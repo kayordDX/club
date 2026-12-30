@@ -6,7 +6,7 @@ import type { AdminSlotGetAllResponse } from "#lib/api/index.js";
 import "../../../layout.css";
 import Slots from "./slots.svelte";
 
-vi.mock("#lib/api/remote/slot.remote.js", () => ({ slotGetContracts: vi.fn() }));
+vi.mock("#lib/api/remote/slot.remote.js", () => ({ slotGetContracts: vi.fn(), slotSearchPlayer: vi.fn() }));
 
 const onBook = vi.fn();
 const onCreateBooking = vi.fn();

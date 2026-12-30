@@ -4,9 +4,41 @@
  * Club.Api
  * OpenAPI spec version: v1
  */
-import type { AvailableSlotRequest, SlotGetAllParams, SlotGetAllResponse, SlotGetContractsResponse } from "./server.schemas";
+import type {
+	AvailableSlotRequest,
+	SlotGetAllParams,
+	SlotGetAllResponse,
+	SlotGetContractsResponse,
+	SlotSearchPlayerParams,
+	SlotSearchPlayerResponse,
+} from "./server.schemas";
 
 import { customServerInstance } from "../client";
+
+export const getSlotSearchPlayerUrl = (slotId: string, params: SlotSearchPlayerParams) => {
+	const normalizedParams = new URLSearchParams();
+
+	Object.entries(params || {}).forEach(([key, value]) => {
+		if (value !== undefined) {
+			normalizedParams.append(key, value === null ? "null" : String(value));
+		}
+	});
+
+	const stringifiedParams = normalizedParams.toString();
+
+	return stringifiedParams.length > 0 ? `/slot/${slotId}/player/search?${stringifiedParams}` : `/slot/${slotId}/player/search`;
+};
+
+export const slotSearchPlayer = async (
+	slotId: string,
+	params: SlotSearchPlayerParams,
+	options?: Parameters<typeof customServerInstance>[1]
+): Promise<SlotSearchPlayerResponse> => {
+	return customServerInstance<SlotSearchPlayerResponse>(getSlotSearchPlayerUrl(slotId, params), {
+		...options,
+		method: "GET",
+	});
+};
 
 export const getSlotGetContractsUrl = (id: string) => {
 	return `/slot/contracts/${id}`;

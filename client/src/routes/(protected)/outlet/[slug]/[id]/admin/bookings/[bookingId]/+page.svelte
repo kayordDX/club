@@ -88,6 +88,7 @@
 				bookings: players.map((player) => ({
 					slotId: destinationSlotId,
 					slotContractId: Number(player.contractId),
+					...(player.userId ? { userId: player.userId } : {}),
 					name: player.name,
 					cellphone: player.cellNo,
 					email: player.email,

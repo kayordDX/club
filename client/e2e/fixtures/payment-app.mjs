@@ -82,7 +82,16 @@ function reset(name) {
 				body: {
 					userId: "00000000-0000-4000-8000-000000000099",
 					bookingStatusId: 2,
-					bookings: [{ slotId: sourceSlotId, slotContractId: 31, name: "Player One", cellphone: "0821234567", email: "player@example.test" }],
+					bookings: [
+						{
+							slotId: sourceSlotId,
+							slotContractId: 31,
+							userId: "00000000-0000-4000-8000-000000000099",
+							name: "Player One",
+							cellphone: "0821234567",
+							email: "player@example.test",
+						},
+					],
 					extras: [],
 				},
 			}

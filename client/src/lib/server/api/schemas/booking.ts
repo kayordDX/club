@@ -27,6 +27,7 @@ export const BookingUpdateBody = zod.object({
 		zod.object({
 			slotId: zod.string(),
 			slotContractId: zod.int(),
+			userId: zod.string().nullish(),
 			name: zod.string().nullish(),
 			email: zod.string().nullish(),
 			cellphone: zod.string().nullish(),
@@ -169,6 +170,7 @@ export const BookingCreateBody = zod.object({
 		zod.object({
 			slotId: zod.string(),
 			slotContractId: zod.int(),
+			userId: zod.string().nullish(),
 			name: zod.string().nullish(),
 			email: zod.string().nullish(),
 			cellphone: zod.string().nullish(),

@@ -48,6 +48,7 @@ vi.mock("#lib/api/remote/admin.remote.js", () => ({
 vi.mock("#lib/api/remote/slot.remote.js", () => ({
 	slotAvailable: mocks.available,
 	slotGetContracts: vi.fn(),
+	slotSearchPlayer: vi.fn(),
 	slotGetAll: () =>
 		Object.assign(
 			Promise.resolve([

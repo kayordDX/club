@@ -61,6 +61,7 @@ public static class BookingCreationMutation
             {
                 SlotContractId = x.SlotContractId,
                 BookingId = booking.Id,
+                UserId = x.UserId,
                 Name = x.Name,
                 Email = x.Email,
                 Cellphone = x.Cellphone,

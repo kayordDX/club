@@ -2,16 +2,18 @@
 	import type { ResolvedPathname } from "$app/types";
 	import { untrack, type Snippet } from "svelte";
 
+	import type { SlotSearchPlayerResponse } from "#lib/api/index.js";
 	import { slotGetAll, slotGetContracts } from "#lib/api/remote/slot.remote.js";
 	import { useUser } from "#lib/auth.js";
-	import { applyFirstPlayerContract, applyProfileToPlayer, type PlayerDraft } from "#lib/booking/players.js";
+	import { applyFirstPlayerContract, applySearchResultToPlayer, applySelfToPlayer, isEmptyPlayer, type PlayerDraft } from "#lib/booking/players.js";
 	import { formatCurrency, formatTime } from "#lib/booking/format.js";
 	import { getSelectedExtrasTotal } from "#lib/booking/pricing.js";
 	import { getPlayersSchema, type BookingExtraOption, type Players, type BookingFormSubmitHandler, type SelectedExtra } from "#lib/booking/schema.js";
 	import { createAppForm, Form } from "#lib/components/Form/index.js";
 	import Extras from "#lib/components/booking/Extras.svelte";
+	import PlayerSearch from "#lib/components/booking/PlayerSearch.svelte";
 	import { Alert, Badge, Button, Card } from "@kayord/ui";
-	import { CalendarDaysIcon, ChevronLeftIcon, Clock3Icon, CreditCardIcon, PlusIcon, Trash2Icon, UserRoundIcon } from "@lucide/svelte";
+	import { CalendarDaysIcon, ChevronLeftIcon, Clock3Icon, CreditCardIcon, PlusIcon, SearchIcon, Trash2Icon, UserRoundIcon } from "@lucide/svelte";
 
 	type Props = {
 		/** Card + form copy. */
@@ -25,8 +27,11 @@
 		backLabel: string;
 		onCancel?: () => void;
 		showProfileShortcut?: boolean;
+		selfLabel?: string;
 		optionalContactDetails?: boolean;
 		profileShortcutUser?: { name?: string | null; email?: string | null; phone_number?: string | null } | null;
+		/** Account id linked when using the profile shortcut (admin bookings use the owner id). */
+		profileShortcutUserId?: string;
 		/** Optional header content, e.g. a countdown timer. */
 		headerExtra?: Snippet;
 		/** Optional header content aligned to the right, e.g. a status badge. */
@@ -78,8 +83,10 @@
 		backLabel,
 		onCancel,
 		showProfileShortcut = true,
+		selfLabel = "Book for myself",
 		optionalContactDetails = false,
 		profileShortcutUser,
+		profileShortcutUserId,
 		headerExtra,
 		statusExtra,
 		slotId,
@@ -111,10 +118,34 @@
 	const remainingSlots = $derived(slot ? slot.total - slot.booked + ownPlayerCount : undefined);
 	const summaryStart = $derived(slot?.startDatetime ?? slotStartDatetime);
 	const summaryEnd = $derived(slot?.endDatetime ?? slotEndDatetime);
+	const selfUserId = $derived(profileShortcutUserId ?? user?.sub ?? "");
+	let searchedContracts = $state<Record<string, Array<{ id: number; contractName: string; description?: string | null; price: number }>>>({});
+	let searchPlayerIndex = $state<number | null>(null);
+	let manualPlayerIndex = $state<number | null>(null);
+
+	function searchedContractKey(playerId: string) {
+		return `${slotId}:${playerId}`;
+	}
+
+	function contractsForPlayer(player?: PlayerDraft | null) {
+		const searched = player?.userId ? searchedContracts[searchedContractKey(player.userId)] : undefined;
+		return searched ?? contracts;
+	}
+
 	function playerContracts(index: number) {
-		const selected = players.current?.[index]?.contractId ?? "";
+		const player = players.current?.[index];
+		const available = contractsForPlayer(player);
+		const selected = player?.contractId ?? "";
 		const preserved = preservedContracts.find((contract) => String(contract.id) === selected);
-		return preserved && !contracts.some((contract) => contract.id === preserved.id) ? [...contracts, preserved] : contracts;
+		return preserved && !available.some((contract) => contract.id === preserved.id) ? [...available, preserved] : available;
+	}
+
+	function otherPlayerUserIds(index: number) {
+		return (players.current ?? []).flatMap((player, playerIndex) => (playerIndex !== index && player.userId ? [player.userId] : []));
+	}
+
+	function selfAlreadyAdded(index: number) {
+		return Boolean(selfUserId) && otherPlayerUserIds(index).includes(selfUserId);
 	}
 
 	function contractItems(index: number) {
@@ -149,7 +180,39 @@
 	};
 
 	const removePlayer = (index: number) => {
+		searchPlayerIndex = null;
+		manualPlayerIndex = null;
 		form.setFieldValue("players", (prev) => prev.filter((_, i) => i !== index));
+	};
+
+	const bookForSelf = (index: number) => {
+		if (selfAlreadyAdded(index)) return;
+		searchPlayerIndex = null;
+		manualPlayerIndex = null;
+		const profile = profileShortcutUser ?? user;
+		const options = contracts;
+		form.setFieldValue(`players[${index}]`, (current) => {
+			const next = applySelfToPlayer(current, profile, selfUserId);
+			return { ...next, contractId: next.contractId || (options[0] ? String(options[0].id) : "") };
+		});
+	};
+
+	const selectSearchPlayer = (index: number, result: SlotSearchPlayerResponse) => {
+		if ((players.current ?? []).some((player, playerIndex) => playerIndex !== index && player.userId === result.userId)) return;
+		searchedContracts = { ...searchedContracts, [searchedContractKey(result.userId)]: result.contracts };
+		searchPlayerIndex = null;
+		manualPlayerIndex = null;
+		form.setFieldValue(`players[${index}]`, (current) => applySearchResultToPlayer(current, result));
+	};
+
+	const openPlayerSearch = (index: number) => {
+		manualPlayerIndex = null;
+		searchPlayerIndex = index;
+	};
+
+	const openManualEntry = (index: number) => {
+		searchPlayerIndex = null;
+		manualPlayerIndex = index;
 	};
 
 	// When the first player picks a contract, fill in any other players that don't
@@ -273,20 +336,21 @@
 												<div class="flex items-center justify-between gap-4">
 													<Card.Title class="text-base">{player.name || `Player ${index + 1}`}</Card.Title>
 													<div class="flex items-center gap-2">
-														{#if showProfileShortcut}
+														{#if showProfileShortcut && !isEmptyPlayer(player)}
 															<Button
 																variant="outline"
 																size="sm"
 																class="h-6 px-2 text-xs"
-																onclick={() => form.setFieldValue(`players[${index}]`, (current) => applyProfileToPlayer(current, profileShortcutUser ?? user))}
+																type="button"
+																disabled={selfAlreadyAdded(index)}
+																onclick={() => bookForSelf(index)}>Me</Button
 															>
-																Me
-															</Button>
 														{/if}
 														<Button
 															variant="ghost"
 															size="sm"
 															class="h-6 px-2 text-xs"
+															type="button"
 															onclick={() => removePlayer(index)}
 															disabled={(field.state.value?.length ?? 0) <= 1}
 															aria-label={`Remove player ${index + 1}`}
@@ -297,28 +361,54 @@
 												</div>
 											</Card.Header>
 											<Card.Content>
-												<div class="grid gap-4 md:grid-cols-2">
-													<form.AppField name={`players[${index}].contractId`}>
-														{#snippet children(field)}
-															<field.Select label="Contract" items={contractItems(index)} disabled={optionsLoading} />
-														{/snippet}
-													</form.AppField>
-													<form.AppField name={`players[${index}].name`}>
-														{#snippet children(field)}
-															<field.Input label="Name" placeholder="Player full name" />
-														{/snippet}
-													</form.AppField>
-													<form.AppField name={`players[${index}].cellNo`}>
-														{#snippet children(field)}
-															<field.Input label={optionalContactDetails ? "Cell No (optional)" : "Cell No"} placeholder="e.g. 082 123 4567" />
-														{/snippet}
-													</form.AppField>
-													<form.AppField name={`players[${index}].email`}>
-														{#snippet children(field)}
-															<field.Input label={optionalContactDetails ? "Email (optional)" : "Email"} type="text" placeholder="player@email.com" />
-														{/snippet}
-													</form.AppField>
-												</div>
+												{#if searchPlayerIndex === index}
+													<PlayerSearch
+														{slotId}
+														existingUserIds={otherPlayerUserIds(index)}
+														onselect={(result) => selectSearchPlayer(index, result)}
+														onmanual={() => openManualEntry(index)}
+														oncancel={() => (searchPlayerIndex = null)}
+													/>
+												{:else if isEmptyPlayer(player) && manualPlayerIndex !== index}
+													<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+														<p class="text-muted-foreground text-sm">Choose who this slot is for.</p>
+														<div class="flex flex-wrap gap-2">
+															{#if showProfileShortcut}
+																<Button type="button" variant="outline" size="sm" disabled={selfAlreadyAdded(index)} onclick={() => bookForSelf(index)}>
+																	<UserRoundIcon class="size-4" />
+																	{selfLabel}
+																</Button>
+															{/if}
+															<Button type="button" size="sm" onclick={() => openPlayerSearch(index)}>
+																<SearchIcon class="size-4" />
+																Book for someone else
+															</Button>
+														</div>
+													</div>
+												{:else}
+													<div class="grid gap-4 md:grid-cols-2">
+														<form.AppField name={`players[${index}].contractId`}>
+															{#snippet children(field)}
+																<field.Select label="Contract" items={contractItems(index)} disabled={optionsLoading} />
+															{/snippet}
+														</form.AppField>
+														<form.AppField name={`players[${index}].name`}>
+															{#snippet children(field)}
+																<field.Input label="Name" placeholder="Player full name" />
+															{/snippet}
+														</form.AppField>
+														<form.AppField name={`players[${index}].cellNo`}>
+															{#snippet children(field)}
+																<field.Input label={optionalContactDetails ? "Cell No (optional)" : "Cell No"} placeholder="e.g. 082 123 4567" />
+															{/snippet}
+														</form.AppField>
+														<form.AppField name={`players[${index}].email`}>
+															{#snippet children(field)}
+																<field.Input label={optionalContactDetails ? "Email (optional)" : "Email"} type="text" placeholder="player@email.com" />
+															{/snippet}
+														</form.AppField>
+													</div>
+												{/if}
 											</Card.Content>
 										</Card.Root>
 									{/each}

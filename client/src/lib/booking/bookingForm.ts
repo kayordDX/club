@@ -14,6 +14,7 @@ export const buildPlayers = (booking?: BookingDTO | null): PlayerFormValues[] =>
 		cellNo: player.cellphone ?? "",
 		email: player.email ?? "",
 		contractId: player.slotContractId.toString(),
+		...(player.userId ? { userId: player.userId } : {}),
 	})) ?? [];
 
 /**

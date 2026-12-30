@@ -42,6 +42,9 @@ public static class BookingEditMutation
         }
 
         var players = await db.SlotContractBooking.Include(x => x.SlotContract).Where(x => x.BookingId == bookingId).OrderBy(x => x.Id).ToListAsync(ct);
+        // Older clients omit player userIds; keep the existing account link for positional updates.
+        for (var index = 0; index < request.Bookings.Count && index < players.Count; index++)
+            request.Bookings[index].UserId ??= players[index].UserId;
         var (selections, failure) = await BookingMutationValidation.ValidateAsync(
             db,
             request,
@@ -69,6 +72,7 @@ public static class BookingEditMutation
             var requested = request.Bookings[index];
             var player = index < players.Count ? players[index] : new SlotContractBooking { BookingId = bookingId };
             player.SlotContractId = requested.SlotContractId;
+            player.UserId = requested.UserId;
             player.Name = requested.Name;
             player.Email = requested.Email;
             player.Cellphone = requested.Cellphone;

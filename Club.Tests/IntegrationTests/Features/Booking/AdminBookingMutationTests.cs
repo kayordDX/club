@@ -120,6 +120,39 @@ public class AdminBookingMutationTests(AppFixture app)
         }
     }
 
+    [Fact]
+    public async Task LegacyEditWithoutPlayerUserId_PreservesLinkedAccountAndRetainedRestrictedContract()
+    {
+        await using var scope = app.Server.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var (slot, _, facilityId) = await SetupAsync(db);
+        var owner = await CustomerAsync(db);
+        var legacy = await ContractAsync(db, slot, false, 25m);
+        var membership = new UserContract
+        {
+            Contract = null!,
+            User = null!,
+            UserId = owner.Id,
+            ContractId = legacy.ContractId,
+            IsActive = true,
+            StartDate = slot.StartDatetime.AddDays(-1),
+        };
+        db.UserContract.Add(membership);
+        await db.SaveChangesAsync(Ct);
+        var linked = Player(slot, legacy, "Linked Legacy");
+        linked.UserId = owner.Id;
+        var id = await CreateAsync(facilityId, owner.Id, [linked]);
+        membership.IsActive = false;
+        await db.SaveChangesAsync(Ct);
+
+        var response = await EditAsync(facilityId, id, [Player(slot, legacy, "Linked Legacy")]);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var persisted = await ReadAsync(db, id);
+        persisted.SlotContractBookings.ShouldHaveSingleItem().UserId.ShouldBe(owner.Id);
+        persisted.SlotContractBookings.ShouldHaveSingleItem().SlotContractId.ShouldBe(legacy.Id);
+    }
+
     [Theory]
     [InlineData("inactive", false)]
     [InlineData("future", false)]
