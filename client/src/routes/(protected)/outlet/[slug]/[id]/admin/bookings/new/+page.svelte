@@ -11,7 +11,7 @@
 	import { slotGetAll } from "#lib/api/remote/slot.remote.js";
 	import { createPlayers } from "#lib/booking/players.js";
 	import type { BookingFormSubmitHandler } from "#lib/booking/schema.js";
-	import BookingDetailsForm from "#lib/components/booking/BookingDetailsForm.svelte";
+	import AdminBookingForm from "#lib/components/booking/AdminBookingForm.svelte";
 	import GuestBookingOwner from "#lib/components/booking/guest-booking-owner.svelte";
 	import PageHeading from "#lib/components/PageHeading.svelte";
 	import { Alert, Button, Card, Input } from "@kayord/ui";
@@ -287,7 +287,7 @@
 						><Alert.Title>Booking not created</Alert.Title><Alert.Description>{createError}</Alert.Description></Alert.Root
 					>{/if}
 				{#key `${facilityId}:${slotId}:${date}:${slotCount}:${selectedCustomer?.userId ?? JSON.stringify(selectedGuest)}:${JSON.stringify(options.data)}`}
-					<BookingDetailsForm
+					<AdminBookingForm
 						title="Booking details"
 						description={`Enter player details and extras for ${customerName}. Review the total before creating.`}
 						submitLabel="Create booking"
@@ -297,7 +297,6 @@
 						backLabel="Back to bookings"
 						{slotId}
 						{facilityId}
-						{date}
 						dateLabel={date}
 						initialPlayers={createPlayers(slotCount).map((player, index) =>
 							index === 0

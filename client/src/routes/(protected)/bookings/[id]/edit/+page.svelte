@@ -8,7 +8,7 @@
 	import { getBookingPayUrl } from "#lib/booking/payUrl.js";
 	import { formatDate } from "#lib/booking/format.js";
 	import BookingBreadcrumbs from "#lib/components/BookingBreadcrumbs.svelte";
-	import BookingDetailsForm from "#lib/components/booking/BookingDetailsForm.svelte";
+	import CustomerBookingForm from "#lib/components/booking/CustomerBookingForm.svelte";
 	import CountdownTimer from "#lib/components/CountdownTimer.svelte";
 	import PageHeading from "#lib/components/PageHeading.svelte";
 	import { Alert, Badge, Button } from "@kayord/ui";
@@ -109,7 +109,7 @@
 			</div>
 		{:else}
 			<div class="mx-auto mt-4 flex w-full flex-col gap-6">
-				<BookingDetailsForm
+				<CustomerBookingForm
 					title="Edit booking details"
 					description="Update the player details, review the summary, and save your changes. Payment can be completed from the pay page."
 					submitLabel="Save changes"
@@ -137,7 +137,7 @@
 					{#snippet statusExtra()}
 						<Badge variant="outline">Status: {booking.bookingStatus?.name}</Badge>
 					{/snippet}
-				</BookingDetailsForm>
+				</CustomerBookingForm>
 			</div>
 		{/if}
 	</BookingBreadcrumbs>

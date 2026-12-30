@@ -21,7 +21,6 @@ const slot = {
 
 const commonProps = {
 	selectedDate: "2026-08-04",
-	adminContext: true,
 	onCreateBooking: createBooking,
 	bookingHref: (bookingId: number) => `/admin/bookings/${bookingId}` as ResolvedPathname,
 };

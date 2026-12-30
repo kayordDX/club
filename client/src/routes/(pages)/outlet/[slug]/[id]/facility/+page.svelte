@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { Card, Badge, Avatar, Separator, Button, Item } from "@kayord/ui";
-	import { BuildingIcon, CalendarDays, MailIcon, PhoneIcon, TicketIcon } from "@lucide/svelte";
+	import { BuildingIcon, CalendarDays, MailIcon, PhoneIcon, TicketIcon, UserCogIcon } from "@lucide/svelte";
 	import { facilityGet } from "#lib/api/remote/facility.remote.js";
 	import { outletGet } from "#lib/api/remote/outlet.remote.js";
 	import { page } from "$app/state";
 	import { resolve } from "$app/paths";
 	import { Markdown } from "#lib/components/Markdown/index.js";
 	import { Tags } from "#lib/components/Tags/index.js";
+	import { hasRoles } from "#lib/auth.js";
 </script>
 
 <svelte:boundary>
@@ -40,8 +41,11 @@
 					{o.contact} | {o.email}
 				</div>
 			</Card.Content>
-			<Card.Footer class="flex flex-col items-start gap-2">
+			<Card.Footer class="flex flex-wrap items-start gap-2">
 				<Button href={resolve(`outlet/${page.params.slug}/info`)} variant="outline"><BuildingIcon />Outlet</Button>
+				{#if hasRoles("MANAGER")}
+					<Button href={resolve(`outlet/${page.params.slug}/${page.params.id}/admin`)} variant="outline"><UserCogIcon />Manage facility</Button>
+				{/if}
 			</Card.Footer>
 		</Card.Root>
 

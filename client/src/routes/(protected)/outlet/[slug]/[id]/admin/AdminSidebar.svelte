@@ -1,13 +1,36 @@
 <script lang="ts">
+	import { browser } from "$app/env";
+	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
+	import { createQuery } from "@tanstack/svelte-query";
+	import { outletGetBasic } from "#lib/api/remote/outlet.remote.js";
 	import LogoButton from "#lib/components/LogoButton.svelte";
-	import { Collapsible, Sidebar } from "@kayord/ui";
+	import { Collapsible, Select, Sidebar } from "@kayord/ui";
 	import { BookIcon, BuildingIcon, CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, CreditCardIcon, StoreIcon } from "@lucide/svelte";
 
 	const slug = $derived(page.params.slug ?? "");
 	const id = $derived(page.params.id ?? "");
 	const pathname = $derived(page.url.pathname);
+	const outletQuery = createQuery(() => ({
+		queryKey: ["outlet-basic", slug],
+		enabled: browser && !!slug,
+		queryFn: async () => {
+			const request = outletGetBasic(slug);
+			await request.refresh();
+			return await request;
+		},
+	}));
+	const facilities = $derived(outletQuery.data?.facilities ?? []);
+	const currentFacilityName = $derived(facilities.find((facility) => String(facility.id) === id)?.name ?? "Facility");
+
+	function switchFacility(value: string) {
+		const nextId = Number(value);
+		if (!nextId || String(nextId) === id) return;
+		const adminPrefix = `/outlet/${slug}/${id}/admin`;
+		const section = pathname.startsWith(adminPrefix) ? pathname.slice(adminPrefix.length) || "/bookings" : "/bookings";
+		void goto(resolve(`outlet/${slug}/${nextId}/admin${section}`));
+	}
 
 	const facilityHref = $derived(resolve(`outlet/${slug}/${id}`));
 	const bookingsHref = $derived(resolve(`outlet/${slug}/${id}/admin/bookings`));
@@ -41,6 +64,18 @@
 		</div>
 	</Sidebar.Header>
 	<Sidebar.Content class="px-1">
+		{#if facilities.length > 1}
+			<div class="px-1 pb-2">
+				<Select.Root type="single" value={id} onValueChange={(value) => value && switchFacility(value)}>
+					<Select.Trigger class="w-full" aria-label="Switch facility">{currentFacilityName}</Select.Trigger>
+					<Select.Content>
+						{#each facilities as facility (facility.id)}
+							<Select.Item value={String(facility.id)} label={facility.name ?? `Facility ${facility.id}`} />
+						{/each}
+					</Select.Content>
+				</Select.Root>
+			</div>
+		{/if}
 		<Sidebar.Group class="gap-1">
 			<Sidebar.GroupLabel>Management</Sidebar.GroupLabel>
 			<Sidebar.Menu class="gap-1">

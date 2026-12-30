@@ -9,12 +9,11 @@
 	type Props = {
 		slot: AdminSlotGetAllResponse;
 		selectedDate: string;
-		adminContext?: boolean;
 		onCreateBooking: SlotCreationAction;
 		bookingHref: (..._args: [number]) => ResolvedPathname;
 	};
 
-	let { slot, selectedDate, adminContext = false, onCreateBooking, bookingHref }: Props = $props();
+	let { slot, selectedDate, onCreateBooking, bookingHref }: Props = $props();
 
 	const available = $derived(slot.total - slot.booked);
 
@@ -77,7 +76,7 @@
 			{#if available > 0 && slot.isEnabled}
 				<Button variant="outline" onclick={() => onCreateBooking(slot.id, selectedDate)}>
 					<CirclePlusIcon />
-					{adminContext ? "Create booking" : "Book"}
+					Create booking
 				</Button>
 			{/if}
 		</div>

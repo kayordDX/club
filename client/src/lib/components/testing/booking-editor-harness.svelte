@@ -1,5 +1,5 @@
 <script lang="ts">
-	import BookingDetailsForm from "#lib/components/booking/BookingDetailsForm.svelte";
+	import AdminBookingForm from "#lib/components/booking/AdminBookingForm.svelte";
 	import type { BookingFormSubmitHandler } from "#lib/booking/schema.js";
 	import type { ResolvedPathname } from "$app/types";
 	let { onSubmit, legacy = false, inactive = false }: { onSubmit: BookingFormSubmitHandler; legacy?: boolean; inactive?: boolean } = $props();
@@ -9,7 +9,7 @@
 
 <button onclick={() => (moved = !moved)}>Change destination</button>
 <button onclick={() => (loading = !loading)}>Toggle loading</button>
-<BookingDetailsForm
+<AdminBookingForm
 	title="Edit booking details"
 	description="Test editor"
 	submitLabel="Save changes"
@@ -18,7 +18,6 @@
 	backLabel="Back"
 	slotId={moved ? "destination" : "source"}
 	facilityId={1}
-	date={moved ? "2026-08-03" : "2026-08-02"}
 	dateLabel={moved ? "Destination day" : "Source day"}
 	initialPlayers={[
 		{ name: "Player One", cellNo: "0821234567", email: "player@example.test", contractId: "31" },
@@ -37,7 +36,6 @@
 			]
 		: []}
 	availableExtras={moved ? [] : [{ id: 5, name: "Cart", price: 30 }]}
-	authorizedAvailability
 	slotAvailability={{ total: 4, booked: inactive ? 4 : 1, startDatetime: "2026-08-02T10:00:00Z" }}
 	enforceCapacity={!inactive}
 	optionsLoading={loading}

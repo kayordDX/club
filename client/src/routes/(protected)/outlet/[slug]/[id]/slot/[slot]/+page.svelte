@@ -6,7 +6,7 @@
 
 	import { bookingCreate } from "#lib/api/remote/booking.remote.js";
 	import { createPlayers } from "#lib/booking/players.js";
-	import BookingDetailsForm from "#lib/components/booking/BookingDetailsForm.svelte";
+	import CustomerBookingForm from "#lib/components/booking/CustomerBookingForm.svelte";
 	import { Button, Card, Empty } from "@kayord/ui";
 	import { ChevronLeftIcon } from "@lucide/svelte";
 	import { toast } from "svelte-sonner";
@@ -30,7 +30,6 @@
 		extras: { id: number; amount: number }[];
 	}) => {
 		try {
-			console.log("here I am", players, extras);
 			isSubmitting = true;
 			const bookings = players.map((player) => ({
 				slotId,
@@ -56,8 +55,8 @@
 			});
 			toast.info("Created booking");
 			await goto(`${resolve(`outlet/${slug}/${facilityId}/booking/${bookingResponse.id}/pay`)}?${paymentParams.toString()}` as ResolvedPathname);
-		} catch {
-			toast.error("Failed to create booking. Please try again.");
+		} catch (error) {
+			toast.error(error instanceof Error && error.message ? error.message : "Failed to create booking. Please try again.");
 		} finally {
 			isSubmitting = false;
 		}
@@ -84,9 +83,9 @@
 				</Card.Content>
 			</Card.Root>
 		{:else}
-			<BookingDetailsForm
+			<CustomerBookingForm
 				title="Add each player's details"
-				description={`Capture the booking information for all ${slotCount} players, review the summary, and then choose how you want to pay.`}
+				description={`Confirm the details for all ${slotCount} places, review the total, and continue to payment.`}
 				submitLabel="Book"
 				submittingLabel="Creating..."
 				{isSubmitting}
