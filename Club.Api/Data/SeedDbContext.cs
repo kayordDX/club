@@ -450,6 +450,150 @@ public static class SeedDbContext
         }
     }
 
+    public static async Task SeedDevelopmentUsers(AppDbContext dbContext, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var managerRoleName = global::Club.Constants.Policy.Manager;
+        var normalizedRoleName = managerRoleName.ToUpperInvariant();
+
+        var managerRole = await dbContext.Roles.FirstOrDefaultAsync(r => r.NormalizedName == normalizedRoleName, ct);
+        if (managerRole is null)
+        {
+            managerRole = new Role
+            {
+                Id = Guid.NewGuid(),
+                Name = managerRoleName,
+                NormalizedName = normalizedRoleName,
+                ConcurrencyStamp = Guid.NewGuid().ToString(),
+            };
+            await dbContext.Roles.AddAsync(managerRole, ct);
+            await dbContext.SaveChangesAsync(ct);
+        }
+
+        var userIds = DevSeedData.Users.Select(x => x.Id).ToList();
+        var existingUserIds = await dbContext.Users.Where(user => userIds.Contains(user.Id)).Select(user => user.Id).ToListAsync(ct);
+
+        foreach (var seedUser in DevSeedData.Users.Where(user => !existingUserIds.Contains(user.Id)))
+        {
+            await dbContext.Users.AddAsync(
+                new User
+                {
+                    Id = seedUser.Id,
+                    UserName = seedUser.UserName,
+                    NormalizedUserName = seedUser.UserName.ToUpperInvariant(),
+                    Email = seedUser.Email,
+                    NormalizedEmail = seedUser.Email.ToUpperInvariant(),
+                    EmailConfirmed = true,
+                    FirstName = seedUser.FirstName,
+                    LastName = seedUser.LastName,
+                    SecurityStamp = Guid.NewGuid().ToString(),
+                    ConcurrencyStamp = Guid.NewGuid().ToString(),
+                    Created = now,
+                    LastSync = now,
+                },
+                ct
+            );
+        }
+
+        await dbContext.SaveChangesAsync(ct);
+
+        var facilities = await dbContext.Facility.OrderBy(facility => facility.Id).ToListAsync(ct);
+        var managerIds = DevSeedData.Users.Where(user => user.IsManager).Select(user => user.Id).ToList();
+        var existingManagerRoles = await dbContext
+            .UserRoles.Where(userRole => userRole.RoleId == managerRole.Id && managerIds.Contains(userRole.UserId))
+            .Select(userRole => new { userRole.UserId, userRole.FacilityId })
+            .ToListAsync(ct);
+
+        foreach (var managerId in managerIds)
+        {
+            foreach (
+                var facility in facilities.Where(facility => !existingManagerRoles.Any(role => role.UserId == managerId && role.FacilityId == facility.Id))
+            )
+            {
+                await dbContext.UserRoles.AddAsync(
+                    new UserRole
+                    {
+                        UserId = managerId,
+                        RoleId = managerRole.Id,
+                        FacilityId = facility.Id,
+                    },
+                    ct
+                );
+            }
+        }
+
+        var member = await dbContext.Users.FirstOrDefaultAsync(user => user.Id == DevSeedData.Member.Id, ct);
+        if (member is not null)
+        {
+            var wallet = await dbContext.Wallet.Include(x => x.Balance).FirstOrDefaultAsync(x => x.UserId == member.Id, ct);
+            if (wallet is null)
+            {
+                wallet = new Wallet
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = member.Id,
+                    User = member,
+                    IsActive = true,
+                    Currency = "ZAR",
+                };
+                wallet.Balance = new WalletBalance
+                {
+                    WalletId = wallet.Id,
+                    Wallet = wallet,
+                    Balance = DevSeedData.MemberWalletBalance,
+                    UpdatedAt = now,
+                };
+                await dbContext.Wallet.AddAsync(wallet, ct);
+            }
+            else if (wallet.Balance is null)
+            {
+                await dbContext.WalletBalance.AddAsync(
+                    new WalletBalance
+                    {
+                        WalletId = wallet.Id,
+                        Wallet = wallet,
+                        Balance = DevSeedData.MemberWalletBalance,
+                        UpdatedAt = now,
+                    },
+                    ct
+                );
+            }
+
+            var memberContract = await dbContext.Contract.FirstOrDefaultAsync(contract => contract.Name == DevSeedData.MemberContractName, ct);
+            if (memberContract is not null)
+            {
+                var hasActiveContract = await dbContext.UserContract.AnyAsync(
+                    userContract =>
+                        userContract.UserId == member.Id
+                        && userContract.ContractId == memberContract.Id
+                        && userContract.IsActive
+                        && (userContract.EndDate == null || userContract.EndDate > now),
+                    ct
+                );
+
+                if (!hasActiveContract)
+                {
+                    await dbContext.UserContract.AddAsync(
+                        new UserContract
+                        {
+                            ContractId = memberContract.Id,
+                            Contract = memberContract,
+                            UserId = member.Id,
+                            User = member,
+                            StartDate = now.AddMonths(-1),
+                            Price = memberContract.Price,
+                            IsActive = true,
+                            Created = now,
+                        },
+                        ct
+                    );
+                }
+            }
+        }
+
+        await dbContext.SaveChangesAsync(ct);
+    }
+
     private static void CreateSlotsForDay(
         AppDbContext dbContext,
         IReadOnlyList<Resource> resources,

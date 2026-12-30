@@ -82,8 +82,25 @@ dotnet test Club.Tests/IntegrationTests/IntegrationTests.csproj -- --filter-clas
 - API entities are singular PascalCase; DTOs live in `Club.Api/DTO/`. Use `.NET user-secrets` for local secrets.
 - In backend tests, pass `TestContext.Current.CancellationToken` (or the FastEndpoints test context's `app.Context.CancellationToken`) through async database, HTTP, and host operations and test helpers. FastEndpoints.Testing `POSTAsync` / `GETAsync<TEndpoint,TReq,TRes>` return `(HttpResponseMessage, TRes?)`; `PUTAsync<TEndpoint,TReq>` returns `HttpResponseMessage`.
 
+## Development Seed Data
+
+Aspire runs the API in Development, where `SeedDbContext.SeedDevelopmentUsers` upserts deterministic local users alongside the Keycloak realm users in `Club.AppHost/keycloak/realms/kayord.json`. All seeded users use password `DevPass123!`; these are local-only credentials.
+
+| User | Email | Password | Access |
+| --- | --- | --- | --- |
+| `customer` | `customer@club.test` | `DevPass123!` | Plain authenticated customer |
+| `member` | `member@club.test` | `DevPass123!` | Customer with active Member contract and R500 wallet balance |
+| `manager` | `manager@club.test` | `DevPass123!` | Facility manager for the seeded facilities |
+| `admin` | `admin@club.test` | `DevPass123!` | Facility manager for all seeded facilities |
+| `fresh` | `fresh@club.test` | `DevPass123!` | New user with no bookings, contracts, or wallet |
+
+Fixed IDs and usernames live in `Club.Api/Data/DevSeedData.cs`; a unit test checks they match the Keycloak realm import. Manager-only API endpoints also require the `X-Facility-Id` header (or a route facility id) for one of the seeded facilities.
+
+Reset local state by stopping Aspire and removing its data volumes (`aspire stop`, then delete the Postgres/Keycloak volumes) or use `aspire start --isolated` for a clean worktree stack.
+
 ## Useful References
 
+- Agent delivery workflow: `docs/agents/agent-workflow.md`.
 - API endpoint patterns and generation details: `.agents/skills/api/SKILL.md`.
 - Aspire workflows: `.agents/skills/aspire/SKILL.md` and its routed sub-skills.
 - API docs: `<API URL from aspire describe>/scalar/v1`.
