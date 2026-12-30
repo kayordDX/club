@@ -11,45 +11,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test-client:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up client
+        uses: ./.github/actions/setup-client
         with:
-          version: 11
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: client/pnpm-lock.yaml
-
-      - name: Install dependencies
-        working-directory: client
-        run: pnpm install --frozen-lockfile
-
-      - name: Resolve Playwright version
-        id: playwright-version
-        working-directory: client
-        run: |
-          version=$(pnpm exec playwright --version | sed 's/Version //')
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright browsers
-        id: cache-playwright
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
-
-      - name: Install Playwright Chromium
-        working-directory: client
-        run: pnpm exec playwright install --with-deps chromium
+          playwright: "false"
 
       - name: Type-check
         working-directory: client
@@ -59,6 +30,15 @@ jobs:
         working-directory: client
         run: pnpm lint
 
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up client
+        uses: ./.github/actions/setup-client
+
       - name: Unit tests
         working-directory: client
         run: pnpm run test:unit -- --run
@@ -67,18 +47,43 @@ jobs:
         working-directory: client
         run: pnpm test:e2e:diagnostics
 
-      - name: Isolated payment and admin booking browser tests
-        working-directory: client
-        run: pnpm test:e2e:payments
-
-      - name: Upload isolated browser failure artifacts
+      - name: Upload diagnostics failure artifacts
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: isolated-browser-failures
+          name: diagnostics-failures
+          path: |
+            client/test-results/diagnostics
+          retention-days: 7
+          if-no-files-found: ignore
+
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        spec:
+          - admin-booking-creation.spec.ts
+          - booking-payments.spec.ts
+          - payment-results.spec.ts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up client
+        uses: ./.github/actions/setup-client
+
+      - name: Browser tests (${{ matrix.spec }})
+        working-directory: client
+        run: pnpm exec playwright test --config playwright.payments.config.ts e2e/${{ matrix.spec }}
+
+      - name: Upload browser failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failures-${{ matrix.spec }}
           path: |
             client/playwright-report/payments
             client/test-results/payments
-            client/test-results/diagnostics
           retention-days: 7
           if-no-files-found: ignore

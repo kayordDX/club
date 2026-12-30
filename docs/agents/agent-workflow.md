@@ -9,7 +9,7 @@ Use this for agent-implemented changes. It keeps the loop small: one owner per i
 3. **Open a pull request** — link the issue, summarize the change, list the proof and how to reproduce it. Use the PR template.
 4. **CI** — required checks must pass:
    - `test-api` (formatting, build, backend tests)
-   - `test-client` (check, lint, unit tests, isolated browser tests)
+   - `Test Client` jobs: `checks` (type-check/lint), `unit` (unit tests/diagnostics), and `browser` matrix (isolated browser specs)
    - `test-e2e` when the `e2e` label is added for stack-level changes
 5. **Proof** — attach reproducible evidence tied to the PR head:
    - Backend behaviour: focused test name/output, or an API request/response against the seeded Aspire stack.
@@ -31,7 +31,7 @@ Use this for agent-implemented changes. It keeps the loop small: one owner per i
 Configure a `main` ruleset/branch protection once in GitHub:
 
 - Require pull requests before merging; no direct pushes.
-- Require `test-api` and `test-client` status checks.
+- Require `test-api` and all `Test Client` jobs (`checks`, `unit`, `browser` matrix).
 - Require a review/approval before merging.
 - Optionally enable auto-merge after the human approves; merge stays human-triggered.
 - Require `e2e` for changes touching the full stack, or run `test-e2e` via its label.
