@@ -1,0 +1,48 @@
+name: Set up client
+description: Install pnpm, Node, client dependencies, and optionally Playwright Chromium.
+inputs:
+  playwright:
+    description: Install and cache Playwright Chromium.
+    required: false
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Set up pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        version: 11
+
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: pnpm
+        cache-dependency-path: client/pnpm-lock.yaml
+
+    - name: Install client dependencies
+      shell: bash
+      working-directory: client
+      run: pnpm install --frozen-lockfile
+
+    - name: Resolve Playwright version
+      if: inputs.playwright == 'true'
+      id: playwright-version
+      shell: bash
+      working-directory: client
+      run: |
+        version=$(pnpm exec playwright --version | sed 's/Version //')
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Playwright browsers
+      if: inputs.playwright == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-browsers-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
+    - name: Install Playwright Chromium
+      if: inputs.playwright == 'true'
+      shell: bash
+      working-directory: client
+      run: pnpm exec playwright install --with-deps chromium
