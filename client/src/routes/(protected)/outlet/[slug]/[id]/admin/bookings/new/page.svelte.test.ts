@@ -66,6 +66,7 @@ vi.mock("#lib/api/remote/admin.remote.js", () => ({
 vi.mock("#lib/api/remote/slot.remote.js", () => ({
 	slotGetAll: vi.fn(() => Promise.resolve([{ id: "slot-1", total: 4, booked: 1, startDatetime: "2026-08-02T10:00:00Z", endDatetime: "2026-08-02T11:00:00Z" }])),
 	slotGetContracts: vi.fn(),
+	slotSearchPlayer: vi.fn(),
 }));
 vi.mock("#lib/api/remote/extra.remote.js", () => ({ extraGetFacility: vi.fn() }));
 
@@ -182,7 +183,7 @@ it("always creates Confirmed bookings and reviews the owner and total", async ()
 	expect(mocks.created).toHaveBeenCalledWith({
 		userId: "customer-user-id",
 		bookingStatusId: BookingStatusEnum.Confirmed,
-		bookings: [{ slotId: "slot-1", slotContractId: 31, name: "Player One", cellphone: "0821234567", email: "player@example.test" }],
+		bookings: [{ slotId: "slot-1", slotContractId: 31, userId: "customer-user-id", name: "Player One", cellphone: "0821234567", email: "player@example.test" }],
 		extras: [],
 	});
 });

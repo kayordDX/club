@@ -8,7 +8,7 @@
 
 ## Proof
 
-<!-- Reproducible evidence tied to this PR head: test names/output, API transcript, screenshot/trace link. -->
+<!-- Reproducible evidence tied to this PR head: test names/output, API transcript, screenshot/trace attached to the PR body/comment. Do not commit proof files/screenshots to the repository. -->
 - [ ] Focused automated tests pass
 - [ ] Manual/stack proof attached (if applicable)
 

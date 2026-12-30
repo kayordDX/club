@@ -132,6 +132,7 @@
 				bookings: players.map((player) => ({
 					slotId,
 					slotContractId: Number(player.contractId),
+					...(player.userId ? { userId: player.userId } : {}),
 					name: player.name,
 					cellphone: player.cellNo,
 					email: player.email,
@@ -302,6 +303,7 @@
 							index === 0
 								? {
 										...player,
+										...(selectedCustomer ? { userId: selectedCustomer.userId } : {}),
 										name: ownerProfile.name,
 										cellNo: ownerProfile.phone_number ?? "",
 										email: ownerProfile.email ?? "",
@@ -310,6 +312,8 @@
 						)}
 						initialExtras={[]}
 						profileShortcutUser={ownerProfile}
+						profileShortcutUserId={selectedCustomer?.userId}
+						selfLabel={selectedCustomer ? "Use booking owner" : "Book for myself"}
 						showProfileShortcut={!selectedGuest}
 						optionalContactDetails={!!selectedGuest}
 						availableContracts={options.data.contracts}

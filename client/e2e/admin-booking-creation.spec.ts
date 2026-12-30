@@ -101,7 +101,14 @@ test("admin schedule creates a confirmed customer-owned booking and opens admin 
 		userId: "00000000-0000-4000-8000-000000000099",
 		bookingStatusId: 2,
 		bookings: [
-			{ slotId: "00000000-0000-4000-8000-000000000001", slotContractId: 31, name: "Player One", cellphone: "0821234567", email: "player@example.test" },
+			{
+				slotId: "00000000-0000-4000-8000-000000000001",
+				slotContractId: 31,
+				userId: "00000000-0000-4000-8000-000000000099",
+				name: "Player One",
+				cellphone: "0821234567",
+				email: "player@example.test",
+			},
 		],
 		extras: [],
 	});
@@ -128,7 +135,14 @@ test("creation → move retains drafts, requires corrections, previews prices an
 	const update = state.calls.find((call: { method: string; path: string }) => call.method === "PUT" && call.path === "/admin/facility/1/booking/44");
 	expect(update.body).toEqual({
 		bookings: [
-			{ slotId: "00000000-0000-4000-8000-000000000002", slotContractId: 41, name: "Retained Draft", cellphone: "0839999999", email: "player@example.test" },
+			{
+				slotId: "00000000-0000-4000-8000-000000000002",
+				slotContractId: 41,
+				userId: "00000000-0000-4000-8000-000000000099",
+				name: "Retained Draft",
+				cellphone: "0839999999",
+				email: "player@example.test",
+			},
 		],
 		extras: [],
 	});

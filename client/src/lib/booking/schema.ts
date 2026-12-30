@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const playerSchema = z.object({
+	userId: z.string().optional(),
 	name: z.string().trim().min(1, "Name is required"),
 	cellNo: z
 		.string()

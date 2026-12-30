@@ -14,7 +14,7 @@ Use this for agent-implemented changes. It keeps the loop small: one owner per i
 5. **Proof** — attach reproducible evidence tied to the PR head:
    - Backend behaviour: focused test name/output, or an API request/response against the seeded Aspire stack.
    - Frontend behaviour: Playwright screenshot or trace, or a short recording.
-   - Link artifacts or paste small outputs in a PR comment. Do not commit large binaries.
+   - Attach screenshots/traces/recordings directly to the PR body or a PR comment (for example `gh pr comment <pr> --attach <file>#<alt text>` or `gh pr edit <pr> --attach ...`). Never commit proof artifacts to the repository; link CI artifacts or paste small command/test outputs in the PR instead.
    - Proof must exercise the acceptance criteria, not just prove the app boots.
 6. **Independent review** — a different agent, with fresh context, reviews the issue, diff, CI results, and proof. It does not edit the branch. It posts a structured verdict with specific findings and either approves or requests changes.
 7. **Human gate** — the user approves and merges to `main`. Agents do not merge or push directly to `main`.

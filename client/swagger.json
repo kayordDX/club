@@ -178,6 +178,71 @@
 				]
 			}
 		},
+		"/slot/{slotId}/player/search": {
+			"get": {
+				"tags": ["Slot"],
+				"operationId": "SlotSearchPlayer",
+				"parameters": [
+					{
+						"name": "slotId",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"format": "guid"
+						}
+					},
+					{
+						"name": "query",
+						"in": "query",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SlotSearchPlayerResponse"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Unauthorized"
+					},
+					"500": {
+						"description": "Server Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InternalErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"Keycloak": []
+					}
+				]
+			}
+		},
 		"/slot/contracts/{id}": {
 			"get": {
 				"tags": ["Slot"],
@@ -3860,6 +3925,39 @@
 					}
 				}
 			},
+			"SlotSearchPlayerResponse": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["userId", "contracts"],
+				"properties": {
+					"userId": {
+						"type": "string",
+						"format": "guid"
+					},
+					"firstName": {
+						"type": "string",
+						"nullable": true
+					},
+					"lastName": {
+						"type": "string",
+						"nullable": true
+					},
+					"email": {
+						"type": "string",
+						"nullable": true
+					},
+					"phoneNumber": {
+						"type": "string",
+						"nullable": true
+					},
+					"contracts": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/SlotGetContractsResponse"
+						}
+					}
+				}
+			},
 			"SlotGetContractsResponse": {
 				"type": "object",
 				"additionalProperties": false,
@@ -3975,7 +4073,9 @@
 					},
 					"playerNames": {
 						"type": "array",
-						"items": { "type": "string" }
+						"items": {
+							"type": "string"
+						}
 					}
 				}
 			},
@@ -6089,6 +6189,11 @@
 					"slotContractId": {
 						"type": "integer",
 						"format": "int32"
+					},
+					"userId": {
+						"type": "string",
+						"format": "guid",
+						"nullable": true
 					},
 					"name": {
 						"type": "string",

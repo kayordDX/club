@@ -64,7 +64,11 @@ vi.mock("#lib/api/remote/admin.remote.js", () => ({
 	adminSlotGetAll: vi.fn(() => ({ refresh: mocks.adminSlots })),
 }));
 vi.mock("#lib/api/remote/facility.remote.js", () => ({ facilityPaymentMethods: vi.fn() }));
-vi.mock("#lib/api/remote/slot.remote.js", () => ({ slotGetAll: vi.fn(() => ({ refresh: mocks.publicSlots })), slotGetContracts: vi.fn() }));
+vi.mock("#lib/api/remote/slot.remote.js", () => ({
+	slotGetAll: vi.fn(() => ({ refresh: mocks.publicSlots })),
+	slotGetContracts: vi.fn(),
+	slotSearchPlayer: vi.fn(),
+}));
 
 beforeEach(() => {
 	vi.clearAllMocks();

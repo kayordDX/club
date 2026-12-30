@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyFirstPlayerContract, applyProfileToPlayer, createPlayers } from "./players";
+import { applyFirstPlayerContract, applyProfileToPlayer, applySearchResultToPlayer, applySelfToPlayer, createPlayers, isEmptyPlayer } from "./players";
 
 describe("createPlayers", () => {
 	it("creates the requested number of empty players", () => {
@@ -73,5 +73,61 @@ describe("applyProfileToPlayer", () => {
 		const player = { name: "Old", cellNo: "082", email: "old@example.com", contractId: "10" };
 
 		expect(applyProfileToPlayer(player, {})).toEqual({ name: "", cellNo: "", email: "", contractId: "10" });
+	});
+});
+
+describe("isEmptyPlayer", () => {
+	it("treats a player with only a propagated contract as empty", () => {
+		expect(isEmptyPlayer({ name: "", cellNo: "", email: "", contractId: "10" })).toBe(true);
+	});
+
+	it("is false once contact details exist", () => {
+		expect(isEmptyPlayer({ name: "Taylor", cellNo: "", email: "", contractId: "" })).toBe(false);
+	});
+});
+
+describe("applySelfToPlayer", () => {
+	it("fills the profile and links the current account", () => {
+		const player = { name: "", cellNo: "", email: "", contractId: "10" };
+		expect(applySelfToPlayer(player, { name: "Casey", email: "casey@example.com", phone_number: "0821234567" }, "self-id")).toEqual({
+			name: "Casey",
+			cellNo: "0821234567",
+			email: "casey@example.com",
+			contractId: "10",
+			userId: "self-id",
+		});
+	});
+});
+
+describe("applySearchResultToPlayer", () => {
+	it("fills a searched player and selects their eligible contract", () => {
+		const player = { name: "", cellNo: "", email: "", contractId: "10" };
+		expect(
+			applySearchResultToPlayer(player, {
+				userId: "player-2",
+				firstName: "Taylor",
+				lastName: "Member",
+				email: "taylor@example.test",
+				phoneNumber: "0825550102",
+				contracts: [{ id: 42 }],
+			})
+		).toEqual({
+			userId: "player-2",
+			name: "Taylor Member",
+			cellNo: "0825550102",
+			email: "taylor@example.test",
+			contractId: "42",
+		});
+	});
+
+	it("keeps the existing contract when the searched player is eligible for it", () => {
+		const player = { name: "", cellNo: "", email: "", contractId: "42" };
+		const result = applySearchResultToPlayer(player, {
+			userId: "player-2",
+			firstName: "Taylor",
+			lastName: "Member",
+			contracts: [{ id: 42 }, { id: 43 }],
+		});
+		expect(result.contractId).toBe("42");
 	});
 });

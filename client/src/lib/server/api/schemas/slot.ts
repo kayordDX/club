@@ -6,6 +6,34 @@
  */
 import * as zod from "zod";
 
+export const SlotSearchPlayerParams = zod.object({
+	slotId: zod.string(),
+});
+
+export const SlotSearchPlayerQueryParams = zod.object({
+	query: zod.string(),
+});
+
+export const SlotSearchPlayerResponse = zod.object({
+	userId: zod.string(),
+	firstName: zod.string().nullish(),
+	lastName: zod.string().nullish(),
+	email: zod.string().nullish(),
+	phoneNumber: zod.string().nullish(),
+	contracts: zod.array(
+		zod.object({
+			id: zod.int(),
+			slotId: zod.string(),
+			contractId: zod.int(),
+			contractName: zod.string(),
+			price: zod.number(),
+			validationId: zod.int().nullish(),
+			canPayLater: zod.boolean(),
+			description: zod.string().nullish(),
+		})
+	),
+});
+
 export const SlotGetContractsParams = zod.object({
 	id: zod.string(),
 });

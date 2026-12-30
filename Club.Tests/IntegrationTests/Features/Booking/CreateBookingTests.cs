@@ -201,6 +201,172 @@ public class CreateBookingTests(AppFixture app)
         createResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task CreateBooking_DuplicateRegisteredPlayer_IsRejected()
+    {
+        await using var scope = app.Server.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var ct = app.Context.CancellationToken;
+        var (slot, slotContract, _) = await CreateSlotWithContract(db, isPublic: true);
+
+        var request = new BookingCreateRequest
+        {
+            Bookings =
+            [
+                new BookingRequest
+                {
+                    SlotId = slot.Id,
+                    SlotContractId = slotContract.Id,
+                    UserId = TestClaims.UserIdGuid,
+                    Name = "Player One",
+                    Email = "one@example.com",
+                    Cellphone = "0821234567",
+                },
+                new BookingRequest
+                {
+                    SlotId = slot.Id,
+                    SlotContractId = slotContract.Id,
+                    UserId = TestClaims.UserIdGuid,
+                    Name = "Player Two",
+                    Email = "two@example.com",
+                    Cellphone = "0831234567",
+                },
+            ],
+            Extras = [],
+        };
+
+        var (response, _) = await app.Client.POSTAsync<BookingCreateEndpoint, BookingCreateRequest, BookingCreateResponse>(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await db.Booking.AnyAsync(x => x.UserId == TestClaims.UserIdGuid && x.FacilityId == slot.FacilityId, ct)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task CreateBooking_MultiplePlayers_UsesEachPlayersOwnMembership()
+    {
+        await using var scope = app.Server.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var ct = app.Context.CancellationToken;
+
+        var (slot, memberSlotContract, _) = await CreateSlotWithContract(db, isPublic: false);
+        var publicContract = new Contract { Name = $"Public_{Guid.NewGuid()}", IsPublic = true };
+        db.Contract.Add(publicContract);
+        await db.SaveChangesAsync(ct);
+        var publicSlotContract = new SlotContract
+        {
+            SlotId = slot.Id,
+            Slot = slot,
+            ContractId = publicContract.Id,
+            Contract = publicContract,
+            Price = 150m,
+            Description = "Public 18 Holes",
+        };
+        db.SlotContract.Add(publicSlotContract);
+
+        var member = new User
+        {
+            Id = Guid.NewGuid(),
+            UserName = $"member-{Guid.NewGuid()}",
+            Email = $"member-{Guid.NewGuid()}@example.com",
+            FirstName = "Morgan",
+            LastName = "Member",
+        };
+        db.Users.Add(member);
+        await db.SaveChangesAsync(ct);
+        db.UserContract.Add(
+            new UserContract
+            {
+                ContractId = memberSlotContract.ContractId,
+                Contract = memberSlotContract.Contract,
+                UserId = member.Id,
+                User = member,
+                StartDate = slot.StartDatetime.AddDays(-1),
+                EndDate = slot.StartDatetime.AddDays(7),
+                Price = 80m,
+                IsActive = true,
+            }
+        );
+        await db.SaveChangesAsync(ct);
+
+        var request = new BookingCreateRequest
+        {
+            Bookings =
+            [
+                new BookingRequest
+                {
+                    SlotId = slot.Id,
+                    SlotContractId = publicSlotContract.Id,
+                    UserId = TestClaims.UserIdGuid,
+                    Name = "Casey Customer",
+                    Email = "casey@example.com",
+                    Cellphone = "0821234567",
+                },
+                new BookingRequest
+                {
+                    SlotId = slot.Id,
+                    SlotContractId = memberSlotContract.Id,
+                    UserId = member.Id,
+                    Name = "Morgan Member",
+                    Email = member.Email,
+                    Cellphone = "0831234567",
+                },
+            ],
+            Extras = [],
+        };
+
+        var (response, created) = await app.Client.POSTAsync<BookingCreateEndpoint, BookingCreateRequest, BookingCreateResponse>(request);
+
+        response.IsSuccessStatusCode.ShouldBeTrue();
+        var persisted = await db.Booking.AsNoTracking().Include(x => x.SlotContractBookings).SingleAsync(x => x.Id == created.Id, ct);
+        persisted.AmountOutstanding.ShouldBe(250m);
+        persisted.SlotContractBookings.Count.ShouldBe(2);
+        persisted.SlotContractBookings.Single(x => x.UserId == member.Id).SlotContractId.ShouldBe(memberSlotContract.Id);
+        persisted.SlotContractBookings.Single(x => x.UserId == TestClaims.UserIdGuid).SlotContractId.ShouldBe(publicSlotContract.Id);
+    }
+
+    [Fact]
+    public async Task CreateBooking_PlayerWithoutMembership_CannotUseRestrictedContractEvenWhenOwnerIsMember()
+    {
+        await using var scope = app.Server.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var ct = app.Context.CancellationToken;
+
+        var (slot, memberSlotContract, _) = await CreateSlotWithContract(db, isPublic: false);
+        await CreateUserContract(db, memberSlotContract.ContractId, startOffsetDays: 0, endOffsetDays: 7);
+        var otherPlayer = new User
+        {
+            Id = Guid.NewGuid(),
+            UserName = $"other-{Guid.NewGuid()}",
+            Email = $"other-{Guid.NewGuid()}@example.com",
+            FirstName = "Other",
+            LastName = "Player",
+        };
+        db.Users.Add(otherPlayer);
+        await db.SaveChangesAsync(ct);
+
+        var request = new BookingCreateRequest
+        {
+            Bookings =
+            [
+                new BookingRequest
+                {
+                    SlotId = slot.Id,
+                    SlotContractId = memberSlotContract.Id,
+                    UserId = otherPlayer.Id,
+                    Name = "Other Player",
+                    Email = otherPlayer.Email,
+                    Cellphone = "0831234567",
+                },
+            ],
+            Extras = [],
+        };
+
+        var (response, _) = await app.Client.POSTAsync<BookingCreateEndpoint, BookingCreateRequest, BookingCreateResponse>(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await db.Booking.AnyAsync(x => x.UserId == TestClaims.UserIdGuid && x.FacilityId == slot.FacilityId, ct)).ShouldBeFalse();
+    }
+
     private async Task MakeUserManager(AppDbContext db, int facilityId)
     {
         var role = await db.Roles.SingleAsync(r => r.NormalizedName == Club.Constants.Policy.Manager.ToUpperInvariant(), app.Context.CancellationToken);

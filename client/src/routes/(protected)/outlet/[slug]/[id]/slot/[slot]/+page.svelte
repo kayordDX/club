@@ -26,7 +26,7 @@
 		players,
 		extras,
 	}: {
-		players: { name: string; cellNo: string; email: string; contractId: string }[];
+		players: { userId?: string; name: string; cellNo: string; email: string; contractId: string }[];
 		extras: { id: number; amount: number }[];
 	}) => {
 		try {
@@ -35,6 +35,7 @@
 			const bookings = players.map((player) => ({
 				slotId,
 				slotContractId: Number(player.contractId),
+				...(player.userId ? { userId: player.userId } : {}),
 				name: player.name,
 				cellphone: player.cellNo,
 				email: player.email,

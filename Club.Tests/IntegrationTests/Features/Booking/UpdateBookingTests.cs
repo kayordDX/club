@@ -91,6 +91,55 @@ public class UpdateBookingTests(AppFixture app)
     }
 
     [Fact]
+    public async Task UpdateBooking_PersistsPlayerAccountId()
+    {
+        await using var scope = app.Server.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var ct = app.Context.CancellationToken;
+        var (slot, slotContract, _, _) = await CreateBookingSetup(db);
+        var createRequest = new BookingCreateRequest
+        {
+            Bookings =
+            [
+                new BookingRequest
+                {
+                    SlotId = slot.Id,
+                    SlotContractId = slotContract.Id,
+                    Name = "Jaco Taute",
+                    Email = "jaco@example.com",
+                    Cellphone = "0842502311",
+                },
+            ],
+        };
+        var (createResponse, createdBooking) = await app.Client.POSTAsync<BookingCreateEndpoint, BookingCreateRequest, BookingCreateResponse>(createRequest);
+        createResponse.IsSuccessStatusCode.ShouldBeTrue();
+        var linkedUserId = Guid.NewGuid();
+
+        var updateResponse = await app.Client.PUTAsync<BookingUpdateEndpoint, BookingUpdateRequest>(
+            new BookingUpdateRequest
+            {
+                Id = createdBooking.Id,
+                Bookings =
+                [
+                    new BookingRequest
+                    {
+                        SlotId = slot.Id,
+                        SlotContractId = slotContract.Id,
+                        UserId = linkedUserId,
+                        Name = "Jaco Taute",
+                        Email = "jaco@example.com",
+                        Cellphone = "0842502311",
+                    },
+                ],
+            }
+        );
+
+        updateResponse.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var persisted = await db.Booking.AsNoTracking().Include(x => x.SlotContractBookings).SingleAsync(x => x.Id == createdBooking.Id, ct);
+        persisted.SlotContractBookings.ShouldHaveSingleItem().UserId.ShouldBe(linkedUserId);
+    }
+
+    [Fact]
     public async Task UpdateBooking_WhenPlayersExceedAvailability_ReturnsConflict()
     {
         // Arrange

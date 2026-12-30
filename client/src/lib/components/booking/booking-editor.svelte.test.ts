@@ -4,7 +4,7 @@ import { render } from "vitest-browser-svelte";
 import Harness from "#lib/components/testing/booking-editor-harness.svelte";
 
 vi.mock("#lib/auth", () => ({ useUser: () => ({ name: "Acting Admin" }) }));
-vi.mock("#lib/api/remote/slot.remote.js", () => ({ slotGetAll: vi.fn(), slotGetContracts: vi.fn() }));
+vi.mock("#lib/api/remote/slot.remote.js", () => ({ slotGetAll: vi.fn(), slotGetContracts: vi.fn(), slotSearchPlayer: vi.fn() }));
 vi.mock("#lib/api/remote/extra.remote.js", () => ({ extraGetFacility: vi.fn() }));
 
 it("retains drafts on destination changes, requires explicit corrections and previews destination prices", async () => {
@@ -43,6 +43,8 @@ it("keeps contact drafts usable while destination options reload and blocks savi
 it("preserves an unchanged legacy contract when a preceding player is removed, but denies it to new players", async () => {
 	render(Harness, { onSubmit: vi.fn(), legacy: true });
 	await page.getByRole("button", { name: "Add player" }).click();
+	await page.getByRole("button", { name: "Book for someone else" }).click();
+	await page.getByRole("button", { name: "Enter details manually" }).click();
 	await page.getByRole("button", { name: "Contract", exact: true }).click();
 	await expect.element(page.getByRole("option", { name: "Legacy One - R 100.00" })).not.toBeInTheDocument();
 	await expect.element(page.getByRole("option", { name: "Legacy Two - R 100.00" })).not.toBeInTheDocument();

@@ -58,35 +58,38 @@ public static class BookingMutationValidation
         if (facilityIds.Length != 1)
             return (null, new(400, "All slots must belong to the same facility."));
         var facilityId = facilityIds[0];
-        var ownerContracts = await db.UserContract.Where(x => x.UserId == ownerId && x.IsActive).ToListAsync(ct);
+        if (request.Bookings.Where(x => x.UserId is { } userId && userId != Guid.Empty).GroupBy(x => x.UserId).Any(group => group.Count() > 1))
+            return (null, new(400, "The same registered player cannot be added more than once."));
+        var playerUserIds = request.Bookings.Where(x => x.UserId.HasValue).Select(x => x.UserId!.Value).Distinct().ToList();
+        var contractUserIds = playerUserIds.Concat(ownerId.HasValue ? [ownerId.Value] : []).Distinct().ToList();
+        var userContracts =
+            contractUserIds.Count == 0 ? [] : await db.UserContract.Where(x => x.IsActive && contractUserIds.Contains(x.UserId)).ToListAsync(ct);
+        var contractsByUser = userContracts.GroupBy(x => x.UserId).ToDictionary(x => x.Key, x => x.ToList());
         var isManager =
             allowManagerContractBypass
             && await db.UserRoles.AnyAsync(
                 x => x.UserId == ownerId && x.FacilityId == facilityId && x.Role.NormalizedName == Constants.Policy.Manager.ToUpperInvariant(),
                 ct
             );
-        // The update wire contract carries no player identity, so an unchanged contract is matched by
+        // The update wire contract carries player identity per slot. An unchanged contract is matched by
         // instance count, not list position. A contract keeps at most its existing count without
-        // re-checking owner eligibility; any instance beyond that (newly added or re-pointed) is a new
+        // re-checking eligibility; any instance beyond that (newly added or re-pointed) is a new
         // benefit that must satisfy current eligibility. Removing or reordering a preceding player
         // therefore never re-qualifies a retained contract.
-        var preservedRemaining = existingPlayers.GroupBy(x => (x.SlotContractId, x.SlotContract.SlotId)).ToDictionary(x => x.Key, x => x.Count());
+        var preservedRemaining = existingPlayers.GroupBy(x => (x.SlotContractId, x.SlotContract.SlotId, x.UserId)).ToDictionary(x => x.Key, x => x.Count());
         for (var index = 0; index < request.Bookings.Count; index++)
         {
             var player = request.Bookings[index];
             var contract = selectedContracts[index];
-            var key = (player.SlotContractId, player.SlotId);
+            var key = (player.SlotContractId, player.SlotId, player.UserId);
             var unchanged = preservedRemaining.TryGetValue(key, out var remaining) && remaining > 0;
             if (unchanged)
                 preservedRemaining[key] = remaining - 1;
-            if (!unchanged && !isManager && !ContractEligibility.IsAllowed(contract.Contract, contract.Slot.StartDatetime, ownerContracts))
-                return (
-                    null,
-                    new(
-                        allowManagerContractBypass ? 404 : 400,
-                        $"Contract {contract.Contract.Name} is not available to the booking owner for player {index + 1}."
-                    )
-                );
+            var playerContracts = player.UserId.HasValue
+                ? contractsByUser.GetValueOrDefault(player.UserId.Value, [])
+                : contractsByUser.GetValueOrDefault(ownerId ?? Guid.Empty, []);
+            if (!unchanged && !isManager && !ContractEligibility.IsAllowed(contract.Contract, contract.Slot.StartDatetime, playerContracts))
+                return (null, new(allowManagerContractBypass ? 404 : 400, $"Contract {contract.Contract.Name} is not available to player {index + 1}."));
         }
 
         var requestedExtras = request.Extras.GroupBy(x => x.ExtraId).Select(x => new ExtraBooking { ExtraId = x.Key, Amount = x.Sum(y => y.Amount) }).ToList();

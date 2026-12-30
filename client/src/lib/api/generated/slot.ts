@@ -4,7 +4,71 @@
  * Club.Api
  * OpenAPI spec version: v1
  */
-import type { AvailableSlotRequest, ErrorResponse, InternalErrorResponse, SlotGetAllParams, SlotGetAllResponse, SlotGetContractsResponse } from "./api.schemas";
+import type {
+	AvailableSlotRequest,
+	ErrorResponse,
+	InternalErrorResponse,
+	SlotGetAllParams,
+	SlotGetAllResponse,
+	SlotGetContractsResponse,
+	SlotSearchPlayerParams,
+	SlotSearchPlayerResponse,
+} from "./api.schemas";
+
+export type slotSearchPlayerResponse200 = {
+	data: SlotSearchPlayerResponse;
+	status: 200;
+};
+
+export type slotSearchPlayerResponse400 = {
+	data: ErrorResponse;
+	status: 400;
+};
+
+export type slotSearchPlayerResponse401 = {
+	data: void;
+	status: 401;
+};
+
+export type slotSearchPlayerResponse500 = {
+	data: InternalErrorResponse;
+	status: 500;
+};
+
+export type slotSearchPlayerResponseSuccess = slotSearchPlayerResponse200 & {
+	headers: Headers;
+};
+export type slotSearchPlayerResponseError = (slotSearchPlayerResponse400 | slotSearchPlayerResponse401 | slotSearchPlayerResponse500) & {
+	headers: Headers;
+};
+
+export type slotSearchPlayerResponse = slotSearchPlayerResponseSuccess | slotSearchPlayerResponseError;
+
+export const getSlotSearchPlayerUrl = (slotId: string, params: SlotSearchPlayerParams) => {
+	const normalizedParams = new URLSearchParams();
+
+	Object.entries(params || {}).forEach(([key, value]) => {
+		if (value !== undefined) {
+			normalizedParams.append(key, value === null ? "null" : String(value));
+		}
+	});
+
+	const stringifiedParams = normalizedParams.toString();
+
+	return stringifiedParams.length > 0 ? `/slot/${slotId}/player/search?${stringifiedParams}` : `/slot/${slotId}/player/search`;
+};
+
+export const slotSearchPlayer = async (slotId: string, params: SlotSearchPlayerParams, options?: RequestInit): Promise<slotSearchPlayerResponse> => {
+	const res = await fetch(getSlotSearchPlayerUrl(slotId, params), {
+		...options,
+		method: "GET",
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: slotSearchPlayerResponse["data"] = body ? JSON.parse(body) : {};
+	return { data, status: res.status, headers: res.headers } as slotSearchPlayerResponse;
+};
 
 export type slotGetContractsResponse200 = {
 	data: SlotGetContractsResponse[];

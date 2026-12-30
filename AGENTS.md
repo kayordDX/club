@@ -38,6 +38,7 @@ Single-context: root `GLOSSARY.md` and `docs/adr/`. Before domain exploration, r
 - Full backend integration and Aspire E2E suites run in GitHub Actions. Locally, run `mise run check:full` only when you need all CI-equivalent checks, or run focused tests for changed behavior. Before handoff, run `mise run check` plus any focused tests for affected behavior, then let CI run the broad suites. Report failures, skipped checks, and CI runs still pending; do not claim verification before checks complete.
 - For docs-only changes, verify referenced paths and run `git diff --check`.
 - Capture verbose check/test output outside the repository; inspect failures and summaries.
+- Never commit proof artifacts (screenshots, traces, recordings, logs) to the repository. Attach them to the PR body or a PR comment with `gh pr edit --attach` / `gh pr comment --attach`, or link CI artifacts, and keep test output concise in the PR description.
 - Add comments only when they provide real value. Never commit secrets.
 
 ## Frontend
