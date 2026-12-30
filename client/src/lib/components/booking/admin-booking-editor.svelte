@@ -9,7 +9,7 @@
 	import { formatDate, formatTime } from "#lib/booking/format.js";
 	import { statusLabel } from "#lib/booking/status.js";
 	import type { BookingFormSubmitValues } from "#lib/booking/schema.js";
-	import BookingDetailsForm from "./BookingDetailsForm.svelte";
+	import AdminBookingForm from "./AdminBookingForm.svelte";
 	import ScheduleDateNavigation from "#lib/components/schedule/schedule-date-navigation.svelte";
 	import { Alert, Button, Card, Select } from "@kayord/ui";
 
@@ -127,7 +127,7 @@
 	</Card.Content>
 </Card.Root>
 
-<BookingDetailsForm
+<AdminBookingForm
 	title="Edit booking details"
 	description="Update players and extras or move this booking. Owner and status stay unchanged. Review destination prices before saving."
 	submitLabel="Save changes"
@@ -139,7 +139,6 @@
 	optionalContactDetails={!original.userId && !!original.guestName}
 	slotId={destination.id}
 	{facilityId}
-	{date}
 	dateLabel={formatDate(destination.startDatetime)}
 	slotStartDatetime={destination.startDatetime}
 	slotEndDatetime={destination.endDatetime}
@@ -148,7 +147,6 @@
 	availableContracts={options.data?.contracts ?? []}
 	availableExtras={options.data?.extras ?? []}
 	preservedContracts={destination.id === source.id ? existingContracts : []}
-	authorizedAvailability
 	slotAvailability={selectedSlot}
 	{optionsLoading}
 	{ownPlayerCount}

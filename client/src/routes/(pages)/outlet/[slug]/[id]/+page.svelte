@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button, Skeleton } from "@kayord/ui";
-	import { BuildingIcon, UserCogIcon } from "@lucide/svelte";
+	import { BuildingIcon } from "@lucide/svelte";
 	import { parseDate, today, getLocalTimeZone } from "@internationalized/date";
 	import { page } from "$app/state";
 	import { goto } from "$app/navigation";
@@ -9,10 +9,8 @@
 	import { createSearchParamsSchema, useSearchParams } from "runed/kit";
 	import { slotAvailable, slotGetAll } from "#lib/api/remote/slot.remote.js";
 	import { toast } from "svelte-sonner";
-	import { adminSlotGetAll } from "#lib/api/remote/admin.remote.js";
-	import { hasRoles, useUser } from "#lib/auth.js";
-	import { openAdminBookingCreation } from "#lib/booking/admin-creation-navigation.js";
-	import Slots from "#lib/components/schedule/slots.svelte";
+	import { useUser } from "#lib/auth.js";
+	import PublicSlots from "#lib/components/schedule/public-slots.svelte";
 	import ScheduleDateNavigation from "#lib/components/schedule/schedule-date-navigation.svelte";
 	import PageBoundary from "#lib/components/PageBoundary.svelte";
 
@@ -30,15 +28,8 @@
 		}
 	});
 
-	// Facility managers see the same day's slots, but rendered as admin cards that
-	// list who booked each slot (players + status) instead of the public pricing UI.
-	const isAdmin = $derived(hasRoles("MANAGER"));
 	const user = useUser();
-	const slots = $derived(
-		isAdmin
-			? adminSlotGetAll({ facilityId: Number(page.params.id), params: { date: value.toDate("UTC").toISOString() } })
-			: slotGetAll({ facilityId: Number(page.params.id), date: value.toDate("UTC").toISOString() })
-	);
+	const slots = $derived(slotGetAll({ facilityId: Number(page.params.id), date: value.toDate("UTC").toISOString() }));
 
 	const createBooking = async (slotId: string, slotCount: number, date: string) => {
 		try {
@@ -60,32 +51,12 @@
 			toast.error("Unable to verify slot availability. Please try again.");
 		}
 	};
-
-	const managerCreateBooking = (slotId: string, date: string) =>
-		openAdminBookingCreation({
-			slug: page.params.slug ?? "",
-			facilityId: page.params.id ?? "",
-			slotId,
-			date,
-			onUnavailable: () => slots.refresh(),
-		});
-
-	const bookingHref = (bookingId: number) =>
-		resolve("/(protected)/outlet/[slug]/[id]/admin/bookings/[bookingId]", {
-			slug: page.params.slug ?? "",
-			id: page.params.id ?? "",
-			bookingId: String(bookingId),
-		});
 </script>
 
 <div class="flex flex-wrap items-center justify-between gap-3 px-1 py-3">
 	<ScheduleDateNavigation {value} onChange={(date) => (params.date = date)} />
 
 	<div class="flex items-center gap-2">
-		{#if hasRoles("MANAGER")}
-			<Button variant="destructive" href={resolve(`outlet/${page.params.slug}/${page.params.id}/admin`)}><UserCogIcon />Admin</Button>
-		{/if}
-
 		<Button href={resolve(`outlet/${page.params.slug}/${page.params.id}/facility`)}>
 			<BuildingIcon />
 			<span class="hidden sm:inline"> Facility </span>
@@ -104,15 +75,7 @@
 				<Skeleton class="h-25 w-full" />
 			</div>
 		{:else}
-			<Slots
-				slots={await slots}
-				selectedDate={value.toString()}
-				{isAdmin}
-				adminContext={isAdmin}
-				onCreateBooking={managerCreateBooking}
-				onPublicBook={createBooking}
-				{bookingHref}
-			/>
+			<PublicSlots slots={await slots} selectedDate={value.toString()} onBook={createBooking} />
 		{/if}
 	</PageBoundary>
 </div>

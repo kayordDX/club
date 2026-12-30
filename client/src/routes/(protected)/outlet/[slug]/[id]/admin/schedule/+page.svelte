@@ -9,7 +9,7 @@
 	import { openAdminBookingCreation } from "#lib/booking/admin-creation-navigation.js";
 	import PageBoundary from "#lib/components/PageBoundary.svelte";
 	import ScheduleDateNavigation from "#lib/components/schedule/schedule-date-navigation.svelte";
-	import Slots from "#lib/components/schedule/slots.svelte";
+	import AdminSlots from "#lib/components/schedule/admin-slots.svelte";
 
 	const facilityId = $derived(Number(page.params.id) || 0);
 	const params = useSearchParams(createSearchParamsSchema({ date: { type: "string", default: today(getLocalTimeZone()).toString() } }), { noScroll: true });
@@ -60,15 +60,7 @@
 				{#each Array(6) as _, index (index)}<Skeleton class="h-25 w-full" />{/each}
 			</div>
 		{:else}
-			<Slots
-				slots={await request}
-				selectedDate={selectedDate.toString()}
-				isAdmin
-				adminContext
-				onCreateBooking={createBooking}
-				onPublicBook={() => undefined}
-				{bookingHref}
-			/>
+			<AdminSlots slots={await request} selectedDate={selectedDate.toString()} onCreateBooking={createBooking} {bookingHref} />
 		{/if}
 	</PageBoundary>
 </div>
