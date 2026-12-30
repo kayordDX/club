@@ -83,6 +83,10 @@ public static class DataExtensions
         if (env.IsDevelopment() || env.IsEnvironment("Testing"))
         {
             await SeedDbContext.SeedData(db, ct);
+            if (env.IsDevelopment())
+            {
+                await SeedDbContext.SeedDevelopmentUsers(db, ct);
+            }
 
             var encryption = scope.ServiceProvider.GetRequiredService<EncryptionService>();
             var peachOptions = scope.ServiceProvider.GetRequiredService<IOptions<PeachOptions>>();

@@ -16,6 +16,10 @@ Give delegated agents the worktree path and explicit skill paths.
 
 ## Agent skills
 
+### Delivery workflow
+
+Agent-implemented changes follow `docs/agents/agent-workflow.md`: issue with acceptance criteria, branch/worktree, PR, required CI checks, attached proof, independent agent review, then human approval and merge. Use `.github/PULL_REQUEST_TEMPLATE.md` when opening a PR.
+
 ### Issue tracker
 
 Track issues and specs in GitHub Issues for `kayordDX/club`. Before tracker operations, read `docs/agents/issue-tracker.md`.
