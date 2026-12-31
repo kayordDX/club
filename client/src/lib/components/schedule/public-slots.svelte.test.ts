@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { page } from "vitest/browser";
 import type { SlotGetAllResponse } from "#lib/api/index.js";
@@ -26,8 +26,12 @@ const slots = [
 	makeSlot("later", "1st", { startDatetime: "2026-08-04T10:00:00Z", endDatetime: "2026-08-04T11:00:00Z" }),
 ];
 
-afterEach(async () => {
+beforeEach(async () => {
 	vi.clearAllMocks();
+	await page.viewport(1280, 720);
+});
+
+afterEach(async () => {
 	await page.viewport(1280, 720);
 });
 
@@ -67,7 +71,18 @@ it("keeps unavailable cells visible and disables customer booking for them", asy
 	await expect.element(page.getByRole("button", { name: "Book", exact: true })).toBeDisabled();
 });
 
-it("keeps a busy grid horizontally scrollable on mobile without overflowing the page", async () => {
+it("switches between the grid and card views", async () => {
+	const { container } = await render(PublicSlots, { slots, selectedDate: "2026-08-04", onBook });
+	await expect.element(page.getByTestId("availability-grid")).toBeVisible();
+	await page.getByRole("button", { name: "Cards", exact: true }).click();
+	await expect.element(page.getByTestId("availability-grid")).not.toBeInTheDocument();
+	expect(container.querySelectorAll("button").length).toBeGreaterThan(0);
+	await expect.element(page.getByRole("button", { name: "Book", exact: true }).first()).toBeVisible();
+	await page.getByRole("button", { name: "Grid", exact: true }).click();
+	await expect.element(page.getByTestId("availability-grid")).toBeVisible();
+});
+
+it("defaults to cards on mobile and still allows the scrollable grid without page overflow", async () => {
 	await page.viewport(360, 740);
 	const busySlots = Array.from({ length: 6 }, (_, index) =>
 		makeSlot(`busy-${index}`, "Court 1", {
@@ -76,6 +91,12 @@ it("keeps a busy grid horizontally scrollable on mobile without overflowing the 
 		})
 	);
 	const { container } = await render(PublicSlots, { slots: busySlots, selectedDate: "2026-08-04", onBook });
+	await expect.element(page.getByRole("button", { name: "Cards", exact: true })).toHaveAttribute("aria-pressed", "true");
+	await expect.element(page.getByTestId("availability-grid")).not.toBeInTheDocument();
+	await expect.element(page.getByRole("button", { name: "Book", exact: true }).first()).toBeVisible();
+	expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+
+	await page.getByRole("button", { name: "Grid", exact: true }).click();
 	const grid = container.querySelector<HTMLElement>('[data-testid="availability-grid"]')!;
 	expect(grid.scrollWidth).toBeGreaterThan(grid.clientWidth);
 	expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);

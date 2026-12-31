@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { onMount } from "svelte";
 	import { Empty } from "@kayord/ui";
 	import { TicketXIcon } from "@lucide/svelte";
 	import type { ResolvedPathname } from "$app/types";
 	import type { AdminSlotGetAllResponse } from "#lib/api/index.js";
 	import AdminSlot from "./admin-slot.svelte";
 	import AvailabilityGrid from "./availability-grid.svelte";
+	import type { ScheduleView } from "./schedule-view.js";
 	import SlotFilters from "./slot-filters.svelte";
 
 	type SlotCreationAction = (..._args: [string, string]) => void;
@@ -17,10 +19,15 @@
 
 	let { slots, selectedDate, onCreateBooking, bookingHref }: Props = $props();
 	let selectedSlotId = $state<string | null>(null);
+	let view = $state<ScheduleView>("grid");
+
+	onMount(() => {
+		if (window.matchMedia("(max-width: 767px)").matches) view = "cards";
+	});
 </script>
 
 <div class="space-y-4">
-	<SlotFilters {slots}>
+	<SlotFilters {slots} bind:view>
 		{#snippet children({ filteredSlots })}
 			{#if filteredSlots.length === 0}
 				<Empty.Root class="rounded-xl border border-dashed">
@@ -30,6 +37,12 @@
 						<Empty.Description>Try another date or adjust the filters.</Empty.Description>
 					</Empty.Header>
 				</Empty.Root>
+			{:else if view === "cards"}
+				<div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] items-start gap-4">
+					{#each filteredSlots as slot (slot.id)}
+						<AdminSlot slot={slot as AdminSlotGetAllResponse} {selectedDate} {onCreateBooking} {bookingHref} />
+					{/each}
+				</div>
 			{:else}
 				{@const selectedSlot = filteredSlots.find((slot) => slot.id === selectedSlotId) as AdminSlotGetAllResponse | undefined}
 				<AvailabilityGrid admin slots={filteredSlots} selectedSlotId={selectedSlot ? selectedSlot.id : null} onSelect={(slotId) => (selectedSlotId = slotId)} />

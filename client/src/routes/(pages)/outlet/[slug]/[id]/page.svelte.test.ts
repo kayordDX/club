@@ -37,7 +37,8 @@ vi.mock("#lib/api/remote/slot.remote.js", () => ({
 	slotGetAll: mocks.slotGetAll,
 }));
 
-beforeEach(() => {
+beforeEach(async () => {
+	await browserPage.viewport(1280, 720);
 	vi.clearAllMocks();
 	mocks.available.mockResolvedValue(true);
 	mocks.refresh.mockResolvedValue(undefined);

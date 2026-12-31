@@ -30,6 +30,7 @@ async function createForMove(page: Page, scenario = "admin-creation") {
 	await page.request.post(`${apiUrl}/_test/reset`, { data: { scenario } });
 	await authenticate(page);
 	await page.goto(scheduleUrl);
+	await page.getByRole("button", { name: /Court A at .* available/ }).click();
 	await page.getByRole("button", { name: "Create booking", exact: true }).click();
 	await page.getByLabel("Search customers").fill("casey@example.test");
 	await page.getByRole("button", { name: /Casey Customer.*casey@example.test/ }).click();
@@ -79,6 +80,7 @@ test("admin schedule creates a confirmed customer-owned booking and opens admin 
 	await authenticate(page);
 	await page.goto(scheduleUrl);
 
+	await page.getByRole("button", { name: /Court A at .* available/ }).click();
 	await page.getByRole("button", { name: "Create booking", exact: true }).click();
 	await expect(page).toHaveURL(/\/admin\/bookings\/new\?/);
 	await page.getByLabel("Search customers").fill("casey@example.test");
@@ -155,6 +157,7 @@ test("creation → move retains drafts, requires corrections, previews prices an
 	const optionsCalls = state.calls.filter((call: { path: string }) => call.path === "/admin/facility/1/booking/options");
 	expect(optionsCalls.every((call: { query: string }) => call.query.includes("userId=00000000-0000-4000-8000-000000000099"))).toBe(true);
 	await page.goto("/outlet/test/1/admin/schedule?date=2026-08-03");
+	await page.getByRole("button", { name: /Court A at / }).click();
 	await expect(page.getByRole("link", { name: /#44/ })).toBeVisible();
 	await page.getByRole("link", { name: /#44/ }).click();
 	await expect(page).toHaveURL(/\/admin\/bookings\/44$/);

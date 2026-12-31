@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { page } from "vitest/browser";
 import type { ResolvedPathname } from "$app/types";
@@ -20,7 +20,14 @@ const makeSlot = (id: string, resourceName: string | null, overrides: Partial<Ad
 });
 const slots = [makeSlot("court-1", "Court 1"), makeSlot("court-2", "Court 2")];
 
-afterEach(() => vi.clearAllMocks());
+beforeEach(async () => {
+	await page.viewport(1280, 720);
+	vi.clearAllMocks();
+});
+
+afterEach(async () => {
+	await page.viewport(1280, 720);
+});
 
 it("renders the admin grid and keeps booking creation attached to the filtered slot", async () => {
 	await render(AdminSlots, {
@@ -54,4 +61,18 @@ it("opens a selected admin cell with its bookings and management links", async (
 	await page.getByRole("button", { name: /Court 1 at .* 3 of 4 available/ }).click();
 	await expect.element(page.getByText("Sam Customer", { exact: true })).toBeVisible();
 	await expect.element(page.getByRole("link", { name: "Manage booking #42" })).toHaveAttribute("href", "/admin/bookings/42");
+});
+
+it("allows switching the admin schedule between grid and cards", async () => {
+	await render(AdminSlots, {
+		slots,
+		selectedDate: "2026-08-04",
+		onCreateBooking,
+		bookingHref: (id: number) => `/admin/bookings/${id}` as ResolvedPathname,
+	});
+	await page.getByRole("button", { name: "Cards", exact: true }).click();
+	await expect.element(page.getByTestId("availability-grid")).not.toBeInTheDocument();
+	await expect.element(page.getByRole("button", { name: "Create booking" }).first()).toBeVisible();
+	await page.getByRole("button", { name: "Grid", exact: true }).click();
+	await expect.element(page.getByTestId("availability-grid")).toBeVisible();
 });
