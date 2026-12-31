@@ -58,7 +58,7 @@
 
 	function cellClasses(slot: ScheduleSlot, available: number, selected: boolean) {
 		const base =
-			"flex w-full min-w-24 flex-col items-center justify-center gap-0.5 rounded-lg border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60";
+			"flex w-full min-w-28 flex-col items-center justify-center gap-0.5 rounded-lg border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60";
 		const state = isBookable(slot)
 			? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:border-emerald-500/60 hover:bg-emerald-500/20 dark:text-emerald-300"
 			: isDisabled(slot) || !slot.isAvailable
@@ -75,27 +75,27 @@
 				<tr class="bg-muted/40 border-b">
 					<th
 						scope="col"
-						class="bg-muted/95 text-muted-foreground sticky left-0 z-20 w-28 min-w-28 px-3 py-2 text-left text-xs font-medium tracking-wide uppercase"
+						class="bg-muted/95 text-muted-foreground sticky left-0 z-20 w-20 min-w-20 px-3 py-2 text-left text-xs font-medium tracking-wide uppercase"
 					>
-						Court
+						Time
 					</th>
-					{#each times as time (time.key)}
-						<th scope="col" class="text-muted-foreground min-w-24 border-l px-2 py-2 text-center text-xs font-semibold tabular-nums">
-							{time.label}
+					{#each resources as resource (resource)}
+						<th scope="col" class="text-muted-foreground min-w-28 border-l px-2 py-2 text-center text-xs font-semibold">
+							<span class="flex items-center justify-center gap-1.5">
+								<CircleDotIcon class="size-3.5 shrink-0" />
+								<span class="truncate">{resource}</span>
+							</span>
 						</th>
 					{/each}
 				</tr>
 			</thead>
 			<tbody>
-				{#each resources as resource (resource)}
+				{#each times as time (time.key)}
 					<tr class="border-b last:border-b-0">
-						<th scope="row" class="bg-background sticky left-0 z-10 w-28 min-w-28 px-3 py-3 text-left text-sm font-medium">
-							<span class="flex items-center gap-1.5">
-								<CircleDotIcon class="text-muted-foreground size-3.5 shrink-0" />
-								<span class="truncate">{resource}</span>
-							</span>
+						<th scope="row" class="bg-background sticky left-0 z-10 w-20 min-w-20 px-3 py-3 text-left text-sm font-semibold tabular-nums">
+							{time.label}
 						</th>
-						{#each times as time (time.key)}
+						{#each resources as resource (resource)}
 							{@const slot = slotMap.get(`${resource}|${time.key}`)}
 							<td class="border-l p-1.5 align-middle">
 								{#if slot}
@@ -112,7 +112,7 @@
 										<span class="text-[0.65rem] leading-tight tracking-wide uppercase opacity-80">{cellSecondary(slot, available)}</span>
 									</button>
 								{:else}
-									<div class="text-muted-foreground/40 flex min-w-24 items-center justify-center rounded-lg px-2 py-2 text-center text-xs">—</div>
+									<div class="text-muted-foreground/40 flex min-w-28 items-center justify-center rounded-lg px-2 py-2 text-center text-xs">—</div>
 								{/if}
 							</td>
 						{/each}

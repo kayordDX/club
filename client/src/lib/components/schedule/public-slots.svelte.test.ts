@@ -37,15 +37,15 @@ afterEach(async () => {
 
 it("renders a court by time grid and filters tees before booking the selected cell", async () => {
 	await render(PublicSlots, { slots, selectedDate: "2026-08-04", onBook });
-	await expect.element(page.getByRole("columnheader", { name: "09:00", exact: true })).toBeVisible();
-	await expect.element(page.getByRole("columnheader", { name: "10:00", exact: true })).toBeVisible();
-	await expect.element(page.getByRole("rowheader", { name: "1st", exact: true })).toBeVisible();
-	await expect.element(page.getByRole("rowheader", { name: "10th", exact: true })).toBeVisible();
+	await expect.element(page.getByRole("columnheader", { name: "1st", exact: true })).toBeVisible();
+	await expect.element(page.getByRole("columnheader", { name: "10th", exact: true })).toBeVisible();
+	await expect.element(page.getByRole("rowheader", { name: "09:00", exact: true })).toBeVisible();
+	await expect.element(page.getByRole("rowheader", { name: "10:00", exact: true })).toBeVisible();
 	await expect.element(page.getByRole("button", { name: "Book", exact: true })).not.toBeInTheDocument();
 
 	await page.getByRole("button", { name: "10th", exact: true }).click();
 	await expect.element(page.getByRole("status")).toHaveTextContent("1 time slot · 10th · 1 available");
-	await expect.element(page.getByRole("rowheader", { name: "1st", exact: true })).not.toBeInTheDocument();
+	await expect.element(page.getByRole("columnheader", { name: "1st", exact: true })).not.toBeInTheDocument();
 
 	const cell = page.getByRole("button", { name: /10th at .* 3 of 4 available/ });
 	await cell.click();
@@ -82,7 +82,7 @@ it("switches between the grid and card views", async () => {
 	await expect.element(page.getByTestId("availability-grid")).toBeVisible();
 });
 
-it("defaults to cards on mobile and still allows the scrollable grid without page overflow", async () => {
+it("defaults to cards on mobile and shows vertical times in the grid without page overflow", async () => {
 	await page.viewport(360, 740);
 	const busySlots = Array.from({ length: 6 }, (_, index) =>
 		makeSlot(`busy-${index}`, "Court 1", {
@@ -97,8 +97,11 @@ it("defaults to cards on mobile and still allows the scrollable grid without pag
 	expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
 
 	await page.getByRole("button", { name: "Grid", exact: true }).click();
+	await expect.element(page.getByRole("rowheader", { name: "09:00", exact: true })).toBeVisible();
+	await expect.element(page.getByRole("rowheader", { name: "14:00", exact: true })).toBeVisible();
+	await expect.element(page.getByRole("columnheader", { name: "Court 1", exact: true })).toBeVisible();
 	const grid = container.querySelector<HTMLElement>('[data-testid="availability-grid"]')!;
-	expect(grid.scrollWidth).toBeGreaterThan(grid.clientWidth);
+	expect(grid.scrollWidth).toBeLessThanOrEqual(grid.clientWidth);
 	expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
 	await page
 		.getByRole("button", { name: /Court 1 at .* 3 of 4 available/ })

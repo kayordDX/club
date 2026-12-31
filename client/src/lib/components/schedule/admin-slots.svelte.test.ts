@@ -36,11 +36,11 @@ it("renders the admin grid and keeps booking creation attached to the filtered s
 		onCreateBooking,
 		bookingHref: (id: number) => `/admin/bookings/${id}` as ResolvedPathname,
 	});
-	await expect.element(page.getByRole("rowheader", { name: "Court 1", exact: true })).toBeVisible();
-	await expect.element(page.getByRole("rowheader", { name: "Court 2", exact: true })).toBeVisible();
+	await expect.element(page.getByRole("columnheader", { name: "Court 1", exact: true })).toBeVisible();
+	await expect.element(page.getByRole("columnheader", { name: "Court 2", exact: true })).toBeVisible();
 
 	await page.getByRole("button", { name: "Court 2", exact: true }).click();
-	await expect.element(page.getByRole("rowheader", { name: "Court 1", exact: true })).not.toBeInTheDocument();
+	await expect.element(page.getByRole("columnheader", { name: "Court 1", exact: true })).not.toBeInTheDocument();
 	await page.getByRole("button", { name: /Court 2 at .* 3 of 4 available/ }).click();
 	await page.getByRole("button", { name: "Create booking", exact: true }).click();
 	expect(onCreateBooking).toHaveBeenCalledWith("court-2", "2026-08-04");
