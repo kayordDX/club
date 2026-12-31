@@ -37,7 +37,8 @@ vi.mock("#lib/api/remote/slot.remote.js", () => ({
 	slotGetAll: mocks.slotGetAll,
 }));
 
-beforeEach(() => {
+beforeEach(async () => {
+	await browserPage.viewport(1280, 720);
 	vi.clearAllMocks();
 	mocks.available.mockResolvedValue(true);
 	mocks.refresh.mockResolvedValue(undefined);
@@ -61,8 +62,11 @@ beforeEach(() => {
 	);
 });
 
-it("always shows the customer availability and booking experience, even to facility managers", async () => {
+it("always shows the customer availability grid and booking experience, even to facility managers", async () => {
 	render(FacilityPage);
+	await expect.element(browserPage.getByRole("button", { name: /Court A at .* 3 of 4 available/ })).toBeVisible();
+	await expect.element(browserPage.getByRole("button", { name: "Book", exact: true })).not.toBeInTheDocument();
+	await browserPage.getByRole("button", { name: /Court A at .* 3 of 4 available/ }).click();
 	await expect.element(browserPage.getByText("Jane Smith, John Doe")).toBeVisible();
 	await expect.element(browserPage.getByRole("button", { name: "Book", exact: true })).toBeVisible();
 	await expect.element(browserPage.getByRole("button", { name: "Create booking", exact: true })).not.toBeInTheDocument();
@@ -73,6 +77,7 @@ it("always shows the customer availability and booking experience, even to facil
 
 it("customer slot action completes the availability check and goes to the customer booking flow", async () => {
 	render(FacilityPage);
+	await browserPage.getByRole("button", { name: /Court A at .* 3 of 4 available/ }).click();
 	await browserPage.getByRole("button", { name: "Book", exact: true }).click();
 	await expect.poll(() => mocks.goto.mock.calls[0]?.[0]).toBe("/outlet/club/7/slot/slot-1?slotCount=1&date=2026-08-02");
 	expect(mocks.available).toHaveBeenCalledWith({ id: "slot-1", slotCount: 1 });
@@ -81,6 +86,7 @@ it("customer slot action completes the availability check and goes to the custom
 it("a failed availability lookup shows a retryable error without navigating", async () => {
 	mocks.available.mockRejectedValue(new Error("Availability unavailable"));
 	render(FacilityPage);
+	await browserPage.getByRole("button", { name: /Court A at .* 3 of 4 available/ }).click();
 	await browserPage.getByRole("button", { name: "Book", exact: true }).click();
 	await expect.poll(() => mocks.error.mock.calls.length).toBe(1);
 	expect(mocks.goto).not.toHaveBeenCalled();

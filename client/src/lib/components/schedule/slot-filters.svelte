@@ -2,7 +2,8 @@
 	import type { Snippet } from "svelte";
 	import { type AdminSlotGetAllResponse, type SlotGetAllResponse } from "#lib/api/index.js";
 	import { Button, Select, Separator } from "@kayord/ui";
-	import { FunnelIcon } from "@lucide/svelte";
+	import { FunnelIcon, Grid2x2Icon, LayoutListIcon } from "@lucide/svelte";
+	import type { ScheduleView } from "./schedule-view.js";
 
 	type ScheduleSlot = SlotGetAllResponse | AdminSlotGetAllResponse;
 	type FilteredSlot = { filteredSlots: ScheduleSlot[]; availableSlots: ScheduleSlot[] };
@@ -10,9 +11,10 @@
 	type Props = {
 		slots: ScheduleSlot[];
 		children: Snippet<[FilteredSlot]>;
+		view?: ScheduleView;
 	};
 
-	let { slots, children }: Props = $props();
+	let { slots, children, view = $bindable("grid") }: Props = $props();
 	let selectedResource = $state<string | null>(null);
 	let minimumAvailable = $state("0");
 
@@ -75,6 +77,17 @@
 			{/each}
 		</Select.Content>
 	</Select.Root>
+
+	<div class="ml-auto flex items-center gap-1" role="group" aria-label="Schedule view">
+		<Button size="sm" variant={view === "grid" ? "default" : "outline"} aria-pressed={view === "grid"} onclick={() => (view = "grid")}>
+			<Grid2x2Icon class="size-3.5" />
+			Grid
+		</Button>
+		<Button size="sm" variant={view === "cards" ? "default" : "outline"} aria-pressed={view === "cards"} onclick={() => (view = "cards")}>
+			<LayoutListIcon class="size-3.5" />
+			Cards
+		</Button>
+	</div>
 </div>
 
 <p class="text-muted-foreground text-sm" role="status">
