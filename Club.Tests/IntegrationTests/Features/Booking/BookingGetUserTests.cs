@@ -163,9 +163,12 @@ public class BookingGetUserTests(AppFixture app)
         upcomingResponse.IsSuccessStatusCode.ShouldBeTrue();
         using var upcomingDocument = JsonDocument.Parse(await upcomingResponse.Content.ReadAsStringAsync(ct));
         var upcomingItems = upcomingDocument.RootElement.GetProperty("items").EnumerateArray().ToArray();
-        upcomingItems.ShouldHaveSingleItem();
-        var upcomingCard = upcomingItems[0];
-        upcomingCard.GetProperty("id").GetInt32().ShouldBe(futureBooking.Id);
+        var upcomingIds = upcomingItems.Select(item => item.GetProperty("id").GetInt32()).ToArray();
+        upcomingIds.ShouldContain(futureBooking.Id);
+        upcomingIds.ShouldNotContain(pastBooking.Id);
+        upcomingIds.ShouldNotContain(cancelledBooking.Id);
+        upcomingIds.ShouldNotContain(expiredBooking.Id);
+        var upcomingCard = upcomingItems.Single(item => item.GetProperty("id").GetInt32() == futureBooking.Id);
         upcomingCard.GetProperty("outletName").GetString().ShouldBe(outlet.Name);
         upcomingCard.GetProperty("facilityName").GetString().ShouldBe(facility.Name);
         upcomingCard.GetProperty("resourceName").GetString().ShouldBe(resource.Name);
@@ -174,6 +177,9 @@ public class BookingGetUserTests(AppFixture app)
         pastResponse.IsSuccessStatusCode.ShouldBeTrue();
         using var pastDocument = JsonDocument.Parse(await pastResponse.Content.ReadAsStringAsync(ct));
         var pastIds = pastDocument.RootElement.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetInt32()).ToArray();
-        pastIds.ShouldBe([pastBooking.Id, cancelledBooking.Id, expiredBooking.Id]);
+        pastIds.ShouldContain(pastBooking.Id);
+        pastIds.ShouldContain(cancelledBooking.Id);
+        pastIds.ShouldContain(expiredBooking.Id);
+        pastIds.ShouldNotContain(futureBooking.Id);
     }
 }

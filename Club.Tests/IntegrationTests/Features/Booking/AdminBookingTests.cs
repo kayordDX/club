@@ -679,8 +679,8 @@ public partial class AdminBookingTests(AppFixture app)
                 Facility = facility,
                 IsActive = true,
             },
-            StartDatetime = DateTime.UtcNow.AddDays(1),
-            EndDatetime = DateTime.UtcNow.AddDays(1).AddHours(1),
+            StartDatetime = DateTime.UtcNow.Date.AddDays(1).AddHours(10),
+            EndDatetime = DateTime.UtcNow.Date.AddDays(1).AddHours(11),
             MaxBookings = 4,
         };
         if (legacySchema)
