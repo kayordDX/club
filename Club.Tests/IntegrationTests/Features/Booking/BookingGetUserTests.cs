@@ -151,32 +151,49 @@ public class BookingGetUserTests(AppFixture app)
         db.Booking.AddRange(futureBooking, pastBooking, cancelledBooking, expiredBooking);
         await db.SaveChangesAsync(ct);
 
+        async Task<(int[] Ids, JsonElement? Card)> FetchBookingsAsync(string scope, int? targetId)
+        {
+            var ids = new List<int>();
+            JsonElement? card = null;
+            for (var page = 1; ; page++)
+            {
+                var (response, _) = await app.Client.GETAsync<Endpoint, BookingGetUserRequest, PaginatedList<BookingSummaryDTO>>(
+                    new BookingGetUserRequest
+                    {
+                        Scope = scope,
+                        Page = page,
+                        PageSize = 100,
+                    }
+                );
+                response.IsSuccessStatusCode.ShouldBeTrue();
+                using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+                foreach (var item in document.RootElement.GetProperty("items").EnumerateArray())
+                {
+                    var id = item.GetProperty("id").GetInt32();
+                    ids.Add(id);
+                    if (id == targetId)
+                        card = item.Clone();
+                }
+                if (!document.RootElement.GetProperty("hasNextPage").GetBoolean())
+                    return (ids.ToArray(), card);
+            }
+        }
+
         // Act
-        var (upcomingResponse, _) = await app.Client.GETAsync<Endpoint, BookingGetUserRequest, PaginatedList<BookingSummaryDTO>>(
-            new BookingGetUserRequest { Scope = "upcoming" }
-        );
-        var (pastResponse, _) = await app.Client.GETAsync<Endpoint, BookingGetUserRequest, PaginatedList<BookingSummaryDTO>>(
-            new BookingGetUserRequest { Scope = "past" }
-        );
+        var (upcomingIds, upcomingCard) = await FetchBookingsAsync("upcoming", futureBooking.Id);
+        var (pastIds, _) = await FetchBookingsAsync("past", null);
 
         // Assert - parse the JSON directly because PaginatedList<T> has no parameterless constructor.
-        upcomingResponse.IsSuccessStatusCode.ShouldBeTrue();
-        using var upcomingDocument = JsonDocument.Parse(await upcomingResponse.Content.ReadAsStringAsync(ct));
-        var upcomingItems = upcomingDocument.RootElement.GetProperty("items").EnumerateArray().ToArray();
-        var upcomingIds = upcomingItems.Select(item => item.GetProperty("id").GetInt32()).ToArray();
         upcomingIds.ShouldContain(futureBooking.Id);
         upcomingIds.ShouldNotContain(pastBooking.Id);
         upcomingIds.ShouldNotContain(cancelledBooking.Id);
         upcomingIds.ShouldNotContain(expiredBooking.Id);
-        var upcomingCard = upcomingItems.Single(item => item.GetProperty("id").GetInt32() == futureBooking.Id);
-        upcomingCard.GetProperty("outletName").GetString().ShouldBe(outlet.Name);
-        upcomingCard.GetProperty("facilityName").GetString().ShouldBe(facility.Name);
-        upcomingCard.GetProperty("resourceName").GetString().ShouldBe(resource.Name);
-        upcomingCard.GetProperty("playerNames").EnumerateArray().Select(name => name.GetString()).ShouldBe(["Jane Smith", "John Doe"]);
+        upcomingCard.ShouldNotBeNull();
+        upcomingCard.Value.GetProperty("outletName").GetString().ShouldBe(outlet.Name);
+        upcomingCard.Value.GetProperty("facilityName").GetString().ShouldBe(facility.Name);
+        upcomingCard.Value.GetProperty("resourceName").GetString().ShouldBe(resource.Name);
+        upcomingCard.Value.GetProperty("playerNames").EnumerateArray().Select(name => name.GetString()).ShouldBe(["Jane Smith", "John Doe"]);
 
-        pastResponse.IsSuccessStatusCode.ShouldBeTrue();
-        using var pastDocument = JsonDocument.Parse(await pastResponse.Content.ReadAsStringAsync(ct));
-        var pastIds = pastDocument.RootElement.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetInt32()).ToArray();
         pastIds.ShouldContain(pastBooking.Id);
         pastIds.ShouldContain(cancelledBooking.Id);
         pastIds.ShouldContain(expiredBooking.Id);
