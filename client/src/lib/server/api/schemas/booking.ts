@@ -120,6 +120,7 @@ export const BookingGetResponse = zod.object({
 });
 
 export const BookingGetUserQueryParams = zod.object({
+	scope: zod.string().nullish(),
 	sorts: zod.string().nullish(),
 	filters: zod.string().nullish(),
 	page: zod.int().nullish(),
@@ -133,7 +134,10 @@ export const BookingGetUserResponse = zod.object({
 			bookingStatusId: zod.int(),
 			bookingStatusName: zod.string(),
 			bookingStatusDate: zod.iso.datetime({ offset: true }),
+			outletName: zod.string().nullish(),
 			facilityName: zod.string().nullish(),
+			resourceName: zod.string().nullish(),
+			playerNames: zod.array(zod.string()),
 			slotStartDatetime: zod.iso.datetime({ offset: true }).nullish(),
 			slotEndDatetime: zod.iso.datetime({ offset: true }).nullish(),
 			playerCount: zod.int(),

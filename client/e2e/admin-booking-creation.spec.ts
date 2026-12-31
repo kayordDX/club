@@ -116,8 +116,9 @@ test("admin schedule creates a confirmed customer-owned booking and opens admin 
 	await page.context().clearCookies();
 	await authenticate(page, true);
 	await page.goto("/bookings");
-	await expect(page.getByRole("cell", { name: "44", exact: true })).toBeVisible();
+	await expect(page.getByTestId("booking-card-44")).toBeVisible();
 	await expect(page.getByText("Test Course", { exact: true })).toBeVisible();
+	await expect(page.getByRole("link", { name: "View booking #44" })).toHaveAttribute("href", "/bookings/44");
 	const ownerState = await (await page.request.get(`${apiUrl}/_test/state`)).json();
 	const ownerCalls = ownerState.calls.filter(
 		(call: { path: string; authorization: string }) => call.path === "/booking/user" && call.authorization === "Bearer customer-test-token"

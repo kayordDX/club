@@ -897,7 +897,12 @@ export interface BookingSummaryDTO {
 	bookingStatusName: string;
 	bookingStatusDate: string;
 	/** @nullable */
+	outletName?: string | null;
+	/** @nullable */
 	facilityName?: string | null;
+	/** @nullable */
+	resourceName?: string | null;
+	playerNames: string[];
 	/** @nullable */
 	slotStartDatetime?: string | null;
 	/** @nullable */

@@ -28,8 +28,30 @@ public class Endpoint(AppDbContext dbContext) : Endpoint<BookingGetUserRequest, 
         }
 
         var now = DateTime.UtcNow;
-        var query = _dbContext
-            .Booking.Where(b => b.UserId == userId)
+        var bookings = _dbContext.Booking.Where(b => b.UserId == userId);
+
+        // Upcoming is the active forward-looking list; everything else (past slots,
+        // cancelled, expired) lives in Past so the two hub tabs never overlap.
+        if (string.Equals(r.Scope, "upcoming", StringComparison.OrdinalIgnoreCase))
+        {
+            bookings = bookings.Where(b =>
+                b.SlotContractBookings.Any()
+                && b.SlotContractBookings.Min(scb => scb.SlotContract.Slot.StartDatetime) >= now
+                && (b.BookingStatusId == (int)BookingStatusEnum.Confirmed || (b.BookingStatusId == (int)BookingStatusEnum.Pending && b.ExpiresAt >= now))
+            );
+        }
+        else if (string.Equals(r.Scope, "past", StringComparison.OrdinalIgnoreCase))
+        {
+            bookings = bookings.Where(b =>
+                !b.SlotContractBookings.Any()
+                || b.SlotContractBookings.Min(scb => scb.SlotContract.Slot.StartDatetime) < now
+                || b.BookingStatusId == (int)BookingStatusEnum.Cancelled
+                || b.BookingStatusId == (int)BookingStatusEnum.Expired
+                || (b.BookingStatusId == (int)BookingStatusEnum.Pending && b.ExpiresAt < now)
+            );
+        }
+
+        var query = bookings
             .Select(b => new BookingSummaryDTO
             {
                 Id = b.Id,
@@ -40,7 +62,12 @@ public class Endpoint(AppDbContext dbContext) : Endpoint<BookingGetUserRequest, 
                 BookingStatusName =
                     (b.BookingStatusId == (int)BookingStatusEnum.Pending && b.ExpiresAt < now) ? nameof(BookingStatusEnum.Expired) : b.BookingStatus.Name,
                 BookingStatusDate = b.BookingStatusDate,
+                OutletName = b.Facility != null ? b.Facility.Outlet.Name : null,
                 FacilityName = b.Facility != null ? b.Facility.Name : null,
+                ResourceName = b
+                    .SlotContractBookings.Select(scb => scb.SlotContract.Slot.Resource != null ? scb.SlotContract.Slot.Resource.Name : null)
+                    .FirstOrDefault(),
+                PlayerNames = b.SlotContractBookings.OrderBy(scb => scb.Id).Where(scb => scb.Name != null && scb.Name != "").Select(scb => scb.Name!).ToList(),
                 SlotStartDatetime = b.SlotContractBookings.Min(scb => (DateTime?)scb.SlotContract.Slot.StartDatetime),
                 SlotEndDatetime = b.SlotContractBookings.Max(scb => (DateTime?)scb.SlotContract.Slot.EndDatetime),
                 PlayerCount = b.SlotContractBookings.Count,

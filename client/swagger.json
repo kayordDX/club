@@ -1273,6 +1273,14 @@
 				"operationId": "BookingGetUser",
 				"parameters": [
 					{
+						"name": "scope",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"nullable": true
+						}
+					},
+					{
 						"name": "sorts",
 						"in": "query",
 						"schema": {
@@ -6263,6 +6271,7 @@
 					"bookingStatusDate",
 					"id",
 					"bookingStatusId",
+					"playerNames",
 					"playerCount",
 					"amountOutstanding",
 					"amountPaid",
@@ -6285,9 +6294,23 @@
 						"type": "string",
 						"format": "date-time"
 					},
+					"outletName": {
+						"type": "string",
+						"nullable": true
+					},
 					"facilityName": {
 						"type": "string",
 						"nullable": true
+					},
+					"resourceName": {
+						"type": "string",
+						"nullable": true
+					},
+					"playerNames": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
 					},
 					"slotStartDatetime": {
 						"type": "string",
