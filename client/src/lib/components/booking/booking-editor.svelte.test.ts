@@ -22,7 +22,7 @@ it("retains drafts on destination changes, requires explicit corrections and pre
 	await page.getByRole("option", { name: "Destination Visitor - R 150.00" }).click();
 	await expect.element(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
 	await page.getByRole("button", { name: "Remove extra Cart" }).click();
-	await expect.element(page.getByLabelText("Booking review").getByText("R 150,00")).toBeVisible();
+	await expect.element(page.getByLabelText("Booking review").getByText("R 150,00").last()).toBeVisible();
 	await page.getByRole("button", { name: "Save changes" }).click();
 	expect(save).toHaveBeenCalledExactlyOnceWith({
 		players: [{ name: "Unsaved Player", cellNo: "0839999999", email: "player@example.test", contractId: "41" }],

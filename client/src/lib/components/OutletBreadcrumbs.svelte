@@ -62,23 +62,23 @@
 				{#if page.route.id?.includes("/slot/")}
 					<Breadcrumb.Separator />
 					<Breadcrumb.Item>
-						<Breadcrumb.Page class="text-xs">Player Details</Breadcrumb.Page>
+						<Breadcrumb.Page class="text-xs">Golfer Details</Breadcrumb.Page>
 					</Breadcrumb.Item>
 				{/if}
 				{#if page.route.id?.includes("/booking/")}
 					<Breadcrumb.Separator />
 					<Breadcrumb.Item>
 						{#if page.params.bookingId}
-							<Breadcrumb.Link href={resolve(`bookings/${page.params.bookingId}/edit`)} class="text-xs">Player Details</Breadcrumb.Link>
+							<Breadcrumb.Link href={resolve(`bookings/${page.params.bookingId}/edit`)} class="text-xs">Golfer details</Breadcrumb.Link>
 						{:else if page.url.searchParams.get("slotId")}
 							<Breadcrumb.Link
 								href={resolve(`outlet/${page.params.slug}/${page.params.id}/slot/${page.url.searchParams.get("slotId")}?${page.url.searchParams.toString()}`)}
 								class="text-xs"
 							>
-								Player Details
+								Golfer Details
 							</Breadcrumb.Link>
 						{:else}
-							<Breadcrumb.Page class="text-xs">Player Details</Breadcrumb.Page>
+							<Breadcrumb.Page class="text-xs">Golfer Details</Breadcrumb.Page>
 						{/if}
 					</Breadcrumb.Item>
 					<Breadcrumb.Separator />

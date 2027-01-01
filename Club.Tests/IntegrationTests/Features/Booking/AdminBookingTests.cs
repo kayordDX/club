@@ -205,9 +205,61 @@ public partial class AdminBookingTests(AppFixture app)
 
         // Assert - the new summary fields are populated
         item.GetProperty("facilityName").GetString().ShouldBe("Admin Facility");
+        item.GetProperty("customerName").GetString().ShouldBe("Test User");
+        item.GetProperty("customerEmail").GetString().ShouldBe("test@example.com");
+        item.GetProperty("resourceName").GetString().ShouldBe("Test resource");
         item.GetProperty("slotStartDatetime").GetString().ShouldNotBeNullOrEmpty();
         item.GetProperty("slotEndDatetime").GetString().ShouldNotBeNullOrEmpty();
         item.GetProperty("playerCount").GetInt32().ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task AdminBookingGetAll_WithFiltersQuery_FiltersByCustomerResourcePaymentAndDate()
+    {
+        await using var scope = app.Server.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var (slot, slotContract, facilityId) = await CreateBookingSetup(db);
+        await AssignManagerRole(db, facilityId);
+
+        var (_, createdBooking) = await app.Client.POSTAsync<BookingCreateEndpoint, BookingCreateRequest, BookingCreateResponse>(
+            new BookingCreateRequest
+            {
+                Bookings =
+                [
+                    new BookingRequest
+                    {
+                        SlotId = slot.Id,
+                        SlotContractId = slotContract.Id,
+                        Name = "Jaco Taute",
+                        Email = "jaco@example.com",
+                        Cellphone = "0842502311",
+                    },
+                ],
+            }
+        );
+
+        var day = slot.StartDatetime.Date;
+        var filters = string.Join(
+            " && ",
+            [
+                """(customerName, customerEmail, customerPhone) @=* "test@example.com" """,
+                """resourceName @=* "Test resource" """,
+                "isPaid == false && amountPaid == 0",
+                $"""slotStartDatetime >= "{day:yyyy-MM-dd}T00:00:00.000Z" """,
+                $"""slotStartDatetime < "{day.AddDays(1):yyyy-MM-dd}T00:00:00.000Z" """,
+            ]
+        );
+
+        var matched = await GetItemIdsAsync($"/admin/facility/{facilityId}/booking?filters={Uri.EscapeDataString(filters)}");
+        var missed = await GetItemIdsAsync(
+            $"/admin/facility/{facilityId}/booking?filters={Uri.EscapeDataString("""resourceName @=* "Nonexistent Resource" """)}"
+        );
+        var paid = await GetItemIdsAsync($"/admin/facility/{facilityId}/booking?filters={Uri.EscapeDataString("isPaid == true")}");
+
+        matched.ShouldContain(createdBooking.Id);
+        missed.ShouldBeEmpty();
+        paid.ShouldNotContain(createdBooking.Id);
     }
 
     private async Task<int[]> GetItemIdsAsync(string pathAndQuery)

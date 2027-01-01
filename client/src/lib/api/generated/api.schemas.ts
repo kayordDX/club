@@ -899,9 +899,15 @@ export interface BookingSummaryDTO {
 	/** @nullable */
 	outletName?: string | null;
 	/** @nullable */
+	outletSlug?: string | null;
+	/** @nullable */
+	facilityId?: number | null;
+	/** @nullable */
 	facilityName?: string | null;
 	/** @nullable */
 	resourceName?: string | null;
+	/** @nullable */
+	slotId?: string | null;
 	playerNames: string[];
 	/** @nullable */
 	slotStartDatetime?: string | null;
@@ -1291,6 +1297,12 @@ export interface AdminBookingDTO {
 	userId?: string | null;
 	/** @nullable */
 	customerName?: string | null;
+	/** @nullable */
+	customerEmail?: string | null;
+	/** @nullable */
+	customerPhone?: string | null;
+	/** @nullable */
+	resourceName?: string | null;
 	/** @nullable */
 	facilityName?: string | null;
 	playerCount: number;

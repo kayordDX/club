@@ -5,6 +5,7 @@
 	import { slotGetAll, slotGetContracts } from "#lib/api/remote/slot.remote.js";
 	import { useUser } from "#lib/auth.js";
 	import { applySelfToPlayer, type PlayerDraft } from "#lib/booking/players.js";
+	import { facilityDateStringToApi } from "#lib/booking/date.js";
 	import { formatCurrency, formatTime } from "#lib/booking/format.js";
 	import type { BookingFormSubmitHandler, SelectedExtra } from "#lib/booking/schema.js";
 	import { Form } from "#lib/components/Form/index.js";
@@ -26,6 +27,7 @@
 		onCancel?: () => void;
 		headerExtra?: Snippet;
 		statusExtra?: Snippet;
+		submitError?: string;
 		slotId: string;
 		facilityId: number;
 		date: string;
@@ -50,6 +52,7 @@
 		onCancel,
 		headerExtra,
 		statusExtra,
+		submitError,
 		slotId,
 		facilityId,
 		date,
@@ -65,10 +68,17 @@
 
 	const user = useUser();
 	const contracts = await slotGetContracts(untrack(() => slotId));
-	const customerSlots = await slotGetAll(untrack(() => ({ facilityId, date: new Date(date).toISOString() })));
+	const customerSlots = await slotGetAll(untrack(() => ({ facilityId, date: facilityDateStringToApi(date) ?? `${date}T00:00:00.000Z` })));
 	const startingPlayers = untrack(() => initialPlayers).map((player, index) =>
 		index === 0 && !player.name && !player.email && !player.cellNo && user ? applySelfToPlayer(player, user, user.sub) : player
 	);
+	const firstContractId = untrack(() => contracts[0]?.id);
+	if (firstContractId) {
+		startingPlayers[0] = {
+			...startingPlayers[0],
+			contractId: startingPlayers[0].contractId || String(firstContractId),
+		};
+	}
 	const slot = $derived((customerSlots as SlotGetAllResponse[]).find((item) => item.id === slotId));
 	const remainingSlots = $derived(slot ? slot.total - slot.booked + ownPlayerCount : undefined);
 	const summaryStart = $derived(slot?.startDatetime ?? slotStartDatetime);
@@ -107,11 +117,17 @@
 	<Form {form}>
 		<fieldset disabled={isSubmitting} class="contents">
 			<Card.Content class="space-y-6 p-6">
+				{#if submitError}
+					<Alert.Root variant="destructive">
+						<Alert.Title>Booking not created</Alert.Title>
+						<Alert.Description>{submitError}</Alert.Description>
+					</Alert.Root>
+				{/if}
 				{#if state.overCapacity}
 					<Alert.Root variant="destructive">
 						<Alert.Title>Correct selections before saving</Alert.Title>
 						<Alert.Description>
-							This slot has only {remainingSlots} place(s) available for this booking. Choose another slot or remove players.
+							This tee time has only {remainingSlots} place(s) available for this booking. Choose another tee time or remove golfers.
 						</Alert.Description>
 					</Alert.Root>
 				{/if}
@@ -133,9 +149,9 @@
 					<div class="rounded-2xl border p-4">
 						<div class="text-muted-foreground flex items-center gap-2 text-xs tracking-[0.18em] uppercase">
 							<UserRoundIcon class="size-4" />
-							Players
+							Golfers
 						</div>
-						<p class="mt-3 text-sm font-semibold">{state.playerCount} total</p>
+						<p class="mt-3 text-sm font-semibold">{state.playerCount} {state.playerCount === 1 ? "golfer" : "golfers"}</p>
 					</div>
 					<div class="rounded-2xl border p-4">
 						<div class="text-muted-foreground flex items-center gap-2 text-xs tracking-[0.18em] uppercase">
@@ -146,7 +162,15 @@
 					</div>
 				</div>
 
-				<BookingPlayersFields {state} slotTotal={slot?.total} disabled={isSubmitting} contractLabel="Rate / Option" />
+				<BookingPlayersFields
+					{state}
+					slotTotal={slot?.total}
+					disabled={isSubmitting}
+					contractLabel="Rate / Option"
+					participantSingular="Golfer"
+					participantPlural="Golfers"
+					slotTerm="tee time"
+				/>
 
 				<div class="space-y-4">
 					<div>
@@ -161,24 +185,30 @@
 					selectedExtras={state.selectedExtras}
 					totalPrice={state.totalPrice}
 					incompletePreview={state.incompletePreview}
+					participantSingular="Golfer"
+					participantPlural="Golfers"
+					priceItems={state.playerPriceItems}
 				/>
 
 				<p class="text-muted-foreground text-sm">
-					After creating this booking you can pay online or redeem vouchers. Keep this page open until checkout completes.
+					Your places are held temporarily while payment is pending; the next screen shows the expiry countdown. Complete payment online with an available
+					payment method, or redeem an eligible voucher, before the hold expires. Keep this page open until checkout completes.
 				</p>
 			</Card.Content>
 			<Card.Footer class="flex flex-wrap justify-between gap-3 border-t">
 				{#if onCancel}
-					<Button variant="outline" onclick={onCancel} disabled={isSubmitting}>Cancel</Button>
+					<Button variant="outline" class="min-h-11" onclick={onCancel} disabled={isSubmitting}>Cancel</Button>
 				{:else}
-					<Button href={backHref} variant="ghost">
+					<Button href={backHref} variant="ghost" class="min-h-11">
 						<ChevronLeftIcon class="size-4" />
 						{backLabel}
 					</Button>
 				{/if}
 				<div class="flex items-center gap-3">
 					<span class="text-muted-foreground text-sm">Total: {state.incompletePreview ? "Awaiting corrections" : formatCurrency(state.totalPrice)}</span>
-					<Button type="submit" disabled={isSubmitting || state.incompletePreview || state.overCapacity}>{isSubmitting ? submittingLabel : submitLabel}</Button>
+					<Button type="submit" class="min-h-11" disabled={isSubmitting || state.incompletePreview || state.overCapacity}>
+						{isSubmitting ? submittingLabel : submitLabel}
+					</Button>
 				</div>
 			</Card.Footer>
 		</fieldset>

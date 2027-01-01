@@ -6,6 +6,7 @@
 	import { BookingStatusEnum, type BookingDTO } from "#lib/api/index.js";
 	import { adminBookingGetOptions, adminSlotGetAll } from "#lib/api/remote/admin.remote.js";
 	import { buildExtras, buildPlayers } from "#lib/booking/bookingForm.js";
+	import { facilityDateStringToApi, parseFacilityDate } from "#lib/booking/date.js";
 	import { formatDate, formatTime } from "#lib/booking/format.js";
 	import { statusLabel } from "#lib/booking/status.js";
 	import type { BookingFormSubmitValues } from "#lib/booking/schema.js";
@@ -63,7 +64,7 @@
 	const slots = createQuery(() => ({
 		queryKey: ["admin-slots", facilityId, browseDate],
 		queryFn: async () => {
-			const result = adminSlotGetAll({ facilityId, params: { date: `${browseDate}T00:00:00.000Z` } });
+			const result = adminSlotGetAll({ facilityId, params: { date: facilityDateStringToApi(browseDate) ?? `${browseDate}T00:00:00.000Z` } });
 			await result.refresh();
 			return await result;
 		},
@@ -71,7 +72,7 @@
 	const selectedAvailability = createQuery(() => ({
 		queryKey: ["admin-slots", facilityId, date],
 		queryFn: async () => {
-			const result = adminSlotGetAll({ facilityId, params: { date: `${date}T00:00:00.000Z` } });
+			const result = adminSlotGetAll({ facilityId, params: { date: facilityDateStringToApi(date) ?? `${date}T00:00:00.000Z` } });
 			await result.refresh();
 			return await result;
 		},
@@ -98,7 +99,7 @@
 	</Card.Header>
 	<Card.Content class="space-y-4">
 		<fieldset disabled={busy} class="space-y-4">
-			<ScheduleDateNavigation value={parseDate(browseDate)} onChange={(value) => (browseDate = value)} />
+			<ScheduleDateNavigation value={parseFacilityDate(browseDate) ?? parseDate(browseDate)} onChange={(value) => (browseDate = value)} />
 			<Select.Root type="single" value={destination.id} onValueChange={chooseSlot} disabled={slots.isFetching || slots.isError}>
 				<Select.Trigger aria-label="Destination slot">
 					{formatDate(destination.startDatetime)} · {formatTime(destination.startDatetime)} - {formatTime(destination.endDatetime)}

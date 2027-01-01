@@ -101,7 +101,7 @@
 			{/if}
 		</Card.Content>
 		<Card.Footer>
-			<Button type="submit" disabled={busy || disabled || submitting.current || !request}>
+			<Button type="submit" class="min-h-11" disabled={busy || disabled || submitting.current || !request}>
 				{submitting.current ? "Redeeming..." : "Redeem voucher"}
 			</Button>
 		</Card.Footer>

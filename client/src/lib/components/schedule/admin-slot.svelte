@@ -3,6 +3,7 @@
 	import type { ResolvedPathname } from "$app/types";
 	import { CircleDotIcon, CirclePlusIcon, ClockIcon, PencilIcon } from "@lucide/svelte";
 	import { type AdminSlotGetAllResponse } from "#lib/api/index.js";
+	import { formatTime } from "#lib/booking/format.js";
 	import { statusBadgeVariant, statusLabel } from "#lib/booking/status.js";
 
 	type SlotCreationAction = (..._args: [string, string]) => void;
@@ -16,15 +17,6 @@
 	let { slot, selectedDate, onCreateBooking, bookingHref }: Props = $props();
 
 	const available = $derived(slot.total - slot.booked);
-
-	const formatTime = (datetime?: string | undefined | null) => {
-		if (!datetime) return "";
-		return new Date(datetime).toLocaleTimeString("en-US", {
-			hour: "2-digit",
-			minute: "2-digit",
-			hour12: false,
-		});
-	};
 </script>
 
 <Card.Root class={["w-full min-w-0 gap-0 p-0", !slot.isEnabled && "opacity-60"]}>
@@ -66,15 +58,15 @@
 						<span class="truncate font-medium">{booking.playerName ?? "—"}</span>
 						<Badge variant={statusBadgeVariant(booking.bookingStatusId)}>{statusLabel(booking.bookingStatusId)}</Badge>
 					</div>
-					<Button variant="outline" size="icon" class="size-7" aria-label={`Manage booking #${booking.bookingId}`} href={bookingHref(booking.bookingId)}>
-						<PencilIcon class="size-3.5" />
+					<Button variant="outline" size="icon" class="size-11" aria-label={`Manage booking #${booking.bookingId}`} href={bookingHref(booking.bookingId)}>
+						<PencilIcon class="size-4" />
 					</Button>
 				</div>
 			{/each}
 		</div>
 		<div class="flex w-full items-center justify-end">
 			{#if available > 0 && slot.isEnabled}
-				<Button variant="outline" onclick={() => onCreateBooking(slot.id, selectedDate)}>
+				<Button variant="outline" class="min-h-11" onclick={() => onCreateBooking(slot.id, selectedDate)}>
 					<CirclePlusIcon />
 					Create booking
 				</Button>

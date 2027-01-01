@@ -7,7 +7,7 @@
 
 	const field = useFieldContext<string>();
 
-	const { label, ...props }: Props = $props();
+	const { label, class: className, ...props }: Props = $props();
 </script>
 
 <Field.Field data-invalid={isInvalid(field)}>
@@ -20,6 +20,7 @@
 		aria-invalid={isInvalid(field)}
 		onblur={() => field.handleBlur()}
 		oninput={(e) => field.handleChange((e.target as HTMLInputElement).value)}
+		class={["h-11", className]}
 		{...props}
 	/>
 	<FieldError {field} />

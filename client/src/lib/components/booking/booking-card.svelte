@@ -2,8 +2,10 @@
 	import type { ResolvedPathname } from "$app/types";
 	import type { BookingSummaryDTO } from "#lib/api/index.js";
 	import { BookingStatusEnum } from "#lib/api/index.js";
-	import { formatCurrency, formatDate, formatTime } from "#lib/booking/format.js";
+	import { formatCurrency, formatDate, formatDay, formatMonthShort, formatTime } from "#lib/booking/format.js";
+	import { getBookingPayUrl, getBookingRebookUrl } from "#lib/booking/payUrl.js";
 	import { statusBadgeVariant, statusLabel } from "#lib/booking/status.js";
+	import CountdownTimer from "#lib/components/CountdownTimer.svelte";
 	import { getInitials } from "#lib/util.js";
 	import { Avatar, Badge, Button, Card } from "@kayord/ui";
 	import { CalendarDaysIcon, CircleDotIcon, Clock3Icon, MapPinIcon, PencilIcon, UserRoundIcon } from "@lucide/svelte";
@@ -16,13 +18,9 @@
 
 	let { booking, detailHref, editHref }: Props = $props();
 
-	const dateParts = $derived.by(() => {
-		if (!booking.slotStartDatetime) return { day: "—", month: "" };
-		const date = new Date(booking.slotStartDatetime);
-		return {
-			day: new Intl.DateTimeFormat("en-ZA", { day: "numeric" }).format(date),
-			month: new Intl.DateTimeFormat("en-ZA", { month: "short" }).format(date).toUpperCase(),
-		};
+	const dateParts = $derived({
+		day: formatDay(booking.slotStartDatetime),
+		month: formatMonthShort(booking.slotStartDatetime),
 	});
 
 	const players = $derived((booking.playerNames ?? []).filter((name) => name.trim().length > 0));
@@ -31,6 +29,10 @@
 	const clubName = $derived(booking.outletName ?? booking.facilityName ?? "Club booking");
 	const hasOutstanding = $derived(booking.amountOutstanding > 0);
 	const canEdit = $derived(booking.bookingStatusId === BookingStatusEnum.Pending && editHref !== undefined);
+	const isPendingUnpaid = $derived(booking.bookingStatusId === BookingStatusEnum.Pending && !booking.isPaid && hasOutstanding);
+	const isExpired = $derived(booking.bookingStatusId === BookingStatusEnum.Expired);
+	const payHref = $derived(isPendingUnpaid ? getBookingPayUrl(booking.id, booking, booking.playerCount) : undefined);
+	const rebookHref = $derived(isExpired ? getBookingRebookUrl(booking) : undefined);
 </script>
 
 <Card.Root class="overflow-hidden" data-testid={`booking-card-${booking.id}`}>
@@ -89,10 +91,13 @@
 							</div>
 							<span class="text-muted-foreground">
 								{booking.playerCount}
-								{booking.playerCount === 1 ? "player" : "players"}
+								{booking.playerCount === 1 ? "golfer" : "golfers"}
 							</span>
 						{/if}
 					</div>
+					{#if isPendingUnpaid}
+						<CountdownTimer expiresAt={booking.expiresAt} />
+					{/if}
 				</div>
 			</div>
 
@@ -103,14 +108,26 @@
 						{formatCurrency(booking.amountOutstanding)}
 					</p>
 				</div>
-				<div class="flex items-center gap-2">
+				<div class="flex flex-wrap items-center justify-end gap-2">
+					{#if isPendingUnpaid && payHref}
+						<Button
+							href={payHref}
+							class="min-h-11"
+							size="sm"
+							aria-label={`${booking.amountPaid > 0 ? "Complete payment" : "Pay now"} for booking #${booking.id}`}
+						>
+							{booking.amountPaid > 0 ? "Complete payment" : "Pay now"}
+						</Button>
+					{:else if isExpired && rebookHref}
+						<Button href={rebookHref} class="min-h-11" size="sm" aria-label={`Book again for booking #${booking.id}`}>Book again</Button>
+					{/if}
 					{#if canEdit && editHref}
-						<Button href={editHref} variant="outline" size="sm" aria-label={`Edit booking #${booking.id}`}>
+						<Button href={editHref} variant="outline" class="min-h-11" size="sm" aria-label={`Edit booking #${booking.id}`}>
 							<PencilIcon class="size-3.5" />
 							Edit
 						</Button>
 					{/if}
-					<Button href={detailHref} size="sm" aria-label={`View booking #${booking.id}`}>View booking</Button>
+					<Button href={detailHref} class="min-h-11" size="sm" aria-label={`View booking #${booking.id}`}>View booking</Button>
 				</div>
 			</div>
 		</div>

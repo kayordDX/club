@@ -2,29 +2,23 @@
 	import { page } from "$app/state";
 	import { resolve } from "$app/paths";
 	import { createSearchParamsSchema, useSearchParams } from "runed/kit";
-	import { getLocalTimeZone, parseDate, today } from "@internationalized/date";
 	import { Button, Skeleton } from "@kayord/ui";
 	import { BookIcon } from "@lucide/svelte";
 	import { adminSlotGetAll } from "#lib/api/remote/admin.remote.js";
 	import { openAdminBookingCreation } from "#lib/booking/admin-creation-navigation.js";
+	import { facilityDateToApi, facilityToday, resolveFacilityDate } from "#lib/booking/date.js";
 	import PageBoundary from "#lib/components/PageBoundary.svelte";
 	import ScheduleDateNavigation from "#lib/components/schedule/schedule-date-navigation.svelte";
 	import AdminSlots from "#lib/components/schedule/admin-slots.svelte";
 
 	const facilityId = $derived(Number(page.params.id) || 0);
-	const params = useSearchParams(createSearchParamsSchema({ date: { type: "string", default: today(getLocalTimeZone()).toString() } }), { noScroll: true });
-	const selectedDate = $derived.by(() => {
-		try {
-			return parseDate(params.date);
-		} catch {
-			return today(getLocalTimeZone());
-		}
-	});
+	const params = useSearchParams(createSearchParamsSchema({ date: { type: "string", default: facilityToday().toString() } }), { noScroll: true });
+	const selectedDate = $derived(resolveFacilityDate(params.date));
 
 	const request = $derived(
 		adminSlotGetAll({
 			facilityId,
-			params: { date: selectedDate.toDate("UTC").toISOString() },
+			params: { date: facilityDateToApi(selectedDate) },
 		})
 	);
 

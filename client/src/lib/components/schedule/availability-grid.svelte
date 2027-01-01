@@ -39,7 +39,7 @@
 		if (isDisabled(slot)) return "closed";
 		if (!slot.isAvailable && available > 0) return "unavailable";
 		if (available <= 0) return "fully booked";
-		return `${available} of ${slot.total} available`;
+		return admin ? `${available} of ${slot.total} available` : `${available} of ${slot.total} places available`;
 	};
 
 	function cellPrimary(slot: ScheduleSlot, available: number) {
@@ -126,6 +126,6 @@
 		<span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-emerald-500"></span>Available</span>
 		<span class="flex items-center gap-1.5"><span class="bg-destructive size-2.5 rounded-full"></span>Full</span>
 		<span class="flex items-center gap-1.5"><span class="bg-muted-foreground/40 size-2.5 rounded-full"></span>Unavailable</span>
-		<span class="text-muted-foreground/80 ml-auto hidden sm:inline">Tap a slot to view details</span>
+		<span class="text-muted-foreground/80 ml-auto hidden sm:inline">{admin ? "Tap a slot" : "Tap a tee time"} to view details</span>
 	</div>
 </div>

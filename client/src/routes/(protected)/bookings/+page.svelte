@@ -101,7 +101,7 @@
 			<div class="flex flex-wrap items-center gap-2">
 				<div class="relative">
 					<SearchIcon class="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-					<Input type="search" placeholder="Search booking #" aria-label="Search booking number" bind:value={searchInput} class="w-full pl-9 sm:w-44" />
+					<Input type="search" placeholder="Search booking #" aria-label="Search booking number" bind:value={searchInput} class="h-11 w-full pl-9 sm:w-44" />
 				</div>
 				<Select.Root
 					type="single"
@@ -111,7 +111,7 @@
 						pageIndex = 0;
 					}}
 				>
-					<Select.Trigger class="w-36" aria-label="Filter by status">
+					<Select.Trigger class="h-11 w-36" aria-label="Filter by status">
 						{status ? statusLabel(status) : "All statuses"}
 					</Select.Trigger>
 					<Select.Content>
@@ -145,7 +145,7 @@
 						{hasFilters
 							? "Try another booking number or clear the status filter."
 							: activeTab === "upcoming"
-								? "Ready for your next game? Find a club and book a slot."
+								? "Ready for your next game? Find a club and book a tee time."
 								: "Completed, cancelled, and expired bookings will appear here."}
 					</Empty.Description>
 				</Empty.Header>
@@ -175,8 +175,10 @@
 					</p>
 					{#if result.totalPages > 1}
 						<div class="flex items-center gap-2">
-							<Button variant="outline" size="sm" disabled={!result.hasPreviousPage} onclick={() => (pageIndex = Math.max(0, pageIndex - 1))}>Previous</Button>
-							<Button variant="outline" size="sm" disabled={!result.hasNextPage} onclick={() => (pageIndex += 1)}>Next</Button>
+							<Button variant="outline" class="min-h-11" disabled={!result.hasPreviousPage} onclick={() => (pageIndex = Math.max(0, pageIndex - 1))}>
+								Previous
+							</Button>
+							<Button variant="outline" class="min-h-11" disabled={!result.hasNextPage} onclick={() => (pageIndex += 1)}>Next</Button>
 						</div>
 					{/if}
 				</div>

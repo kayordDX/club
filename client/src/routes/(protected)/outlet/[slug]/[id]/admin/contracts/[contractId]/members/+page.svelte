@@ -14,7 +14,7 @@
 	import type { AdminContractMemberDTO, AdminMemberSearchResultDTO } from "#lib/api/index.js";
 	import { formatDate } from "#lib/booking/format.js";
 	import { type ColumnDef } from "@tanstack/svelte-table";
-	import { type CalendarDate, DateFormatter, getLocalTimeZone, parseDate, today } from "@internationalized/date";
+	import { type CalendarDate, getLocalTimeZone, parseDate, today } from "@internationalized/date";
 	import { DataTable, createShadTable, renderSnippet, type DataTableFeatures } from "@kayord/ui/data-table";
 	import { Calendar as DatePickerCalendar } from "@kayord/ui/calendar";
 	import { Actions, AlertDialog, Badge, Button, Dialog, Field, Input, Popover } from "@kayord/ui";
@@ -62,7 +62,6 @@
 	let removeTarget = $state<AdminContractMemberDTO | null>(null);
 	let isRemoving = $state(false);
 
-	const dateFormatter = new DateFormatter("en-ZA", { dateStyle: "medium" });
 	const getDefaultEndDate = () => today(getLocalTimeZone()).add({ months: contract?.frequency ?? 12 });
 	const toCalendarDate = (iso: string) => parseDate(iso.slice(0, 10));
 	const toApiDate = (date: CalendarDate) => `${date.toString()}T00:00:00.000Z`;
@@ -310,7 +309,7 @@
 			<Field.Label for="member-end-date">Membership end date</Field.Label>
 			<Popover.Root bind:open={addEndDatePickerOpen}>
 				<div class="relative">
-					<Input id="member-end-date" value={dateFormatter.format(addEndDate.toDate(getLocalTimeZone()))} readonly class="pr-9" />
+					<Input id="member-end-date" value={formatDate(addEndDate.toDate(getLocalTimeZone()).toISOString())} readonly class="pr-9" />
 					<Popover.Trigger>
 						{#snippet child({ props })}
 							<Button {...props} type="button" variant="ghost" size="icon" class="absolute end-1 top-1/2 size-7 -translate-y-1/2">
@@ -394,7 +393,7 @@
 				<Field.Label for="edit-member-end-date">Membership end date</Field.Label>
 				<Popover.Root bind:open={editEndDatePickerOpen}>
 					<div class="relative">
-						<Input id="edit-member-end-date" value={dateFormatter.format(editEndDate.toDate(getLocalTimeZone()))} readonly class="pr-9" />
+						<Input id="edit-member-end-date" value={formatDate(editEndDate.toDate(getLocalTimeZone()).toISOString())} readonly class="pr-9" />
 						<Popover.Trigger>
 							{#snippet child({ props })}
 								<Button {...props} type="button" variant="ghost" size="icon" class="absolute end-1 top-1/2 size-7 -translate-y-1/2">

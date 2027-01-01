@@ -163,6 +163,17 @@ export function createBookingFormState(options: BookingFormStateOptions) {
 	);
 	const overCapacity = $derived(enforceCapacity && remainingSlots !== undefined && playerCount > remainingSlots);
 	const incompletePreview = $derived(optionsLoading || incompatiblePlayers.length > 0 || incompatibleExtras.length > 0);
+	const playerPriceItems = $derived(
+		(players.current ?? []).map((player, index) => {
+			const contract = playerContracts(index, players.current ?? []).find((item) => item.id === Number(player.contractId));
+			return {
+				index,
+				name: player.name.trim(),
+				rateLabel: contract ? [contract.contractName, contract.description].filter(Boolean).join(" · ") : "Rate not selected",
+				price: contract?.price ?? 0,
+			};
+		})
+	);
 	const totalPrice = $derived(
 		(players.current ?? [])
 			.map((player, index) => playerContracts(index, players.current ?? []).find((contract) => contract.id === Number(player.contractId))?.price ?? 0)
@@ -233,6 +244,9 @@ export function createBookingFormState(options: BookingFormStateOptions) {
 		},
 		get incompletePreview() {
 			return incompletePreview;
+		},
+		get playerPriceItems() {
+			return playerPriceItems;
 		},
 		get totalPrice() {
 			return totalPrice;

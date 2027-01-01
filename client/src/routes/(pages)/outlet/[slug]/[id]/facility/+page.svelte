@@ -57,7 +57,7 @@
 			<Card.Header>
 				<Card.Title class="text-3xl font-bold">Bookings</Card.Title>
 				<Card.Description class="text-gray-500">
-					Book your slot at {f.name}
+					Book your tee time at {f.name}
 				</Card.Description>
 			</Card.Header>
 			<Card.Footer>

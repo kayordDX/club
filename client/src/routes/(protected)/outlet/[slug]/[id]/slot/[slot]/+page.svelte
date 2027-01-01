@@ -6,10 +6,11 @@
 
 	import { bookingCreate } from "#lib/api/remote/booking.remote.js";
 	import { createPlayers } from "#lib/booking/players.js";
+	import { getRemoteErrorMessage } from "#lib/booking/errors.js";
+	import { formatFacilityDateString } from "#lib/booking/date.js";
 	import CustomerBookingForm from "#lib/components/booking/CustomerBookingForm.svelte";
 	import { Button, Card, Empty } from "@kayord/ui";
 	import { ChevronLeftIcon } from "@lucide/svelte";
-	import { toast } from "svelte-sonner";
 
 	const slug = page.params.slug ?? "";
 	const facilityId = Number(page.params.id) || 0;
@@ -21,6 +22,7 @@
 	) as ResolvedPathname;
 
 	let isSubmitting = $state(false);
+	let submitError = $state("");
 
 	const handleSubmit = async ({
 		players,
@@ -31,6 +33,7 @@
 	}) => {
 		try {
 			isSubmitting = true;
+			submitError = "";
 			const bookings = players.map((player) => ({
 				slotId,
 				slotContractId: Number(player.contractId),
@@ -53,10 +56,9 @@
 				slotCount: slotCount.toString(),
 				date: selectedDate,
 			});
-			toast.info("Created booking");
 			await goto(`${resolve(`outlet/${slug}/${facilityId}/booking/${bookingResponse.id}/pay`)}?${paymentParams.toString()}` as ResolvedPathname);
 		} catch (error) {
-			toast.error(error instanceof Error && error.message ? error.message : "Failed to create booking. Please try again.");
+			submitError = getRemoteErrorMessage(error, "We couldn't create your booking. Check your details and try again.");
 		} finally {
 			isSubmitting = false;
 		}
@@ -71,12 +73,12 @@
 					<Empty.Root>
 						<Empty.Header>
 							<Empty.Title>Select a date first</Empty.Title>
-							<Empty.Description>Choose a date on the facility page before continuing with player details.</Empty.Description>
+							<Empty.Description>Choose a date on the facility page before continuing with golfer details.</Empty.Description>
 						</Empty.Header>
 						<Empty.Content>
 							<Button href={facilityHref} variant="outline">
 								<ChevronLeftIcon class="size-4" />
-								Back to slots
+								Back to tee times
 							</Button>
 						</Empty.Content>
 					</Empty.Root>
@@ -84,17 +86,18 @@
 			</Card.Root>
 		{:else}
 			<CustomerBookingForm
-				title="Add each player's details"
+				title="Add each golfer's details"
 				description={`Confirm the details for all ${slotCount} places, review the total, and continue to payment.`}
 				submitLabel="Book"
 				submittingLabel="Creating..."
 				{isSubmitting}
+				{submitError}
 				backHref={facilityHref}
-				backLabel="Back to slots"
+				backLabel="Back to tee times"
 				{slotId}
 				{facilityId}
 				date={selectedDate}
-				dateLabel={selectedDate}
+				dateLabel={formatFacilityDateString(selectedDate)}
 				initialPlayers={createPlayers(slotCount)}
 				initialExtras={[]}
 				onSubmit={handleSubmit}

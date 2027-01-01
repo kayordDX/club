@@ -305,6 +305,41 @@ async function handleRequest(req, res) {
 			extras: moved ? [{ id: 6, name: "Destination Cart", price: 40 }] : [{ id: 5, name: "Cart", price: 25, description: "Cart hire" }],
 		});
 	}
+	if (path === "/admin/facility/1/booking" && req.method === "GET") {
+		if (!adminCreatedBooking) return send({ items: [], pageNumber: 1, totalPages: 1, totalCount: 0, hasPreviousPage: false, hasNextPage: false });
+		const players = adminCreatedBooking.body.bookings;
+		const slot = slotFor(players[0].slotId);
+		const current = balance(44);
+		return send({
+			items: [
+				{
+					id: 44,
+					bookingStatusId: adminCreatedBooking.body.bookingStatusId ?? 2,
+					bookingStatusName: adminCreatedBooking.body.bookingStatusId === 1 ? "Pending" : "Confirmed",
+					bookingStatusDate: "2026-08-02T09:00:00Z",
+					slotStartDatetime: slot.startDatetime,
+					slotEndDatetime: slot.endDatetime,
+					userId: adminCreatedBooking.body.userId,
+					customerName: "Casey Customer",
+					customerEmail: "casey@example.test",
+					customerPhone: "0821234567",
+					resourceName: "Court A",
+					facilityName: "Test Course",
+					playerCount: players.length,
+					extraCount: adminCreatedBooking.body.extras.length,
+					isPaid: current.isPaid,
+					amountPaid: current.amountPaid,
+					amountOutstanding: current.amountOutstanding,
+					expiresAt: "2026-08-02T09:15:00Z",
+				},
+			],
+			pageNumber: 1,
+			totalPages: 1,
+			totalCount: 1,
+			hasPreviousPage: false,
+			hasNextPage: false,
+		});
+	}
 	if (path === "/admin/facility/1/booking" && req.method === "POST") {
 		adminCreatedBooking = { id: 44, body };
 		return send({ id: 44 });

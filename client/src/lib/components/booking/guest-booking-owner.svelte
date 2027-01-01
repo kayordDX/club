@@ -35,5 +35,5 @@
 	<form.AppField name="guestPhone">
 		{#snippet children(field)}<field.Input label="Guest phone (optional)" type="tel" autocomplete="tel" />{/snippet}
 	</form.AppField>
-	<Button type="submit">Use guest details</Button>
+	<Button type="submit" class="min-h-11">Use guest details</Button>
 </form>

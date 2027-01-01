@@ -65,7 +65,7 @@
 	{/if}
 	<form.Subscribe selector={(state) => ({ valid: state.isValid, submitting: state.isSubmitting })}>
 		{#snippet children(state)}
-			<Button type="submit" disabled={busy || state.submitting || !state.valid || (!acceptInClub && !provider) || amountAvailable <= 0}>
+			<Button type="submit" class="min-h-11" disabled={busy || state.submitting || !state.valid || (!acceptInClub && !provider) || amountAvailable <= 0}>
 				{busy ? "Processing..." : acceptInClub ? "Accept payment" : "Pay now"}
 			</Button>
 		{/snippet}

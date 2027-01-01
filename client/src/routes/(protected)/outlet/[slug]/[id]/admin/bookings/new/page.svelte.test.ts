@@ -165,7 +165,37 @@ it("retains guest details after a rejected booking and clears drafts when switch
 	await expect.element(browserPage.getByLabelText("Name", { exact: true })).not.toBeInTheDocument();
 });
 
-it("always creates Confirmed bookings and reviews the owner and total", async () => {
+it("allows choosing Pending instead of the Confirmed default", async () => {
+	render(NewBookingPage);
+	await browserPage.getByLabelText("Search customers").fill("casey@example.test");
+	await new Promise((resolve) => setTimeout(resolve, 350));
+	await browserPage.getByRole("button", { name: /Casey Customer.*casey@example.test/ }).click();
+	await browserPage.getByLabelText("Name").fill("Player One");
+	await browserPage.getByLabelText("Cell No").fill("0821234567");
+	await browserPage.getByLabelText("Email").fill("player@example.test");
+	await browserPage.getByRole("combobox", { name: /Contract/ }).click();
+	await browserPage.getByRole("option", { name: /Visitor Standard - R 100.00/ }).click();
+	await browserPage.getByRole("combobox", { name: "Booking status" }).click();
+	await browserPage.getByRole("option", { name: "Pending", exact: true }).click();
+	await expect.element(browserPage.getByLabelText("Booking review").getByText("Pending", { exact: true })).toBeVisible();
+	await browserPage.getByRole("button", { name: "Create booking" }).click();
+	await expect.element(browserPage.getByText("Booking #44 created")).toBeVisible();
+	expect(mocks.created).toHaveBeenCalledWith(
+		expect.objectContaining({
+			bookingStatusId: BookingStatusEnum.Pending,
+		})
+	);
+});
+
+it("keeps Confirmed as the default booking status", async () => {
+	render(NewBookingPage);
+	await browserPage.getByLabelText("Search customers").fill("casey@example.test");
+	await new Promise((resolve) => setTimeout(resolve, 350));
+	await browserPage.getByRole("button", { name: /Casey Customer.*casey@example.test/ }).click();
+	await expect.element(browserPage.getByRole("combobox", { name: "Booking status" })).toHaveTextContent("Confirmed");
+});
+
+it("always creates Confirmed bookings by default and reviews the owner and total", async () => {
 	render(NewBookingPage);
 	await browserPage.getByLabelText("Search customers").fill("casey@example.test");
 	await new Promise((resolve) => setTimeout(resolve, 350));
@@ -176,7 +206,7 @@ it("always creates Confirmed bookings and reviews the owner and total", async ()
 	await browserPage.getByRole("combobox", { name: /Contract/ }).click();
 	await browserPage.getByRole("option", { name: /Visitor Standard - R 100.00/ }).click();
 	await expect.element(browserPage.getByLabelText("Booking review").getByText("Confirmed", { exact: true })).toBeVisible();
-	await expect.element(browserPage.getByLabelText("Booking review").getByText("R 100,00", { exact: true })).toBeVisible();
+	await expect.element(browserPage.getByLabelText("Booking review").getByText("R 100,00").last()).toBeVisible();
 
 	await browserPage.getByRole("button", { name: "Create booking" }).click();
 	await expect.element(browserPage.getByText("Booking #44 created")).toBeVisible();

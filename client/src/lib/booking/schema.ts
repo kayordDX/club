@@ -9,7 +9,7 @@ const playerSchema = z.object({
 		.min(1, "Cell No is required")
 		.refine((value) => /[0-9]/.test(value), "Cell No must contain digits"),
 	email: z.email("Enter a valid email address"),
-	contractId: z.string().min(1, "Contract ID is required"),
+	contractId: z.string().min(1, "Please select an option"),
 });
 
 /**
@@ -17,7 +17,7 @@ const playerSchema = z.object({
  * creation) and booking edit pages.
  */
 export const playersSchema = z.object({
-	players: z.array(playerSchema).refine((arr) => arr.length > 0, "At least one player is required"),
+	players: z.array(playerSchema).refine((arr) => arr.length > 0, "At least one golfer is required"),
 });
 
 export const guestPlayersSchema = z.object({
