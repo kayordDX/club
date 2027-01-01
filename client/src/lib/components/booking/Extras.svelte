@@ -31,7 +31,7 @@
 </script>
 
 <svelte:boundary>
-	{@const extras = availableExtras ?? (await extraGetFacility(facilityId))}
+	{const extras = $derived(availableExtras ?? (await extraGetFacility(facilityId)))}
 
 	<Button onclick={() => (open = true)}>
 		<CirclePlusIcon /> Add Extra

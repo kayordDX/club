@@ -44,7 +44,7 @@
 						{/each}
 					</div>
 				{:else}
-					{@const selectedSlot = filteredSlots.find((slot) => slot.id === selectedSlotId) as SlotGetAllResponse | undefined}
+					{const selectedSlot = $derived(filteredSlots.find((slot) => slot.id === selectedSlotId) as SlotGetAllResponse | undefined)}
 					<AvailabilityGrid slots={filteredSlots} selectedSlotId={selectedSlot ? selectedSlot.id : null} onSelect={(slotId) => (selectedSlotId = slotId)} />
 
 					{#if selectedSlot}

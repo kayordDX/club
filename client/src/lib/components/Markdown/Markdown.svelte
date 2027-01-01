@@ -35,7 +35,7 @@
 				<li class="list-none">
 					<div class="flex items-center gap-2">
 						<Checkbox {checked} disabled />
-						<span class:done={checked}>{@render children?.()}</span>
+						<span class={{ done: checked }}>{@render children?.()}</span>
 					</div>
 				</li>
 			{:else}

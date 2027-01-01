@@ -23,8 +23,8 @@
 
 <svelte:boundary>
 	{#snippet failed(error, reset)}
-		{@const _ = resetBoundary = reset}
-		{@const details = isHttpError(error) ? { ...error.body, status: error.status } : (error as App.Error | undefined)}
+		{const _ = $derived((resetBoundary = reset))}
+		{const details = $derived(isHttpError(error) ? { ...error.body, status: error.status } : (error as App.Error | undefined))}
 		<div class="p-4">
 			<Alert.Root variant="destructive">
 				<CircleAlertIcon class="animate-pulse" />

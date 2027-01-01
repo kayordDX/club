@@ -96,11 +96,11 @@
 							{time.label}
 						</th>
 						{#each resources as resource (resource)}
-							{@const slot = slotMap.get(`${resource}|${time.key}`)}
+							{const slot = $derived(slotMap.get(`${resource}|${time.key}`))}
 							<td class="border-l p-1.5 align-middle">
 								{#if slot}
-									{@const available = availableCount(slot)}
-									{@const selected = selectedSlotId === slot.id}
+									{const available = $derived(availableCount(slot))}
+									{const selected = $derived(selectedSlotId === slot.id)}
 									<button
 										type="button"
 										class={cellClasses(slot, available, selected)}

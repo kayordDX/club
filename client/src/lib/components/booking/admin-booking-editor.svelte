@@ -105,7 +105,7 @@
 				</Select.Trigger>
 				<Select.Content>
 					{#each slots.data ?? [] as slot (slot.id)}
-						{@const own = active && slot.id === source.id ? initialPlayers.length : 0}
+						{const own = $derived(active && slot.id === source.id ? initialPlayers.length : 0)}
 						<Select.Item value={slot.id} disabled={!slot.isEnabled || (active && slot.total - slot.booked + own < 1)}>
 							{slot.resourceName ?? "Slot"} · {formatTime(slot.startDatetime)} - {formatTime(slot.endDatetime)} · {slot.total - slot.booked + own} place(s){slot.id ===
 							source.id
