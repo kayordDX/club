@@ -36,12 +36,27 @@ run = "dotnet ef migrations remove --project Club.Api/Club.Api.csproj -c ${usage
 [tasks.sync-client]
 description = "Sync SvelteKit generated files"
 run = "pnpm --dir client exec svelte-kit sync"
+sources = [
+    "client/src/**",
+    "client/*.ts",
+    "client/*.js",
+    "client/*.json",
+    "client/*.yaml",
+]
+output = "summary"
 
 [tasks."check:api:format"]
 description = "Check backend formatting with CSharpier"
 run = "csharpier check ."
-sources = ["**/*.cs", ".csharpierrc.yaml"]
-outputs = []
+sources = [
+    "Club.Api/**/*.cs",
+    "Club.Tests/**/*.cs",
+    "Club.ServiceDefaults/**/*.cs",
+    "Club.AppHost/**/*.cs",
+    "!**/bin/**",
+    "!**/obj/**",
+    ".csharpierrc.yaml",
+]
 output = "summary"
 
 [tasks."check:api:build"]
@@ -52,6 +67,8 @@ sources = [
     "Club.Tests/**",
     "Club.ServiceDefaults/**",
     "Club.AppHost/**",
+    "!**/bin/**",
+    "!**/obj/**",
     "Directory.Build.props",
     "Directory.Packages.props",
     "club.slnx",
@@ -59,7 +76,6 @@ sources = [
     ".config/dotnet-tools.json",
     ".editorconfig",
 ]
-outputs = []
 output = "summary"
 
 [tasks."check:api:unit"]
@@ -71,27 +87,55 @@ sources = [
     "Club.Tests/**",
     "Club.ServiceDefaults/**",
     "Club.AppHost/**",
+    "!**/bin/**",
+    "!**/obj/**",
     "Directory.Build.props",
     "Directory.Packages.props",
     "club.slnx",
     "global.json",
     ".editorconfig",
 ]
-outputs = []
 output = "summary"
 
 [tasks."check:client:format"]
 description = "Check client formatting with rsvelte (oxfmt)"
 run = "pnpm --dir client exec rsvelte format --check"
-sources = ["client/**"]
-outputs = []
+sources = [
+    "client/**",
+    "!client/node_modules/**",
+    "!client/.svelte-kit/**",
+    "!client/build/**",
+    "!client/.vitest/**",
+    "!client/.vitest-attachments/**",
+    "!client/test-results/**",
+    "!client/playwright-report/**",
+    "!client/__screenshots__/**",
+    "!client/.prettiercache",
+]
 output = "summary"
 
 [tasks."check:client:lint"]
 description = "Lint client with rsvelte (oxlint)"
 run = "pnpm --dir client exec rsvelte lint"
-sources = ["client/**/*.js", "client/**/*.mjs", "client/**/*.cjs", "client/**/*.ts", "client/**/*.svelte", "client/*.js", "client/*.mjs", "client/*.cjs", "client/*.ts", "client/oxlint.config.ts"]
-outputs = []
+sources = [
+    "client/**/*.js",
+    "client/**/*.mjs",
+    "client/**/*.cjs",
+    "client/**/*.ts",
+    "client/**/*.svelte",
+    "client/*.js",
+    "client/*.mjs",
+    "client/*.cjs",
+    "client/*.ts",
+    "!client/node_modules/**",
+    "!client/.svelte-kit/**",
+    "!client/build/**",
+    "!client/.vitest/**",
+    "!client/.vitest-attachments/**",
+    "!client/test-results/**",
+    "!client/playwright-report/**",
+    "!client/__screenshots__/**",
+]
 output = "summary"
 
 [tasks."check:client:typecheck"]
@@ -108,8 +152,15 @@ sources = [
     "client/package.json",
     "client/pnpm-lock.yaml",
     "client/vite.config.ts",
+    "!client/node_modules/**",
+    "!client/.svelte-kit/**",
+    "!client/build/**",
+    "!client/.vitest/**",
+    "!client/.vitest-attachments/**",
+    "!client/test-results/**",
+    "!client/playwright-report/**",
+    "!client/__screenshots__/**",
 ]
-outputs = []
 output = "summary"
 
 [tasks."check:client:unit"]
@@ -182,6 +233,8 @@ sources = [
     "client/package.json",
     "client/pnpm-lock.yaml",
 ]
+# Keep outputs disabled: affected runs execute only related tests, so source freshness
+# must not cause a later full run to skip the suite.
 outputs = []
 output = "summary"
 
@@ -237,14 +290,11 @@ output = "summary"
 
 [tasks."test:client:isolated"]
 description = "Run isolated client browser test suites"
-run = [
-    { task = "test:client:diagnostics" },
-    { task = "test:client:payments" },
-]
+depends = ["test:client:diagnostics", "test:client:payments"]
 
 [tasks."check:full"]
 description = "Run all local checks including backend integration and isolated client browser tests"
-depends = ["check:{api,client}:**", "test:api:integration", "test:client:isolated"]
+depends = ["check:api", "check:client", "test:api:integration", "test:client:isolated"]
 
 [tools]
 "dotnet:csharpier" = "1.4.1"
