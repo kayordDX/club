@@ -45,6 +45,7 @@
 		"@types/node": "^26.6.5",
 		"@vitest/browser": "^5.0.5",
 		"@vitest/browser-playwright": "^5.0.5",
+		"eslint-plugin-svelte": "^3.26.0",
 		"jwt-decode": "^4.0.0",
 		"layerchart": "2.8.1",
 		"mode-watcher": "^1.1.0",

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from "$app/state";
 	import { resolve } from "$app/paths";
+	import type { ResolvedPathname } from "$app/types";
 	import { Button, Input } from "@kayord/ui";
 	import PageHeading from "#lib/components/PageHeading.svelte";
 	import ExistingUsers from "./existing-users.svelte";
@@ -13,7 +14,7 @@
 
 	const facilityId = $derived(Number(page.params.id));
 	const contracts = $derived(adminContractGetAll(facilityId));
-	const contractsHref = $derived(resolve(`outlet/${page.params.slug}/${facilityId}/admin/contracts`));
+	const contractsHref: ResolvedPathname = $derived(resolve(`outlet/${page.params.slug}/${facilityId}/admin/contracts`));
 	let rows = $state.raw<MembershipRow[]>([]);
 	let checked = $state.raw<CheckedMembership[]>([]);
 	const existingUsers = $derived(checked.filter((item) => item.existing));

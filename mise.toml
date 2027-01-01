@@ -90,7 +90,7 @@ output = "summary"
 [tasks."check:client:lint"]
 description = "Lint client with rsvelte (oxlint)"
 run = "pnpm --dir client exec rsvelte lint"
-sources = ["client/**/*.js", "client/**/*.mjs", "client/**/*.cjs", "client/**/*.ts", "client/**/*.svelte", "client/*.js", "client/*.mjs", "client/*.cjs", "client/*.ts", "client/.oxlintrc.json"]
+sources = ["client/**/*.js", "client/**/*.mjs", "client/**/*.cjs", "client/**/*.ts", "client/**/*.svelte", "client/*.js", "client/*.mjs", "client/*.cjs", "client/*.ts", "client/oxlint.config.ts"]
 outputs = []
 output = "summary"
 
