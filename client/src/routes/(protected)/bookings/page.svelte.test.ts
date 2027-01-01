@@ -117,7 +117,7 @@ it("filters by booking number and status, resetting to the first page", async ()
 	await page.getByLabelText("Search booking number").fill("42");
 	await expect.poll(() => mocks.bookingGetUser.mock.calls.at(-1)?.[0]).toMatchObject({ page: 1, filters: "id == 42" });
 
-	await page.getByRole("button", { name: "Filter by status" }).click();
+	await page.getByRole("combobox", { name: "Filter by status" }).click();
 	await page.getByRole("option", { name: "Confirmed", exact: true }).click();
 	await expect.poll(() => mocks.bookingGetUser.mock.calls.at(-1)?.[0]).toMatchObject({ page: 1, filters: "bookingStatusId == 2 && id == 42" });
 });
