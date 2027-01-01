@@ -5,6 +5,7 @@ import {
 	facilityDateStringToApi,
 	facilityDateToApi,
 	formatFacilityDate,
+	formatFacilityDateString,
 	nextFacilityDateString,
 	parseFacilityDate,
 	resolveFacilityDate,
@@ -31,5 +32,19 @@ describe("facility calendar dates", () => {
 		expect(fallback.toString()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 		expect(parseFacilityDate("")).toBeUndefined();
 		expect(facilityDateStringToApi("bad")).toBeUndefined();
+	});
+
+	it("formats date-only facility values in UTC even in a UTC-negative local timezone", () => {
+		const original = process.env.TZ;
+		const expected = formatFacilityDateString("2026-08-02");
+		expect(expected).toContain("2");
+		expect(expected).not.toContain("1 August");
+		try {
+			process.env.TZ = "America/Los_Angeles";
+			expect(formatFacilityDateString("2026-08-02")).toBe(expected);
+			expect(formatFacilityDate(parseFacilityDate("2026-08-02")!)).toBe(expected);
+		} finally {
+			process.env.TZ = original;
+		}
 	});
 });

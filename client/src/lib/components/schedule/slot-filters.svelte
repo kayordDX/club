@@ -72,7 +72,7 @@
 	{/if}
 
 	<Select.Root type="single" bind:value={minimumAvailable}>
-		<Select.Trigger aria-label="Filter by availability">
+		<Select.Trigger class="h-11" aria-label="Filter by availability">
 			{minimumAvailable === "0" ? allSlotsLabel : availabilityLabel(Number(minimumAvailable))}
 		</Select.Trigger>
 		<Select.Content>

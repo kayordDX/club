@@ -6,7 +6,8 @@
 
 	import { bookingCreate } from "#lib/api/remote/booking.remote.js";
 	import { createPlayers } from "#lib/booking/players.js";
-	import { formatDate } from "#lib/booking/format.js";
+	import { getRemoteErrorMessage } from "#lib/booking/errors.js";
+	import { formatFacilityDateString } from "#lib/booking/date.js";
 	import CustomerBookingForm from "#lib/components/booking/CustomerBookingForm.svelte";
 	import { Button, Card, Empty } from "@kayord/ui";
 	import { ChevronLeftIcon } from "@lucide/svelte";
@@ -57,7 +58,7 @@
 			});
 			await goto(`${resolve(`outlet/${slug}/${facilityId}/booking/${bookingResponse.id}/pay`)}?${paymentParams.toString()}` as ResolvedPathname);
 		} catch (error) {
-			submitError = error instanceof Error && error.message ? error.message : "We couldn't create your booking. Check your details and try again.";
+			submitError = getRemoteErrorMessage(error, "We couldn't create your booking. Check your details and try again.");
 		} finally {
 			isSubmitting = false;
 		}
@@ -96,7 +97,7 @@
 				{slotId}
 				{facilityId}
 				date={selectedDate}
-				dateLabel={formatDate(`${selectedDate}T00:00:00.000Z`)}
+				dateLabel={formatFacilityDateString(selectedDate)}
 				initialPlayers={createPlayers(slotCount)}
 				initialExtras={[]}
 				onSubmit={handleSubmit}

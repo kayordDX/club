@@ -38,7 +38,7 @@ vi.mock("#lib/api/remote/slot.remote.js", () => ({
 vi.mock("#lib/api/remote/extra.remote.js", () => ({ extraGetFacility: vi.fn().mockResolvedValue([]) }));
 
 it("shows the server booking error on the customer create form and keeps entered details", async () => {
-	bookingCreateMock.mockRejectedValue(new Error("No places remaining for this tee time"));
+	bookingCreateMock.mockRejectedValue({ status: 400, body: { status: 400, message: "No places remaining for this tee time" } });
 	render(SlotBookingPage);
 
 	await expect.element(page.getByLabelText("Name")).toHaveValue("Casey Customer");

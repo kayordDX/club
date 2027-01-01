@@ -20,7 +20,7 @@
 	const isPendingUnpaid = booking.bookingStatusId === BookingStatusEnum.Pending && !booking.isPaid && booking.amountOutstanding > 0;
 	const isExpired = booking.bookingStatusId === BookingStatusEnum.Expired;
 	const payHref = path && isPendingUnpaid ? getBookingPayUrl(bookingId, path, booking.slotContractBookings?.length ?? 0) : undefined;
-	const rebookHref = path && isExpired ? getBookingRebookUrl(path) : resolve("");
+	const rebookHref = isExpired ? getBookingRebookUrl(path ?? {}) : undefined;
 </script>
 
 <div class="m-4 space-y-6">
@@ -33,7 +33,7 @@
 			{#if isPendingUnpaid && payHref}
 				<Button href={payHref} class="min-h-11">{booking.amountPaid > 0 ? "Complete payment" : "Pay now"}</Button>
 			{/if}
-			{#if isExpired}
+			{#if isExpired && rebookHref}
 				<Button href={rebookHref} class="min-h-11">Book again</Button>
 			{/if}
 			{#if canEdit}

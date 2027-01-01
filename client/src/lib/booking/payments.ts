@@ -1,20 +1,9 @@
 import { VoucherRedemptionKind, type BookingVoucherDTO, type PaymentVoucherRequest, type VoucherTargetDTO } from "#lib/api/index.js";
+import { getRemoteErrorMessage } from "./errors";
 import { formatCurrency } from "./format";
 
 export function paymentErrorMessage(cause: unknown, fallback: string): string {
-	if (cause instanceof Error) return cause.message;
-	if (
-		cause &&
-		typeof cause === "object" &&
-		"body" in cause &&
-		cause.body &&
-		typeof cause.body === "object" &&
-		"message" in cause.body &&
-		typeof cause.body.message === "string"
-	) {
-		return cause.body.message;
-	}
-	return fallback;
+	return getRemoteErrorMessage(cause, fallback);
 }
 
 export function validatePaymentAmount(value: string, available: number): string | undefined {

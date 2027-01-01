@@ -7,6 +7,7 @@
 	import { BookingStatusEnum } from "#lib/api/index.js";
 	import { bookingGet, bookingGetPath, bookingUpdate, bookingGetUser } from "#lib/api/remote/booking.remote.js";
 	import { getBookingPayUrl } from "#lib/booking/payUrl.js";
+	import { getRemoteErrorMessage } from "#lib/booking/errors.js";
 	import { formatDate } from "#lib/booking/format.js";
 	import BookingBreadcrumbs from "#lib/components/BookingBreadcrumbs.svelte";
 	import CustomerBookingForm from "#lib/components/booking/CustomerBookingForm.svelte";
@@ -79,13 +80,7 @@
 			const nextHref: ResolvedPathname = path ? getBookingPayUrl(bookingId, path, players.length) : bookingHref;
 			await goto(nextHref);
 		} catch (error) {
-			const message =
-				error instanceof Error && error.cause
-					? String(error.cause)
-					: error instanceof Error && error.message
-						? error.message
-						: "Failed to update booking. Please try again.";
-			submitError = message;
+			submitError = getRemoteErrorMessage(error, "Failed to update booking. Please try again.");
 		} finally {
 			isSubmitting = false;
 		}

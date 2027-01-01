@@ -88,3 +88,15 @@ it("shows a rebook path for an expired booking detail", async () => {
 	await expect.element(page.getByRole("link", { name: "Book again", exact: true })).toHaveAttribute("href", "/outlet/club/7?date=2099-08-04");
 	await expect.element(page.getByRole("link", { name: "Pay now", exact: true })).not.toBeInTheDocument();
 });
+
+it("falls back to bookings instead of home when an expired booking has no path", async () => {
+	mocks.booking = {
+		...baseBooking,
+		bookingStatusId: BookingStatusEnum.Expired,
+		bookingStatus: { id: 4, name: "Expired" },
+	};
+	mocks.path = null as unknown as BookingPathDTO;
+	render(BookingDetailPage);
+
+	await expect.element(page.getByRole("link", { name: "Book again", exact: true })).toHaveAttribute("href", "/bookings");
+});

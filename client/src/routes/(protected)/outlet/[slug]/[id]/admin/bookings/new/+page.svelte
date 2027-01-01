@@ -13,8 +13,7 @@
 	import type { BookingFormSubmitHandler } from "#lib/booking/schema.js";
 	import AdminBookingForm from "#lib/components/booking/AdminBookingForm.svelte";
 	import GuestBookingOwner from "#lib/components/booking/guest-booking-owner.svelte";
-	import { formatDate } from "#lib/booking/format.js";
-	import { facilityDateStringToApi } from "#lib/booking/date.js";
+	import { facilityDateStringToApi, formatFacilityDateString } from "#lib/booking/date.js";
 	import PageHeading from "#lib/components/PageHeading.svelte";
 	import { Alert, Button, Card, Input, Select } from "@kayord/ui";
 	import { BookIcon, SearchIcon, UserRoundCheckIcon, XIcon } from "@lucide/svelte";
@@ -327,7 +326,7 @@
 						backLabel="Back to bookings"
 						{slotId}
 						{facilityId}
-						dateLabel={formatDate(facilityDateStringToApi(date))}
+						dateLabel={formatFacilityDateString(date)}
 						initialPlayers={createPlayers(slotCount).map((player, index) =>
 							index === 0
 								? {

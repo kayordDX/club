@@ -36,4 +36,9 @@ export const nextFacilityDateString = (value?: string | null): string | undefine
 
 export const formatFacilityDate = (date: CalendarDate): string => FACILITY_DATE_FORMATTER.format(date.toDate(FACILITY_TIME_ZONE));
 
+export const formatFacilityDateString = (value?: string | null): string => {
+	const date = parseFacilityDate(value);
+	return date ? formatFacilityDate(date) : "—";
+};
+
 export const facilityDateFromIso = (value?: string | null): string => value?.slice(0, 10) ?? "";

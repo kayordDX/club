@@ -66,7 +66,7 @@
 		</div>
 		<div class="flex w-full items-center justify-end">
 			{#if available > 0 && slot.isEnabled}
-				<Button variant="outline" onclick={() => onCreateBooking(slot.id, selectedDate)}>
+				<Button variant="outline" class="min-h-11" onclick={() => onCreateBooking(slot.id, selectedDate)}>
 					<CirclePlusIcon />
 					Create booking
 				</Button>
