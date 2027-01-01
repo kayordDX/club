@@ -4,7 +4,7 @@ Load this when the task needs project layout, commands, or domain-specific conve
 
 ## Project Layout
 
-- `Club.AppHost/`: Aspire orchestration for API, frontend, Postgres, Redis, Keycloak, and Mailpit.
+- `Club.AppHost/`: Aspire orchestration for API, frontend, Postgres, Redis, Keycloak, and Mailpit. Set `AddKeycloak=false` or `AddMailpit=false` to skip those containers for lighter non-auth work.
 - `Club.Api/`: .NET 10 FastEndpoints backend.
 - `Club.ServiceDefaults/`: Aspire service defaults, telemetry, and health checks.
 - `Club.Tests/`: backend tests.
@@ -25,7 +25,7 @@ Fast local check (default; mise runs only tasks whose declared `sources` changed
 mise run check
 ```
 
-It runs backend CSharpier format check, solution build, unit tests, and frontend Prettier, ESLint on changed files, type-check, and related Vitest tests. Backend integration tests and isolated browser tests are skipped unless requested; GitHub Actions runs the full suites.
+It runs backend CSharpier format check, solution build, unit tests, and frontend rsvelte format/lint, type-check, and related Vitest tests (the server project for TypeScript-only changes, and the browser project when Svelte files change). Backend integration tests and isolated browser tests are skipped unless requested; GitHub Actions runs the full suites.
 
 Side-only checks and focused suites:
 

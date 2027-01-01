@@ -31,7 +31,7 @@
 </script>
 
 <svelte:boundary>
-	{@const extras = availableExtras ?? (await extraGetFacility(facilityId))}
+	{const extras = $derived(availableExtras ?? (await extraGetFacility(facilityId)))}
 
 	<Button onclick={() => (open = true)}>
 		<CirclePlusIcon /> Add Extra
@@ -88,7 +88,7 @@
 							<div class="overflow-hidden text-ellipsis whitespace-nowrap">
 								{item.name}
 							</div>
-							<div class="ml-2 flex flex-shrink-0 text-xs">R {item.price.toFixed(2)}</div>
+							<div class="ml-2 flex shrink-0 text-xs">R {item.price.toFixed(2)}</div>
 						</div>
 					</Command.Item>
 				{/each}

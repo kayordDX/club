@@ -134,7 +134,7 @@
 							<svelte:boundary>
 								{#snippet failed()}<p class="p-4 text-sm">Unable to load prices</p>{/snippet}
 								{#snippet pending()}<p class="p-4 text-sm">Loading…</p>{/snippet}
-								{@const contracts = await slotGetContracts(slot.id)}
+								{const contracts = $derived(await slotGetContracts(slot.id))}
 								<Table.Root class="rounded-md">
 									<Table.Header>
 										<Table.Row>

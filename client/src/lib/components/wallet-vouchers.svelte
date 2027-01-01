@@ -70,9 +70,11 @@
 		<p class="text-muted-foreground mb-4 text-sm">Use available vouchers when paying for an eligible booking.</p>
 		<div class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
 			{#each groups as group (group.key)}
-				{@const voucher = group.voucher}
-				{@const entitlement = voucher.redemptionKind === VoucherRedemptionKind.Entitlement}
-				{@const available = group.grants.filter((grant) => voucherStatus(grant, now) === "Available").reduce((sum, grant) => sum + grant.amountRemaining, 0)}
+				{const voucher = $derived(group.voucher)}
+				{const entitlement = $derived(voucher.redemptionKind === VoucherRedemptionKind.Entitlement)}
+				{const available = $derived(
+					group.grants.filter((grant) => voucherStatus(grant, now) === "Available").reduce((sum, grant) => sum + grant.amountRemaining, 0)
+				)}
 				<Card.Root class="overflow-hidden">
 					<Card.Header>
 						<div class="mb-2 flex items-center justify-between gap-2">

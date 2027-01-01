@@ -15,6 +15,7 @@ minimumReleaseAgeExclude:
   - "@tsrs/win32-arm64@7.1.2"
   - "@tsrs/win32-x64@7.1.2"
   - tsrs@7.1.2
+  - eslint-plugin-svelte@3.26.0
 
 onlyBuiltDependencies:
   - "@tailwindcss/oxide"

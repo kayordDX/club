@@ -3,6 +3,7 @@
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
+	import type { ResolvedPathname } from "$app/types";
 	import { createQuery } from "@tanstack/svelte-query";
 	import { outletGetBasic } from "#lib/api/remote/outlet.remote.js";
 	import LogoButton from "#lib/components/LogoButton.svelte";
@@ -32,17 +33,17 @@
 		void goto(resolve(`outlet/${slug}/${nextId}/admin${section}`));
 	}
 
-	const facilityHref = $derived(resolve(`outlet/${slug}/${id}`));
-	const bookingsHref = $derived(resolve(`outlet/${slug}/${id}/admin/bookings`));
-	const scheduleHref = $derived(resolve(`outlet/${slug}/${id}/admin/schedule`));
-	const paymentsHref = $derived(resolve(`outlet/${slug}/${id}/admin/payments`));
-	const outletHref = $derived(resolve(`outlet/${slug}/${id}/admin/outlet`));
-	const outletRulesHref = $derived(resolve(`outlet/${slug}/${id}/admin/outlet/rules`));
-	const facilityAdminHref = $derived(resolve(`outlet/${slug}/${id}/admin/facility`));
-	const facilityRulesHref = $derived(resolve(`outlet/${slug}/${id}/admin/facility/rules`));
-	const bulkUploadHref = $derived(resolve(`outlet/${slug}/${id}/admin/facility/bulk-upload`));
-	const facilityContractsHref = $derived(resolve(`outlet/${slug}/${id}/admin/contracts`));
-	const facilityVouchersHref = $derived(resolve(`outlet/${slug}/${id}/admin/vouchers`));
+	const facilityHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}`));
+	const bookingsHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/bookings`));
+	const scheduleHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/schedule`));
+	const paymentsHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/payments`));
+	const outletHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/outlet`));
+	const outletRulesHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/outlet/rules`));
+	const facilityAdminHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/facility`));
+	const facilityRulesHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/facility/rules`));
+	const bulkUploadHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/facility/bulk-upload`));
+	const facilityContractsHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/contracts`));
+	const facilityVouchersHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/vouchers`));
 
 	const within = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 

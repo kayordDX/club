@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from "$app/state";
 	import { resolve } from "$app/paths";
+	import type { ResolvedPathname } from "$app/types";
 
 	import { Badge, Button, Card, Table } from "@kayord/ui";
 	import { CalendarDaysIcon, ChevronLeftIcon, Clock3Icon, MapPinIcon, StoreIcon, UserRoundIcon } from "@lucide/svelte";
@@ -36,7 +37,7 @@
 	let isPaying = $state(false);
 
 	let editable = $state(false);
-	const basketUrl = $derived(
+	const basketUrl: ResolvedPathname = $derived(
 		getBasketUrl({
 			slug,
 			facilityId,

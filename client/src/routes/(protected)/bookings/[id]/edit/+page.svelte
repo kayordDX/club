@@ -2,6 +2,7 @@
 	import { page } from "$app/state";
 	import { resolve } from "$app/paths";
 	import { goto } from "$app/navigation";
+	import type { ResolvedPathname } from "$app/types";
 
 	import { BookingStatusEnum } from "#lib/api/index.js";
 	import { bookingGet, bookingGetPath, bookingUpdate, bookingGetUser } from "#lib/api/remote/booking.remote.js";
@@ -21,7 +22,7 @@
 	const path = await bookingGetPath(bookingId);
 
 	const isPending = booking.bookingStatus?.id === BookingStatusEnum.Pending;
-	const bookingHref = resolve(`bookings/${bookingId}`);
+	const bookingHref: ResolvedPathname = resolve(`bookings/${bookingId}`);
 
 	const slotId = booking.slotContractBookings?.[0]?.slotContract?.slotId ?? "";
 	const slotStartDatetime = booking.slotContractBookings?.[0]?.slotContract?.slot?.startDatetime ?? null;
@@ -75,8 +76,8 @@
 			toast.success("Booking updated");
 			void bookingGet(bookingId).refresh();
 			void bookingGetUser().refresh();
-			const nextPayUrl = path ? getBookingPayUrl(bookingId, path, players.length) : null;
-			await goto(nextPayUrl ?? bookingHref);
+			const nextHref: ResolvedPathname = path ? getBookingPayUrl(bookingId, path, players.length) : bookingHref;
+			await goto(nextHref);
 		} catch (error) {
 			const message =
 				error instanceof Error && error.cause ? String(error.cause) : error instanceof Error ? error.message : "Failed to update booking. Please try again.";

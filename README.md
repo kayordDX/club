@@ -58,6 +58,13 @@ pnpm --dir client dev
 ```
 
 This orchestrates the API, frontend, Postgres, Redis, Keycloak, and Mailpit for local development.
+Keycloak and Mailpit start by default; skip either for lighter non-auth work:
+
+```bash
+AddKeycloak=false AddMailpit=false aspire start
+```
+
+Skipping Keycloak disables sign-in and account setup; skipping Mailpit disables captured email delivery.
 
 Useful local endpoints when the AppHost is running:
 

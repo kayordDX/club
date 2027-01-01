@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
-using Testcontainers.PostgreSql;
 
 namespace IntegrationTests.Features.Slot;
 
@@ -17,11 +16,10 @@ public class ContractRateEventMigrationTests(AppFixture app)
     public async Task Schema_EnforcesRatesAndEventFacility_AndAllowsRemovingEvent()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var postgres = new PostgreSqlBuilder("postgres:18").Build();
-        await postgres.StartAsync(ct);
+        await using var database = await app.CreateDatabaseAsync("contract_rate_event_schema", ct);
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseApplicationServiceProvider(app.Server.Services)
-            .UseNpgsql(postgres.GetConnectionString())
+            .UseNpgsql(database.ConnectionString)
             .UseSnakeCaseNamingConvention()
             .Options;
         await using var db = new AppDbContext(options, new HttpContextAccessor());
@@ -91,11 +89,10 @@ public class ContractRateEventMigrationTests(AppFixture app)
     public async Task Migration_RejectsIncompleteSlots_AndCreatesRequiredConstraints()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var postgres = new PostgreSqlBuilder("postgres:18").Build();
-        await postgres.StartAsync(ct);
+        await using var database = await app.CreateDatabaseAsync("contract_rate_event_migration", ct);
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseApplicationServiceProvider(app.Server.Services)
-            .UseNpgsql(postgres.GetConnectionString())
+            .UseNpgsql(database.ConnectionString)
             .UseSnakeCaseNamingConvention()
             .Options;
         await using var db = new AppDbContext(options, new HttpContextAccessor());

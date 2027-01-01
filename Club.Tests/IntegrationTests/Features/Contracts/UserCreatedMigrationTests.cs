@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Testcontainers.PostgreSql;
 
 namespace IntegrationTests.Features.Contracts;
 
@@ -16,11 +15,10 @@ public class UserCreatedMigrationTests(AppFixture app)
     public async Task Migration_PreservesUnknownCreationDates_AndSetsUtcDateForNewUsers()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var postgres = new PostgreSqlBuilder("postgres:18").Build();
-        await postgres.StartAsync(ct);
+        await using var database = await app.CreateDatabaseAsync("user_created_migration", ct);
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseApplicationServiceProvider(app.Server.Services)
-            .UseNpgsql(postgres.GetConnectionString())
+            .UseNpgsql(database.ConnectionString)
             .UseSnakeCaseNamingConvention()
             .Options;
         await using var db = new AppDbContext(options, new HttpContextAccessor());

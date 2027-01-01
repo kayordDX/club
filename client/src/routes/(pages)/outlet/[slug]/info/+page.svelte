@@ -3,14 +3,14 @@
 	import Breadcrumbs from "../Breadcrumbs.svelte";
 	import { page } from "$app/state";
 	import { resolve } from "$app/paths";
-	import { Building2Icon, BuildingIcon, MailIcon, MapPinIcon, PhoneIcon } from "@lucide/svelte";
+	import { BuildingComplex, BuildingIcon, MailIcon, MapPinIcon, PhoneIcon } from "@lucide/svelte";
 	import { outletGet } from "#lib/api/remote/outlet.remote.js";
 	import { Markdown } from "#lib/components/Markdown/index.js";
 	import { Tags } from "#lib/components/Tags/index.js";
 </script>
 
 <svelte:boundary>
-	{@const o = await outletGet(page.params.slug ?? "")}
+	{const o = $derived(await outletGet(page.params.slug ?? ""))}
 
 	<div class="m-2">
 		<Breadcrumbs />
@@ -25,7 +25,9 @@
 				<Tags tags={o.tags ?? ""} />
 			</div>
 			<div class="shrink-0">
-				<Button href={resolve(`outlet/${page.params.slug}`)} variant="outline"><Building2Icon />Choose Facility</Button>
+				<Button href={resolve(`outlet/${page.params.slug}`)} variant="outline">
+					<BuildingComplex />Choose Facility
+				</Button>
 			</div>
 		</div>
 
@@ -48,7 +50,9 @@
 						<Item.Root variant="muted">
 							<Item.Media>
 								<Avatar.Root>
-									<Avatar.Fallback><PhoneIcon class="text-primary size-4" /></Avatar.Fallback>
+									<Avatar.Fallback>
+										<PhoneIcon class="text-primary size-4" />
+									</Avatar.Fallback>
 								</Avatar.Root>
 							</Item.Media>
 							<Item.Content class="gap-1">
@@ -59,7 +63,9 @@
 						<Item.Root variant="muted">
 							<Item.Media>
 								<Avatar.Root>
-									<Avatar.Fallback><MailIcon class="text-primary size-4" /></Avatar.Fallback>
+									<Avatar.Fallback>
+										<MailIcon class="text-primary size-4" />
+									</Avatar.Fallback>
 								</Avatar.Root>
 							</Item.Media>
 							<Item.Content class="gap-1">
@@ -70,7 +76,9 @@
 						<Item.Root variant="muted">
 							<Item.Media>
 								<Avatar.Root>
-									<Avatar.Fallback><MapPinIcon class="text-primary size-4" /></Avatar.Fallback>
+									<Avatar.Fallback>
+										<MapPinIcon class="text-primary size-4" />
+									</Avatar.Fallback>
 								</Avatar.Root>
 							</Item.Media>
 							<Item.Content class="gap-1">

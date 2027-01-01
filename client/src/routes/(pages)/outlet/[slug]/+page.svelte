@@ -12,7 +12,7 @@
 </script>
 
 <svelte:boundary>
-	{@const outlet = await outletGetBasic(page.params.slug ?? "")}
+	{const outlet = $derived(await outletGetBasic(page.params.slug ?? ""))}
 
 	<div class="m-2">
 		<Breadcrumbs />

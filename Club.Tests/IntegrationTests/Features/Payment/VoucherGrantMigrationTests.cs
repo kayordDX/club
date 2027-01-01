@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Testcontainers.PostgreSql;
 
 namespace IntegrationTests.Features.Payment;
 
@@ -17,11 +16,10 @@ public class VoucherGrantMigrationTests(AppFixture app)
     public async Task Migration_BackfillsKnownProvenance_WithoutChangingGrantBalancesOrDates()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var postgres = new PostgreSqlBuilder("postgres:18").Build();
-        await postgres.StartAsync(ct);
+        await using var database = await app.CreateDatabaseAsync("voucher_grant_migration", ct);
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseApplicationServiceProvider(app.Server.Services)
-            .UseNpgsql(postgres.GetConnectionString())
+            .UseNpgsql(database.ConnectionString)
             .UseSnakeCaseNamingConvention()
             .Options;
         await using var db = new AppDbContext(options, new HttpContextAccessor());

@@ -15,7 +15,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
-using Testcontainers.PostgreSql;
 using AdminBookingGetAllEndpoint = Club.Features.Admin.Booking.GetAll.Endpoint;
 using AdminBookingGetEndpoint = Club.Features.Admin.Booking.Get.Endpoint;
 using AdminBookingUpdateStatusEndpoint = Club.Features.Admin.Booking.UpdateStatus.Endpoint;
@@ -534,11 +533,10 @@ public partial class AdminBookingTests(AppFixture app)
     public async Task BookingFacilityMigration_BackfillsUnambiguousLinks_AndLeavesUnknownBookingsNull()
     {
         var ct = app.Context.CancellationToken;
-        await using var postgres = new PostgreSqlBuilder("postgres:18").Build();
-        await postgres.StartAsync(ct);
+        await using var database = await app.CreateDatabaseAsync("booking_facility_migration", ct);
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseApplicationServiceProvider(app.Server.Services)
-            .UseNpgsql(postgres.GetConnectionString())
+            .UseNpgsql(database.ConnectionString)
             .UseSnakeCaseNamingConvention()
             .Options;
         await using var db = new AppDbContext(options, new HttpContextAccessor());

@@ -68,7 +68,7 @@
 				<h3 class="text-muted-foreground mb-3 text-sm font-medium">Popular Searches</h3>
 				<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 					{#each popularSearches as search (search.term)}
-						{@const Icon = search.icon}
+						{const Icon = $derived(search.icon)}
 
 						<button
 							type="button"

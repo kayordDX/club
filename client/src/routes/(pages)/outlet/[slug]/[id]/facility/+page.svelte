@@ -11,8 +11,8 @@
 </script>
 
 <svelte:boundary>
-	{@const f = await facilityGet(Number(page.params.id))}
-	{@const o = await outletGet(page.params.slug ?? "")}
+	{const f = $derived(await facilityGet(Number(page.params.id)))}
+	{const o = $derived(await outletGet(page.params.slug ?? ""))}
 
 	<div class="flex flex-col gap-2 p-2">
 		<Card.Root class="w-full">
@@ -42,9 +42,13 @@
 				</div>
 			</Card.Content>
 			<Card.Footer class="flex flex-wrap items-start gap-2">
-				<Button href={resolve(`outlet/${page.params.slug}/info`)} variant="outline"><BuildingIcon />Outlet</Button>
+				<Button href={resolve(`outlet/${page.params.slug}/info`)} variant="outline">
+					<BuildingIcon />Outlet
+				</Button>
 				{#if hasRoles("MANAGER")}
-					<Button href={resolve(`outlet/${page.params.slug}/${page.params.id}/admin`)} variant="outline"><UserCogIcon />Manage facility</Button>
+					<Button href={resolve(`outlet/${page.params.slug}/${page.params.id}/admin`)} variant="outline">
+						<UserCogIcon />Manage facility
+					</Button>
 				{/if}
 			</Card.Footer>
 		</Card.Root>
@@ -57,7 +61,9 @@
 				</Card.Description>
 			</Card.Header>
 			<Card.Footer>
-				<Button href={resolve(`outlet/${page.params.slug}/${page.params.id}`)}><TicketIcon />Book Now</Button>
+				<Button href={resolve(`outlet/${page.params.slug}/${page.params.id}`)}>
+					<TicketIcon />Book Now
+				</Button>
 			</Card.Footer>
 		</Card.Root>
 
@@ -70,7 +76,9 @@
 					<Item.Root variant="muted">
 						<Item.Media>
 							<Avatar.Root>
-								<Avatar.Fallback><PhoneIcon class="text-primary size-4" /></Avatar.Fallback>
+								<Avatar.Fallback>
+									<PhoneIcon class="text-primary size-4" />
+								</Avatar.Fallback>
 							</Avatar.Root>
 						</Item.Media>
 						<Item.Content class="gap-1">
@@ -81,7 +89,9 @@
 					<Item.Root variant="muted">
 						<Item.Media>
 							<Avatar.Root>
-								<Avatar.Fallback><MailIcon class="text-primary size-4" /></Avatar.Fallback>
+								<Avatar.Fallback>
+									<MailIcon class="text-primary size-4" />
+								</Avatar.Fallback>
 							</Avatar.Root>
 						</Item.Media>
 						<Item.Content class="gap-1">
