@@ -1,0 +1,16 @@
+{
+	"lsp": {
+		"svelte-language-server": {
+			"binary": {
+				"path": "client/node_modules/.bin/rsvelte",
+				"arguments": ["lsp", "--stdio"]
+			}
+		}
+	},
+	"languages": {
+		"Svelte": {
+			"format_on_save": "on",
+			"formatter": "language_server"
+		}
+	}
+}
