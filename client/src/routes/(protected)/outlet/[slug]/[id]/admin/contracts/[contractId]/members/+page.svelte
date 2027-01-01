@@ -423,7 +423,8 @@
 		<AlertDialog.Header>
 			<AlertDialog.Title>Remove member?</AlertDialog.Title>
 			<AlertDialog.Description>
-				This removes <span class="font-semibold">{removeTarget?.firstName} {removeTarget?.lastName}</span> from this contract. Their user profile is not deleted.
+				This removes <span class="font-semibold">{removeTarget?.firstName} {removeTarget?.lastName}</span> from this contract. Their user profile is not
+				deleted.
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>

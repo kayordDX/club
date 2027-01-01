@@ -139,8 +139,10 @@
 											onclick={() => {
 												sendTarget = grant;
 												transferComplete = false;
-											}}>Send voucher</Button
+											}}
 										>
+											Send voucher
+										</Button>
 									{/if}
 								</li>
 							{/each}

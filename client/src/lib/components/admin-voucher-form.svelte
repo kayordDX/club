@@ -173,16 +173,16 @@
 						</Select.Root>
 					{/snippet}
 				</form.AppField>
-				<form.AppField name="discountValue"
-					>{#snippet children(field)}<field.Input label="Discount value" inputmode="decimal" disabled={pending || benefitsLocked} />{/snippet}</form.AppField
-				>
-				<form.AppField name="maxDiscountAmount"
-					>{#snippet children(field)}<field.Input
+				<form.AppField name="discountValue">
+					{#snippet children(field)}<field.Input label="Discount value" inputmode="decimal" disabled={pending || benefitsLocked} />{/snippet}
+				</form.AppField>
+				<form.AppField name="maxDiscountAmount">
+					{#snippet children(field)}<field.Input
 							label="Maximum discount amount (optional)"
 							inputmode="decimal"
 							disabled={pending || benefitsLocked}
-						/>{/snippet}</form.AppField
-				>
+						/>{/snippet}
+				</form.AppField>
 			{/if}
 		{/snippet}
 	</form.Subscribe>

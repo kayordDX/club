@@ -82,9 +82,9 @@
 								if (selected) form.setFieldValue(`vouchers[${index}].voucherId`, selected.id);
 							}}
 						>
-							<Select.Trigger id={`contract-voucher-${index}`} class="w-full"
-								>{details.availableVouchers.find((v) => v.id === link.voucherId)?.name ?? "Select voucher"}</Select.Trigger
-							>
+							<Select.Trigger id={`contract-voucher-${index}`} class="w-full">
+								{details.availableVouchers.find((v) => v.id === link.voucherId)?.name ?? "Select voucher"}
+							</Select.Trigger>
 							<Select.Content>
 								{#each details.availableVouchers.filter((v) => v.id === link.voucherId || !state.links.some((l) => l.voucherId === v.id)) as voucher (voucher.id)}
 									<Select.Item value={String(voucher.id)} label={voucher.name}>{voucher.name}</Select.Item>
@@ -115,8 +115,10 @@
 							size="icon"
 							aria-label={`Remove voucher ${index + 1}`}
 							disabled={state.pending}
-							onclick={() => form.removeFieldValue("vouchers", index)}><Trash2Icon class="size-4" /></Button
+							onclick={() => form.removeFieldValue("vouchers", index)}
 						>
+							<Trash2Icon class="size-4" />
+						</Button>
 					</div>
 				</div>
 			{/each}
@@ -127,8 +129,10 @@
 				onclick={() => {
 					const next = details.availableVouchers.find((v) => !state.links.some((l) => l.voucherId === v.id));
 					if (next) form.pushFieldValue("vouchers", { voucherId: next.id, amount: "1" });
-				}}><PlusIcon class="size-4" />Add voucher</Button
+				}}
 			>
+				<PlusIcon class="size-4" />Add voucher
+			</Button>
 			{#each state.errors as error, index (index)}
 				{#if typeof error === "string"}<p role="alert" class="text-destructive text-sm">{error}</p>{/if}
 			{/each}

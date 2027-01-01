@@ -1,4 +1,5 @@
 import adapter from "@sveltejs/adapter-node";
+import * as compiler from "@rsvelte/rsvelte/compiler";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -10,6 +11,7 @@ export default defineConfig({
 	plugins: [
 		tailwindcss(),
 		sveltekit({
+			compiler,
 			preprocess: vitePreprocess(),
 			compilerOptions: { experimental: { async: true } },
 			inspector: { showToggleButton: "never" },

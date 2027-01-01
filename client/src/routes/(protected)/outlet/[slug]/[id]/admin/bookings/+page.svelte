@@ -129,9 +129,9 @@
 	<div class="flex flex-wrap items-start justify-between gap-4">
 		<PageHeading title="Bookings" description="View and manage bookings for this facility." icon={BookIcon} />
 
-		<Button href={resolve(`outlet/${page.params.slug}/${page.params.id}/admin/schedule`)} variant="outline"
-			><CalendarDaysIcon class="size-4" />Daily schedule</Button
-		>
+		<Button href={resolve(`outlet/${page.params.slug}/${page.params.id}/admin/schedule`)} variant="outline">
+			<CalendarDaysIcon class="size-4" />Daily schedule
+		</Button>
 	</div>
 	{#if bookings.isError}
 		<Alert.Root variant="destructive">

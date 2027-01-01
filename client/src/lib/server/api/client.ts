@@ -14,7 +14,7 @@ export async function customServerInstance<T>(url: string, init: RequestInit = {
 	const res = await fetch(`${API_URL}${url}`, {
 		...init,
 		headers: {
-			...(init.headers ?? {}),
+			...init.headers,
 			...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
 		},
 	});

@@ -90,19 +90,19 @@
 </script>
 
 <Card.Root>
-	<Card.Header
-		><Card.Title>Destination slot</Card.Title><Card.Description
-			>Keep the current slot or choose another date and slot in this facility. Player/contact drafts and extras are retained; incompatible selections must be
-			corrected.</Card.Description
-		></Card.Header
-	>
+	<Card.Header>
+		<Card.Title>Destination slot</Card.Title><Card.Description>
+			Keep the current slot or choose another date and slot in this facility. Player/contact drafts and extras are retained; incompatible selections must be
+			corrected.
+		</Card.Description>
+	</Card.Header>
 	<Card.Content class="space-y-4">
 		<fieldset disabled={busy} class="space-y-4">
 			<ScheduleDateNavigation value={parseDate(browseDate)} onChange={(value) => (browseDate = value)} />
 			<Select.Root type="single" value={destination.id} onValueChange={chooseSlot} disabled={slots.isFetching || slots.isError}>
-				<Select.Trigger aria-label="Destination slot"
-					>{formatDate(destination.startDatetime)} · {formatTime(destination.startDatetime)} - {formatTime(destination.endDatetime)}</Select.Trigger
-				>
+				<Select.Trigger aria-label="Destination slot">
+					{formatDate(destination.startDatetime)} · {formatTime(destination.startDatetime)} - {formatTime(destination.endDatetime)}
+				</Select.Trigger>
 				<Select.Content>
 					{#each slots.data ?? [] as slot (slot.id)}
 						{@const own = active && slot.id === source.id ? initialPlayers.length : 0}
@@ -116,11 +116,11 @@
 				</Select.Content>
 			</Select.Root>
 			{#if slots.isError || options.isError || selectedAvailability.isError}
-				<Alert.Root variant="destructive"
-					><Alert.Title>Destination options unavailable</Alert.Title><Alert.Description>Your drafts are retained. Retry before saving.</Alert.Description>
-					<Button variant="outline" onclick={() => Promise.all([slots.refetch(), options.refetch(), selectedAvailability.refetch()])}
-						>Retry destination options</Button
-					>
+				<Alert.Root variant="destructive">
+					<Alert.Title>Destination options unavailable</Alert.Title><Alert.Description>Your drafts are retained. Retry before saving.</Alert.Description>
+					<Button variant="outline" onclick={() => Promise.all([slots.refetch(), options.refetch(), selectedAvailability.refetch()])}>
+						Retry destination options
+					</Button>
 				</Alert.Root>
 			{:else if slots.data?.length === 0}<p>No slots on this date. Choose another date.</p>{/if}
 		</fieldset>

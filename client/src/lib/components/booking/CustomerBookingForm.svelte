@@ -110,9 +110,9 @@
 				{#if state.overCapacity}
 					<Alert.Root variant="destructive">
 						<Alert.Title>Correct selections before saving</Alert.Title>
-						<Alert.Description
-							>This slot has only {remainingSlots} place(s) available for this booking. Choose another slot or remove players.</Alert.Description
-						>
+						<Alert.Description>
+							This slot has only {remainingSlots} place(s) available for this booking. Choose another slot or remove players.
+						</Alert.Description>
 					</Alert.Root>
 				{/if}
 				<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

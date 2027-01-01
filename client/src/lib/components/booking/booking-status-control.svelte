@@ -40,8 +40,10 @@
 		nextStatus = String(status);
 		error = "";
 		openChangeStatusDialog = true;
-	}}>Change status</Button
+	}}
 >
+	Change status
+</Button>
 
 <Dialog.Root bind:open={openChangeStatusDialog}>
 	<Dialog.Content

@@ -239,10 +239,9 @@
 
 <Dialog.Root open={sendTarget !== undefined} onOpenChange={(open) => !open && !issueVoucher.isPending && (sendTarget = undefined)}>
 	<Dialog.Content class="sm:max-w-lg" showCloseButton={!issueVoucher.isPending}>
-		<Dialog.Header
-			><Dialog.Title>Send voucher</Dialog.Title><Dialog.Description>Send {sendTarget?.name} to an email address or phone number.</Dialog.Description
-			></Dialog.Header
-		>
+		<Dialog.Header>
+			<Dialog.Title>Send voucher</Dialog.Title><Dialog.Description>Send {sendTarget?.name} to an email address or phone number.</Dialog.Description>
+		</Dialog.Header>
 		{#if sendTarget}<AdminVoucherSend
 				voucher={sendTarget}
 				onsend={async (body) => {
@@ -258,10 +257,10 @@
 	<AlertDialog.Content>
 		<AlertDialog.Header>
 			<AlertDialog.Title>Delete voucher?</AlertDialog.Title>
-			<AlertDialog.Description
-				>This will permanently delete <span class="font-semibold">{deleteTarget?.name}</span>. Vouchers issued to wallets or linked to contracts cannot be
-				deleted.</AlertDialog.Description
-			>
+			<AlertDialog.Description>
+				This will permanently delete <span class="font-semibold">{deleteTarget?.name}</span>. Vouchers issued to wallets or linked to contracts cannot be
+				deleted.
+			</AlertDialog.Description>
 		</AlertDialog.Header>
 		{#if deleteError}<p role="alert" class="text-destructive text-sm">{deleteError}</p>{/if}
 		<AlertDialog.Footer>

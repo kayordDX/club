@@ -4,8 +4,9 @@
 
 Uses SvelteKit 3, configured in `vite.config.ts`, with `#lib/*` subpath imports.
 The migration follows the [official SvelteKit 3 guide](https://svelte.dev/docs/kit/migrating-to-sveltekit-3).
-Node 22.17+ is required (the container uses Node 24). TypeScript stays on 6.0.3:
-TypeScript 7 is not yet supported by SvelteKit, svelte-check, or typescript-eslint.
+Node 26+ is required (the container uses Node 26): the rsvelte compiler needs it.
+Lint, format, and type check run through rsvelte (oxlint, oxfmt, and tsrs).
+TypeScript stays on 6.0.3 for SvelteKit and service-worker checks; rsvelte typecheck uses tsrs.
 Other direct dependencies are updated to their latest stable releases.
 
 Run `pnpm install`, `pnpm check`, `pnpm lint`, `pnpm exec vitest run`, and `pnpm build`.

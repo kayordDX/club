@@ -71,7 +71,10 @@ export type adminVoucherUpdateResponseSuccess = adminVoucherUpdateResponse204 & 
 	headers: Headers;
 };
 export type adminVoucherUpdateResponseError = (
-	adminVoucherUpdateResponse400 | adminVoucherUpdateResponse401 | adminVoucherUpdateResponse403 | adminVoucherUpdateResponse500
+	| adminVoucherUpdateResponse400
+	| adminVoucherUpdateResponse401
+	| adminVoucherUpdateResponse403
+	| adminVoucherUpdateResponse500
 ) & {
 	headers: Headers;
 };
@@ -295,7 +298,10 @@ export type adminVoucherCreateResponseSuccess = adminVoucherCreateResponse200 & 
 	headers: Headers;
 };
 export type adminVoucherCreateResponseError = (
-	adminVoucherCreateResponse400 | adminVoucherCreateResponse401 | adminVoucherCreateResponse403 | adminVoucherCreateResponse500
+	| adminVoucherCreateResponse400
+	| adminVoucherCreateResponse401
+	| adminVoucherCreateResponse403
+	| adminVoucherCreateResponse500
 ) & {
 	headers: Headers;
 };
@@ -420,7 +426,10 @@ export type adminContractUpdateMemberResponseSuccess = adminContractUpdateMember
 	headers: Headers;
 };
 export type adminContractUpdateMemberResponseError = (
-	adminContractUpdateMemberResponse400 | adminContractUpdateMemberResponse401 | adminContractUpdateMemberResponse403 | adminContractUpdateMemberResponse500
+	| adminContractUpdateMemberResponse400
+	| adminContractUpdateMemberResponse401
+	| adminContractUpdateMemberResponse403
+	| adminContractUpdateMemberResponse500
 ) & {
 	headers: Headers;
 };
@@ -487,7 +496,9 @@ export type adminContractRemoveMemberResponseSuccess = adminContractRemoveMember
 	headers: Headers;
 };
 export type adminContractRemoveMemberResponseError = (
-	adminContractRemoveMemberResponse401 | adminContractRemoveMemberResponse403 | adminContractRemoveMemberResponse500
+	| adminContractRemoveMemberResponse401
+	| adminContractRemoveMemberResponse403
+	| adminContractRemoveMemberResponse500
 ) & {
 	headers: Headers;
 };
@@ -544,7 +555,10 @@ export type adminContractUpdateResponseSuccess = adminContractUpdateResponse204 
 	headers: Headers;
 };
 export type adminContractUpdateResponseError = (
-	adminContractUpdateResponse400 | adminContractUpdateResponse401 | adminContractUpdateResponse403 | adminContractUpdateResponse500
+	| adminContractUpdateResponse400
+	| adminContractUpdateResponse401
+	| adminContractUpdateResponse403
+	| adminContractUpdateResponse500
 ) & {
 	headers: Headers;
 };
@@ -700,7 +714,9 @@ export type adminContractSetVouchersResponseSuccess = adminContractSetVouchersRe
 	headers: Headers;
 };
 export type adminContractSetVouchersResponseError = (
-	adminContractSetVouchersResponse401 | adminContractSetVouchersResponse403 | adminContractSetVouchersResponse500
+	| adminContractSetVouchersResponse401
+	| adminContractSetVouchersResponse403
+	| adminContractSetVouchersResponse500
 ) & {
 	headers: Headers;
 };
@@ -766,7 +782,9 @@ export type adminContractGetVouchersResponseSuccess = adminContractGetVouchersRe
 	headers: Headers;
 };
 export type adminContractGetVouchersResponseError = (
-	adminContractGetVouchersResponse401 | adminContractGetVouchersResponse403 | adminContractGetVouchersResponse500
+	| adminContractGetVouchersResponse401
+	| adminContractGetVouchersResponse403
+	| adminContractGetVouchersResponse500
 ) & {
 	headers: Headers;
 };
@@ -818,7 +836,10 @@ export type adminContractSearchMemberResponseSuccess = adminContractSearchMember
 	headers: Headers;
 };
 export type adminContractSearchMemberResponseError = (
-	adminContractSearchMemberResponse400 | adminContractSearchMemberResponse401 | adminContractSearchMemberResponse403 | adminContractSearchMemberResponse500
+	| adminContractSearchMemberResponse400
+	| adminContractSearchMemberResponse401
+	| adminContractSearchMemberResponse403
+	| adminContractSearchMemberResponse500
 ) & {
 	headers: Headers;
 };
@@ -882,7 +903,9 @@ export type adminContractGetMembersResponseSuccess = adminContractGetMembersResp
 	headers: Headers;
 };
 export type adminContractGetMembersResponseError = (
-	adminContractGetMembersResponse401 | adminContractGetMembersResponse403 | adminContractGetMembersResponse500
+	| adminContractGetMembersResponse401
+	| adminContractGetMembersResponse403
+	| adminContractGetMembersResponse500
 ) & {
 	headers: Headers;
 };
@@ -979,7 +1002,10 @@ export type adminContractCreateResponseSuccess = adminContractCreateResponse200 
 	headers: Headers;
 };
 export type adminContractCreateResponseError = (
-	adminContractCreateResponse400 | adminContractCreateResponse401 | adminContractCreateResponse403 | adminContractCreateResponse500
+	| adminContractCreateResponse400
+	| adminContractCreateResponse401
+	| adminContractCreateResponse403
+	| adminContractCreateResponse500
 ) & {
 	headers: Headers;
 };
@@ -1049,7 +1075,10 @@ export type adminContractCreateMemberResponseSuccess = adminContractCreateMember
 	headers: Headers;
 };
 export type adminContractCreateMemberResponseError = (
-	adminContractCreateMemberResponse400 | adminContractCreateMemberResponse401 | adminContractCreateMemberResponse403 | adminContractCreateMemberResponse500
+	| adminContractCreateMemberResponse400
+	| adminContractCreateMemberResponse401
+	| adminContractCreateMemberResponse403
+	| adminContractCreateMemberResponse500
 ) & {
 	headers: Headers;
 };
@@ -1120,7 +1149,10 @@ export type adminContractAddMemberResponseSuccess = adminContractAddMemberRespon
 	headers: Headers;
 };
 export type adminContractAddMemberResponseError = (
-	adminContractAddMemberResponse400 | adminContractAddMemberResponse401 | adminContractAddMemberResponse403 | adminContractAddMemberResponse500
+	| adminContractAddMemberResponse400
+	| adminContractAddMemberResponse401
+	| adminContractAddMemberResponse403
+	| adminContractAddMemberResponse500
 ) & {
 	headers: Headers;
 };
@@ -1186,7 +1218,9 @@ export type adminBookingUpdateStatusResponseSuccess = adminBookingUpdateStatusRe
 	headers: Headers;
 };
 export type adminBookingUpdateStatusResponseError = (
-	adminBookingUpdateStatusResponse401 | adminBookingUpdateStatusResponse403 | adminBookingUpdateStatusResponse500
+	| adminBookingUpdateStatusResponse401
+	| adminBookingUpdateStatusResponse403
+	| adminBookingUpdateStatusResponse500
 ) & {
 	headers: Headers;
 };
@@ -1366,7 +1400,10 @@ export type adminBookingSearchCustomerResponseSuccess = adminBookingSearchCustom
 	headers: Headers;
 };
 export type adminBookingSearchCustomerResponseError = (
-	adminBookingSearchCustomerResponse400 | adminBookingSearchCustomerResponse401 | adminBookingSearchCustomerResponse403 | adminBookingSearchCustomerResponse500
+	| adminBookingSearchCustomerResponse400
+	| adminBookingSearchCustomerResponse401
+	| adminBookingSearchCustomerResponse403
+	| adminBookingSearchCustomerResponse500
 ) & {
 	headers: Headers;
 };
@@ -1503,7 +1540,9 @@ export type adminBookingGetPaymentsResponseSuccess = adminBookingGetPaymentsResp
 	headers: Headers;
 };
 export type adminBookingGetPaymentsResponseError = (
-	adminBookingGetPaymentsResponse401 | adminBookingGetPaymentsResponse403 | adminBookingGetPaymentsResponse500
+	| adminBookingGetPaymentsResponse401
+	| adminBookingGetPaymentsResponse403
+	| adminBookingGetPaymentsResponse500
 ) & {
 	headers: Headers;
 };
@@ -1600,7 +1639,10 @@ export type adminBookingGetOptionsResponseSuccess = adminBookingGetOptionsRespon
 	headers: Headers;
 };
 export type adminBookingGetOptionsResponseError = (
-	adminBookingGetOptionsResponse400 | adminBookingGetOptionsResponse401 | adminBookingGetOptionsResponse403 | adminBookingGetOptionsResponse500
+	| adminBookingGetOptionsResponse400
+	| adminBookingGetOptionsResponse401
+	| adminBookingGetOptionsResponse403
+	| adminBookingGetOptionsResponse500
 ) & {
 	headers: Headers;
 };
@@ -1721,7 +1763,10 @@ export type adminBookingCreateResponseSuccess = adminBookingCreateResponse200 & 
 	headers: Headers;
 };
 export type adminBookingCreateResponseError = (
-	adminBookingCreateResponse400 | adminBookingCreateResponse401 | adminBookingCreateResponse403 | adminBookingCreateResponse500
+	| adminBookingCreateResponse400
+	| adminBookingCreateResponse401
+	| adminBookingCreateResponse403
+	| adminBookingCreateResponse500
 ) & {
 	headers: Headers;
 };
@@ -1786,7 +1831,9 @@ export type adminBookingAcceptPaymentResponseSuccess = adminBookingAcceptPayment
 	headers: Headers;
 };
 export type adminBookingAcceptPaymentResponseError = (
-	adminBookingAcceptPaymentResponse401 | adminBookingAcceptPaymentResponse403 | adminBookingAcceptPaymentResponse500
+	| adminBookingAcceptPaymentResponse401
+	| adminBookingAcceptPaymentResponse403
+	| adminBookingAcceptPaymentResponse500
 ) & {
 	headers: Headers;
 };

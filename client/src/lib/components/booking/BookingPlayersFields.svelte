@@ -1,13 +1,10 @@
 <script lang="ts">
-	import { untrack, type Component } from "svelte";
+	import { untrack } from "svelte";
 	import { isEmptyPlayer } from "#lib/booking/players.js";
 	import type { BookingFormState } from "./booking-form-state.svelte.js";
 	import PlayerSearch from "./PlayerSearch.svelte";
 	import { Badge, Button, Card } from "@kayord/ui";
 	import { PlusIcon, SearchIcon, Trash2Icon, UserRoundIcon } from "@lucide/svelte";
-
-	// The field components are created by `createAppForm` and accept the shared field props.
-	type FieldComponents = { Select: Component<any>; Input: Component<any> };
 
 	type Props = {
 		state: BookingFormState;
@@ -65,8 +62,10 @@
 												class="h-6 px-2 text-xs"
 												type="button"
 												disabled={disabled || state.selfAlreadyAdded(index)}
-												onclick={() => state.bookForSelf(index)}>Me</Button
+												onclick={() => state.bookForSelf(index)}
 											>
+												Me
+											</Button>
 										{/if}
 										<Button
 											variant="ghost"
@@ -116,22 +115,22 @@
 								{:else}
 									<div class="grid gap-4 md:grid-cols-2">
 										<form.AppField name={`players[${index}].contractId`}>
-											{#snippet children(field: FieldComponents)}
+											{#snippet children(field)}
 												<field.Select label={contractLabel} items={state.contractItems(index)} disabled={state.optionsLoading || disabled} />
 											{/snippet}
 										</form.AppField>
 										<form.AppField name={`players[${index}].name`}>
-											{#snippet children(field: FieldComponents)}
+											{#snippet children(field)}
 												<field.Input label="Name" placeholder="Player full name" />
 											{/snippet}
 										</form.AppField>
 										<form.AppField name={`players[${index}].cellNo`}>
-											{#snippet children(field: FieldComponents)}
+											{#snippet children(field)}
 												<field.Input label={state.optionalContactDetails ? "Cell No (optional)" : "Cell No"} placeholder="e.g. 082 123 4567" />
 											{/snippet}
 										</form.AppField>
 										<form.AppField name={`players[${index}].email`}>
-											{#snippet children(field: FieldComponents)}
+											{#snippet children(field)}
 												<field.Input label={state.optionalContactDetails ? "Email (optional)" : "Email"} type="email" placeholder="player@email.com" />
 											{/snippet}
 										</form.AppField>
