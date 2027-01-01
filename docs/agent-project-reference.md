@@ -25,7 +25,7 @@ Fast local check (default; mise runs only tasks whose declared `sources` changed
 mise run check
 ```
 
-It runs backend CSharpier format check, solution build, unit tests, and frontend rsvelte format/lint, type-check, and related Vitest tests (the server project for TypeScript-only changes, and the browser project when Svelte files change). Backend integration tests and isolated browser tests are skipped unless requested; GitHub Actions runs the full suites.
+It runs backend CSharpier format check, solution build, unit tests, and frontend rsvelte format/lint, type-check, and related Vitest tests (the server project for TypeScript-only changes, and the browser project when Svelte files change; package/config changes run the full unit suite). Tasks cache on their declared `sources` and show one summary line per task; rerun with `mise run <task> --output interleave` when you need full output. Backend integration tests and isolated browser tests are skipped unless requested; GitHub Actions runs the full suites.
 
 Side-only checks and focused suites:
 
@@ -57,12 +57,12 @@ Backend, from the repository root:
 
 ```sh
 dotnet build club.slnx
-csharpier check .
+csharpier check Club.Api Club.Tests Club.ServiceDefaults Club.AppHost
 dotnet test Club.Tests/UnitTests/UnitTests.csproj --no-build
 dotnet test Club.Tests/IntegrationTests/IntegrationTests.csproj --no-build
 ```
 
-Use `csharpier format .` to fix backend formatting. Frontend E2E requires the Aspire stack; start it with `aspire start`, run `pnpm test:e2e` from `client/`, then stop it with `aspire stop`.
+Use `csharpier format Club.Api Club.Tests Club.ServiceDefaults Club.AppHost` to fix backend formatting. Frontend E2E requires the Aspire stack; start it with `aspire start`, run `pnpm test:e2e` from `client/`, then stop it with `aspire stop`.
 
 Focused backend integration test:
 

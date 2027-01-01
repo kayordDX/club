@@ -58,7 +58,7 @@ mkdir -p Club.Api/Features/{FeatureName}/{ActionName}
 7. **Regenerate the frontend clients** (needs the API running): follow [API Client Generation](#api-client-generation)
 8. **Update frontend usage**: types from `client/src/lib/api/generated/`, browser calls via `client/src/lib/api/remote/`
 
-> Integration tests live in `Club.Tests/IntegrationTests/Features/` (xUnit + FastEndpoints.Testing). Target a single class: `dotnet test Club.Tests/IntegrationTests/IntegrationTests.csproj -- --filter-class <FullyQualifiedClassName>`
+> Integration tests live in `Club.Tests/IntegrationTests/Features/` (xUnit + FastEndpoints.Testing). Target a single class: `mise run test:api:integration --filter-class <FullyQualifiedClassName>`
 
 ## Folder Pattern
 
@@ -217,8 +217,9 @@ Use one or more of these checks:
 Useful commands:
 
 ```bash
-dotnet build Club.Api/Club.Api.csproj
-dotnet test Club.Tests/IntegrationTests/IntegrationTests.csproj
+mise run check:api
+mise run test:api:integration --filter-class <FullyQualifiedClassName>
+mise run test:api:integration
 ```
 
 ## Common Pitfalls

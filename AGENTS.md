@@ -1,8 +1,10 @@
 # Agent Instructions
 
+Read [Project Reference](docs/agent-project-reference.md) for layout, commands, quality gates, and domain facts. Keep context lean: open only relevant docs and skills, consult skill references on demand, and search instead of dumping generated API clients, EF migrations/snapshots, lockfiles, or large upstream skill references. `docs/ai.md` is historical.
+
 ## Skills
 
-Before working in an area with a repository skill, read the matching `.agents/skills/<name>/SKILL.md`. Skills are in this worktree; do not substitute global copies. See [Project Reference](docs/agent-project-reference.md) for project-specific paths, workflows, commands, and domain facts.
+Before working in an area with a repository skill, read the matching `.agents/skills/<name>/SKILL.md`; use this worktree, not global copies.
 
 | Work | Skill |
 | --- | --- |
@@ -14,46 +16,39 @@ Before working in an area with a repository skill, read the matching `.agents/sk
 
 Give delegated agents the worktree path and explicit skill paths.
 
-## Agent skills
+## Workflow docs
 
 ### Delivery workflow
 
-Agent-implemented changes follow `docs/agents/agent-workflow.md`: issue with acceptance criteria, branch/worktree, PR, required CI checks, attached proof, independent agent review, then human approval and merge. Use `.github/PULL_REQUEST_TEMPLATE.md` when opening a PR.
+Agent changes follow `docs/agents/agent-workflow.md`: issue with acceptance criteria, branch/worktree, PR, CI, proof, independent review, human merge. Use `.github/PULL_REQUEST_TEMPLATE.md` when opening a PR.
 
 ### Issue tracker
 
-Track issues and specs in GitHub Issues for `kayordDX/club`. Before tracker operations, read `docs/agents/issue-tracker.md`.
+GitHub Issues for `kayordDX/club`; read `docs/agents/issue-tracker.md` before tracker operations.
 
 ### Triage labels
 
-Use the default five triage labels. Before triaging, read `docs/agents/triage-labels.md`.
+Use the default five labels; read `docs/agents/triage-labels.md` before triaging.
 
 ### Domain docs
 
-Single-context: root `GLOSSARY.md` and `docs/adr/`. Before domain exploration, read `docs/agents/domain.md`.
+`GLOSSARY.md` and `docs/adr/`; read `docs/agents/domain.md` before domain exploration.
 
 ## General
 
-- During iteration, prefer `mise run check`: mise's affected-task runner checks changed backend/frontend files in parallel using each task's declared sources, usually in ~10–15s. Use `mise run check:api` or `mise run check:client` to force a side, `mise run test:api:integration --filter-class <FullyQualifiedClassName>` for a focused backend integration test, and `mise run test:client:isolated` for isolated browser tests. For longer frontend tasks, use `pnpm check:watch` and `pnpm exec vitest watch <test-file>` when a persistent process is available.
-- Full backend integration and Aspire E2E suites run in GitHub Actions. Locally, run `mise run check:full` only when you need all CI-equivalent checks, or run focused tests for changed behavior. Before handoff, run `mise run check` plus any focused tests for affected behavior, then let CI run the broad suites. Report failures, skipped checks, and CI runs still pending; do not claim verification before checks complete.
-- For docs-only changes, verify referenced paths and run `git diff --check`.
-- Capture verbose check/test output outside the repository; inspect failures and summaries.
-- Never commit proof artifacts (screenshots, traces, recordings, logs) to the repository. Attach them to the PR body or a PR comment with `gh pr edit --attach` / `gh pr comment --attach`, or link CI artifacts, and keep test output concise in the PR description.
-- Add comments only when they provide real value. Never commit secrets.
+- Iterate with `mise run check` (changed-scoped via task `sources`). Use focused suites from the Project Reference (`mise run test:api:integration --filter-class <FullyQualifiedClassName>`, `mise run test:client:isolated`) and `mise run check:full` only for full local CI-equivalent checks; broad E2E runs in GitHub Actions. Watch loop: `pnpm check:watch` and `pnpm exec vitest watch <test-file>`.
+- If summary output hides a passing task, rerun it with `mise run <task> --output interleave`. Before handoff, run `mise run check` plus focused tests; report failures, skipped checks, and pending CI rather than claiming success.
+- Docs-only changes: verify referenced paths and run `git diff --check`. Keep verbose output outside the repo; never commit proof artifacts (attach them to the PR or link CI artifacts). Add comments only when valuable. Never commit secrets.
 
 ## Frontend
 
-- Use Svelte 5 runes and the repository's remote-function data-access pattern; do not call generated browser fetch helpers directly.
-- Use `resolve()` or a typed `ResolvedPathname` for navigation.
-- Put shared code in `$lib/`; do not deep-import across route trees.
-- Use `@kayord/ui` for shared UI and `createAppForm` for forms. Follow the relevant skills for component and form patterns.
+- Use Svelte 5 runes and the remote-function data-access pattern; never call generated browser fetch helpers directly. Use `resolve()` or a typed `ResolvedPathname` for navigation; keep shared code in `$lib/` without cross-route deep imports.
+- Use `@kayord/ui` for shared UI and `createAppForm` for forms; follow the relevant skills.
 
 ## Backend
 
-- Use file-scoped namespaces and feature-based organization under `Club.Api/Features/`.
-- Propagate cancellation tokens through async operations.
+- Use file-scoped namespaces and feature folders under `Club.Api/Features/`; propagate cancellation tokens through async operations.
 
 ## Tests
 
-- Add tests for new functionality. Backend tests must pass the test context cancellation token to async operations; keep builds free of `xUnit1051` warnings.
-- Use the focused backend test command in the Project Reference when targeting one integration-test class.
+- Add tests for new behavior. Backend async test code must pass the test context cancellation token (no `xUnit1051` warnings); use the Project Reference command for one integration-test class.
