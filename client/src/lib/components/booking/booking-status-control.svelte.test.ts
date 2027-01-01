@@ -6,7 +6,7 @@ import BookingStatusControl from "./booking-status-control.svelte";
 
 async function chooseStatus(name: string) {
 	await page.getByRole("button", { name: "Change status", exact: true }).click();
-	await page.getByRole("button", { name: "New booking status" }).click();
+	await page.getByRole("combobox", { name: "New booking status" }).click();
 	await page.getByRole("option", { name, exact: true }).click();
 }
 
@@ -15,7 +15,7 @@ it("requires an explicit save before changing status", async () => {
 	render(BookingStatusControl, { status: BookingStatusEnum.Pending, onChange });
 	await page.getByRole("button", { name: "Change status", exact: true }).click();
 	await expect.element(page.getByRole("button", { name: "Save status" })).toBeDisabled();
-	await page.getByRole("button", { name: "New booking status" }).click();
+	await page.getByRole("combobox", { name: "New booking status" }).click();
 	await page.getByRole("option", { name: "Confirmed", exact: true }).click();
 	expect(onChange).not.toHaveBeenCalled();
 	await page.getByRole("button", { name: "Save status" }).click();

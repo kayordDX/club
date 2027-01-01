@@ -31,7 +31,7 @@
 		<Field.Label for={field.name}>{label}</Field.Label>
 	{/if}
 	<Select.Root type="single" name={field.name} value={stringValue} onOpenChange={() => field.handleBlur()} onValueChange={handleValueChange} {...props}>
-		<Select.Trigger aria-invalid={isInvalid(field)}>
+		<Select.Trigger id={field.name} aria-invalid={isInvalid(field)}>
 			{triggerContent}
 		</Select.Trigger>
 		<Select.Content>

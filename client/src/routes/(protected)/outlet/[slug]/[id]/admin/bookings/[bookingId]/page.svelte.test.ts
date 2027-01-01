@@ -78,7 +78,7 @@ beforeEach(() => {
 async function restore() {
 	render(BookingPage);
 	await page.getByRole("button", { name: "Change status", exact: true }).click();
-	await page.getByRole("button", { name: "New booking status" }).click();
+	await page.getByRole("combobox", { name: "New booking status" }).click();
 	await page.getByRole("option", { name: "Confirmed", exact: true }).click();
 	await page.getByRole("button", { name: "Save status" }).click();
 }

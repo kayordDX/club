@@ -18,7 +18,7 @@ it("retains drafts on destination changes, requires explicit corrections and pre
 	await expect.element(page.getByLabelText("Cell No")).toHaveValue("0839999999");
 	await expect.element(page.getByText("Correct selections before saving")).toBeVisible();
 	await expect.element(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
-	await page.getByRole("button", { name: "Contract", exact: true }).click();
+	await page.getByRole("combobox", { name: "Contract", exact: true }).click();
 	await page.getByRole("option", { name: "Destination Visitor - R 150.00" }).click();
 	await expect.element(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
 	await page.getByRole("button", { name: "Remove extra Cart" }).click();
@@ -45,7 +45,7 @@ it("preserves an unchanged legacy contract when a preceding player is removed, b
 	await page.getByRole("button", { name: "Add player" }).click();
 	await page.getByRole("button", { name: "Book for someone else" }).click();
 	await page.getByRole("button", { name: "Enter details manually" }).click();
-	await page.getByRole("button", { name: "Contract", exact: true }).click();
+	await page.getByRole("combobox", { name: "Contract", exact: true }).last().click();
 	await expect.element(page.getByRole("option", { name: "Legacy One - R 100.00" })).not.toBeInTheDocument();
 	await expect.element(page.getByRole("option", { name: "Legacy Two - R 100.00" })).not.toBeInTheDocument();
 	await page.getByRole("option", { name: "Public - R 200.00" }).click();

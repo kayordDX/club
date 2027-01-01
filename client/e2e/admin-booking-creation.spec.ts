@@ -37,7 +37,7 @@ async function createForMove(page: Page, scenario = "admin-creation") {
 	await page.getByLabel("Name").fill("Player One");
 	await page.getByLabel("Cell No").fill("0821234567");
 	await page.getByLabel("Email").fill("player@example.test");
-	await page.getByRole("button", { name: "Contract" }).click();
+	await page.getByRole("combobox", { name: "Contract" }).click();
 	await page.getByRole("option", { name: /Visitor Standard - R 100.00/ }).click();
 	await page.getByRole("button", { name: "Add Extra" }).click();
 	await page.getByRole("dialog").getByText("Cart", { exact: true }).click();
@@ -50,13 +50,13 @@ async function selectDestination(page: Page) {
 	await page.getByLabel("Name", { exact: true }).fill("Retained Draft");
 	await page.getByLabel("Cell No").fill("0839999999");
 	await page.getByRole("button", { name: "Next day" }).click();
-	await page.getByRole("button", { name: "Destination slot", exact: true }).click();
+	await page.getByRole("combobox", { name: "Destination slot", exact: true }).click();
 	await page.getByRole("option", { name: /Court A/ }).click();
 	await expect(page.getByText("Correct selections before saving")).toBeVisible();
 	await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Retained Draft");
 	await expect(page.getByLabel("Cell No")).toHaveValue("0839999999");
 	await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
-	await page.getByRole("button", { name: "Contract", exact: true }).click();
+	await page.getByRole("combobox", { name: "Contract", exact: true }).click();
 	await page.getByRole("option", { name: /Visitor Standard - R 150.00/ }).click();
 	await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
 	await page.getByRole("button", { name: "Remove extra Cart" }).click();
@@ -70,7 +70,7 @@ test("an empty customer lookup cannot select an owner or create a booking", asyn
 	await page.getByLabel("Search customers").fill("absent@example.test");
 	await expect(page.getByText("No registered customer found. Check the email or phone number.")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Select customer", exact: true })).toBeDisabled();
-	await expect(page.getByRole("button", { name: "Initial booking status" })).toHaveCount(0);
+	await expect(page.getByRole("combobox", { name: "Initial booking status" })).toHaveCount(0);
 	const state = await (await page.request.get(`${apiUrl}/_test/state`)).json();
 	expect(state.calls.some((call: { path: string; method: string }) => call.path === "/admin/facility/1/booking" && call.method === "POST")).toBe(false);
 });
@@ -85,12 +85,12 @@ test("admin schedule creates a confirmed customer-owned booking and opens admin 
 	await expect(page).toHaveURL(/\/admin\/bookings\/new\?/);
 	await page.getByLabel("Search customers").fill("casey@example.test");
 	await page.getByRole("button", { name: /Casey Customer.*casey@example.test/ }).click();
-	await expect(page.getByRole("button", { name: "Initial booking status" })).toHaveCount(0);
+	await expect(page.getByRole("combobox", { name: "Initial booking status" })).toHaveCount(0);
 	await expect(page.getByLabel("Name")).toHaveValue("Casey Customer");
 	await page.getByLabel("Name").fill("Player One");
 	await page.getByLabel("Cell No").fill("0821234567");
 	await page.getByLabel("Email").fill("player@example.test");
-	await page.getByRole("button", { name: "Contract" }).click();
+	await page.getByRole("combobox", { name: "Contract" }).click();
 	await page.getByRole("option", { name: /Visitor Standard - R 100.00/ }).click();
 	await page.getByRole("button", { name: "Create booking" }).click();
 

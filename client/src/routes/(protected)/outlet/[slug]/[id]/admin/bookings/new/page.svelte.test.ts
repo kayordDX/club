@@ -88,7 +88,7 @@ it("selects the existing customer, defaults to Confirmed, and fetches owner-auth
 	await expect.element(browserPage.getByLabelText("Cell No")).toHaveValue("0821234567");
 	await expect.element(browserPage.getByLabelText("Email")).toHaveValue("casey@example.test");
 	await expect.element(browserPage.getByRole("button", { name: "Me", exact: true })).toBeVisible();
-	await browserPage.getByRole("button", { name: "Contract" }).click();
+	await browserPage.getByRole("combobox", { name: "Contract" }).click();
 	await expect.element(browserPage.getByRole("option", { name: "Visitor Standard - R 100.00" })).toBeVisible();
 	const optionsQuery = mocks.options.find((item) => (item.queryKey as string[])[0] === "admin-booking-options");
 	if (!optionsQuery) throw new Error("Expected admin-booking-options query");
@@ -132,7 +132,7 @@ it("creates a guest booking without an account or contact details at public rate
 	await (query.queryFn as () => Promise<unknown>)();
 	const { adminBookingGetOptions } = await import("#lib/api/remote/admin.remote.js");
 	expect(adminBookingGetOptions).toHaveBeenCalledWith({ facilityId: 7, params: { slotId: "slot-1" } });
-	await browserPage.getByRole("button", { name: "Contract", exact: true }).click();
+	await browserPage.getByRole("combobox", { name: "Contract", exact: true }).click();
 	await browserPage.getByRole("option", { name: /Visitor Standard - R 100.00/ }).click();
 	await browserPage.getByRole("button", { name: "Create booking", exact: true }).click();
 	await expect.element(browserPage.getByText("Booking #44 created")).toBeVisible();
@@ -155,7 +155,7 @@ it("retains guest details after a rejected booking and clears drafts when switch
 	await browserPage.getByLabelText("Guest phone (optional)").fill("0821234567");
 	await browserPage.getByRole("button", { name: "Use guest details" }).click();
 	await expect.element(browserPage.getByLabelText("Email (optional)", { exact: true })).toHaveValue("guest@example.test");
-	await browserPage.getByRole("button", { name: "Contract", exact: true }).click();
+	await browserPage.getByRole("combobox", { name: "Contract", exact: true }).click();
 	await browserPage.getByRole("option", { name: /Visitor Standard - R 100.00/ }).click();
 	await browserPage.getByRole("button", { name: "Create booking", exact: true }).click();
 	await expect.element(browserPage.getByText("No places remaining")).toBeVisible();
@@ -173,7 +173,7 @@ it("always creates Confirmed bookings and reviews the owner and total", async ()
 	await browserPage.getByLabelText("Name").fill("Player One");
 	await browserPage.getByLabelText("Cell No").fill("0821234567");
 	await browserPage.getByLabelText("Email").fill("player@example.test");
-	await browserPage.getByRole("button", { name: /Contract/ }).click();
+	await browserPage.getByRole("combobox", { name: /Contract/ }).click();
 	await browserPage.getByRole("option", { name: /Visitor Standard - R 100.00/ }).click();
 	await expect.element(browserPage.getByLabelText("Booking review").getByText("Confirmed", { exact: true })).toBeVisible();
 	await expect.element(browserPage.getByLabelText("Booking review").getByText("R 100,00", { exact: true })).toBeVisible();
