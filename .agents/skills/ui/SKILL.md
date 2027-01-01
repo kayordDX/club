@@ -43,7 +43,7 @@ For UI not covered by @kayord/ui, create a custom component:
 3. **Compose @kayord/ui primitives inside** — build from `Button`/`Card`/`Input` etc. rather than re-styling raw elements
 4. **Add a colocated unit test** `ComponentName.svelte.test.ts` in the same folder
 5. **Export it** from `client/src/lib/components/index.ts` if shared across routes
-6. **Run quality gates**: `pnpm check && pnpm lint && pnpm format` (from `client/`)
+6. **Run quality gates**: run `mise run check` from the repo root (or `mise run check:client` for the full frontend suite).
 
 ## Import Pattern
 

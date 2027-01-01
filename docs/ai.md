@@ -1,5 +1,7 @@
 # AI-Driven Development Recommendations
 
+> **Historical:** This document records early recommendations and references superseded tooling and paths. Use [AGENTS.md](../AGENTS.md) and [agent-project-reference.md](agent-project-reference.md) for current guidance.
+
 This document captures concrete steps to make the Club codebase more ergonomic for AI-assisted development: tighter linting and formatting enforcement, additional steering documents, and improved testability.
 
 ---
