@@ -32,7 +32,9 @@ vi.mock("#lib/api/remote/admin.remote.js", () => ({
 }));
 vi.mock("#lib/api/remote/slot.remote.js", () => ({
 	slotAvailable: mocks.available,
-	slotGetContracts: vi.fn(),
+	slotGetContracts: vi
+		.fn()
+		.mockResolvedValue([{ id: 1, slotId: "slot-1", contractId: 1, contractName: "Public", price: 500, canPayLater: false, description: "18 Holes" }]),
 	slotSearchPlayer: vi.fn(),
 	slotGetAll: mocks.slotGetAll,
 }));
@@ -64,20 +66,20 @@ beforeEach(async () => {
 
 it("always shows the customer availability grid and booking experience, even to facility managers", async () => {
 	render(FacilityPage);
-	await expect.element(browserPage.getByRole("button", { name: /Court A at .* 3 of 4 available/ })).toBeVisible();
+	await expect.element(browserPage.getByRole("button", { name: /Court A at .* 3 of 4 places available/ })).toBeVisible();
 	await expect.element(browserPage.getByRole("button", { name: "Book", exact: true })).not.toBeInTheDocument();
-	await browserPage.getByRole("button", { name: /Court A at .* 3 of 4 available/ }).click();
+	await browserPage.getByRole("button", { name: /Court A at .* 3 of 4 places available/ }).click();
 	await expect.element(browserPage.getByText("Jane Smith, John Doe")).toBeVisible();
 	await expect.element(browserPage.getByRole("button", { name: "Book", exact: true })).toBeVisible();
 	await expect.element(browserPage.getByRole("button", { name: "Create booking", exact: true })).not.toBeInTheDocument();
 	await expect.element(browserPage.getByRole("link", { name: "Admin", exact: true })).not.toBeInTheDocument();
-	expect(mocks.slotGetAll).toHaveBeenCalled();
+	expect(mocks.slotGetAll).toHaveBeenCalledWith({ facilityId: 7, date: "2026-08-02T00:00:00.000Z" });
 	expect(mocks.adminSlotGetAll).not.toHaveBeenCalled();
 });
 
 it("customer slot action completes the availability check and goes to the customer booking flow", async () => {
 	render(FacilityPage);
-	await browserPage.getByRole("button", { name: /Court A at .* 3 of 4 available/ }).click();
+	await browserPage.getByRole("button", { name: /Court A at .* 3 of 4 places available/ }).click();
 	await browserPage.getByRole("button", { name: "Book", exact: true }).click();
 	await expect.poll(() => mocks.goto.mock.calls[0]?.[0]).toBe("/outlet/club/7/slot/slot-1?slotCount=1&date=2026-08-02");
 	expect(mocks.available).toHaveBeenCalledWith({ id: "slot-1", slotCount: 1 });
@@ -86,9 +88,9 @@ it("customer slot action completes the availability check and goes to the custom
 it("a failed availability lookup shows a retryable error without navigating", async () => {
 	mocks.available.mockRejectedValue(new Error("Availability unavailable"));
 	render(FacilityPage);
-	await browserPage.getByRole("button", { name: /Court A at .* 3 of 4 available/ }).click();
+	await browserPage.getByRole("button", { name: /Court A at .* 3 of 4 places available/ }).click();
 	await browserPage.getByRole("button", { name: "Book", exact: true }).click();
 	await expect.poll(() => mocks.error.mock.calls.length).toBe(1);
 	expect(mocks.goto).not.toHaveBeenCalled();
-	expect(mocks.error).toHaveBeenCalledWith("Unable to verify slot availability. Please try again.");
+	expect(mocks.error).toHaveBeenCalledWith("Unable to verify tee time availability. Please try again.");
 });

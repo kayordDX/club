@@ -4,6 +4,7 @@
 
 	import { extraGetFacility } from "#lib/api/remote/extra.remote.js";
 	import type { BookingExtraOption, SelectedExtra } from "#lib/booking/schema.js";
+	import { formatCurrency } from "#lib/booking/format.js";
 	import ExtrasAmount from "./ExtrasAmount.svelte";
 
 	let open = $state(false);
@@ -33,7 +34,7 @@
 <svelte:boundary>
 	{const extras = $derived(availableExtras ?? (await extraGetFacility(facilityId)))}
 
-	<Button onclick={() => (open = true)}>
+	<Button class="min-h-11" onclick={() => (open = true)}>
 		<CirclePlusIcon /> Add Extra
 	</Button>
 
@@ -56,18 +57,19 @@
 										Unavailable — remove to continue
 									</span>{/if}
 							</Table.Cell>
-							<Table.Cell class="font-bold">R {(extras.find((option) => option.id === extra.id)?.price ?? extra.price).toFixed(2)}</Table.Cell>
+							<Table.Cell class="font-bold">{formatCurrency(extras.find((option) => option.id === extra.id)?.price ?? extra.price)}</Table.Cell>
 							<Table.Cell>
-								<ExtrasAmount bind:selectedExtras {index} />
+								<ExtrasAmount bind:selectedExtras {index} label={extra.name} />
 							</Table.Cell>
 							<Table.Cell class="text-end">
 								<Button
 									size="icon"
 									variant="destructive"
+									class="size-11"
 									aria-label={`Remove extra ${extra.name}`}
 									onclick={() => (selectedExtras = selectedExtras.filter((_, i) => i !== index))}
 								>
-									<TrashIcon />
+									<TrashIcon class="size-4" />
 								</Button>
 							</Table.Cell>
 						</Table.Row>
@@ -88,7 +90,7 @@
 							<div class="overflow-hidden text-ellipsis whitespace-nowrap">
 								{item.name}
 							</div>
-							<div class="ml-2 flex shrink-0 text-xs">R {item.price.toFixed(2)}</div>
+							<div class="ml-2 flex shrink-0 text-xs">{formatCurrency(item.price)}</div>
 						</div>
 					</Command.Item>
 				{/each}

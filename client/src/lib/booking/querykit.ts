@@ -1,4 +1,7 @@
 import type { SortingState } from "@tanstack/svelte-table";
+import { facilityDateStringToApi, nextFacilityDateString } from "./date";
+
+const quoteFilterValue = (value: string) => value.trim().replaceAll('"', " ");
 
 /**
  * Convert TanStack table sorting state into a QueryKit sort string.
@@ -26,5 +29,59 @@ export const buildBookingFilters = ({ status, search }: { status?: number | null
 	if (status != null) parts.push(`bookingStatusId == ${status}`);
 	const trimmed = (search ?? "").trim();
 	if (/^\d+$/.test(trimmed)) parts.push(`id == ${trimmed}`);
+	return parts.length > 0 ? parts.join(" && ") : undefined;
+};
+
+export type AdminPaymentState = "all" | "paid" | "partial" | "unpaid";
+
+export type AdminBookingFilterInput = {
+	status?: number | null;
+	bookingSearch?: string | null;
+	customerSearch?: string | null;
+	paymentState?: AdminPaymentState | null;
+	resource?: string | null;
+	dateFrom?: string | null;
+	dateTo?: string | null;
+};
+
+/** Build a QueryKit filter expression for the admin bookings table. */
+export const buildAdminBookingFilters = ({
+	status,
+	bookingSearch,
+	customerSearch,
+	paymentState,
+	resource,
+	dateFrom,
+	dateTo,
+}: AdminBookingFilterInput): string | undefined => {
+	const parts: string[] = [];
+	if (status != null) parts.push(`bookingStatusId == ${status}`);
+
+	const bookingTerm = (bookingSearch ?? "").trim();
+	if (/^\d+$/.test(bookingTerm)) parts.push(`id == ${bookingTerm}`);
+
+	const customerTerm = quoteFilterValue(customerSearch ?? "");
+	if (customerTerm) parts.push(`(customerName, customerEmail, customerPhone) @=* "${customerTerm}"`);
+
+	switch (paymentState) {
+		case "paid":
+			parts.push("isPaid == true");
+			break;
+		case "partial":
+			parts.push("isPaid == false && amountPaid > 0");
+			break;
+		case "unpaid":
+			parts.push("isPaid == false && amountPaid == 0");
+			break;
+	}
+
+	const resourceTerm = quoteFilterValue(resource ?? "");
+	if (resourceTerm) parts.push(`resourceName @=* "${resourceTerm}"`);
+
+	const fromApi = facilityDateStringToApi(dateFrom);
+	if (fromApi) parts.push(`slotStartDatetime >= "${fromApi}"`);
+	const nextDay = nextFacilityDateString(dateTo);
+	if (nextDay) parts.push(`slotStartDatetime < "${facilityDateStringToApi(nextDay)}"`);
+
 	return parts.length > 0 ? parts.join(" && ") : undefined;
 };

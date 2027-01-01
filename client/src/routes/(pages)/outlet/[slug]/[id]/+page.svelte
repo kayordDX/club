@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { Button, Skeleton } from "@kayord/ui";
 	import { BuildingIcon } from "@lucide/svelte";
-	import { parseDate, today, getLocalTimeZone } from "@internationalized/date";
 	import { page } from "$app/state";
 	import { goto } from "$app/navigation";
 	import type { ResolvedPathname } from "$app/types";
 	import { resolve } from "$app/paths";
 	import { createSearchParamsSchema, useSearchParams } from "runed/kit";
 	import { slotAvailable, slotGetAll } from "#lib/api/remote/slot.remote.js";
+	import { facilityDateToApi, facilityToday, resolveFacilityDate } from "#lib/booking/date.js";
 	import { toast } from "svelte-sonner";
 	import { useUser } from "#lib/auth.js";
 	import PublicSlots from "#lib/components/schedule/public-slots.svelte";
@@ -15,27 +15,21 @@
 	import PageBoundary from "#lib/components/PageBoundary.svelte";
 
 	const searchParamsSchema = createSearchParamsSchema({
-		date: { type: "string", default: today(getLocalTimeZone()).toString() },
+		date: { type: "string", default: facilityToday().toString() },
 	});
 
 	const params = useSearchParams(searchParamsSchema, { noScroll: true });
 
-	const value = $derived.by(() => {
-		try {
-			return parseDate(params.date);
-		} catch {
-			return today(getLocalTimeZone());
-		}
-	});
+	const value = $derived(resolveFacilityDate(params.date));
 
 	const user = useUser();
-	const slots = $derived(slotGetAll({ facilityId: Number(page.params.id), date: value.toDate("UTC").toISOString() }));
+	const slots = $derived(slotGetAll({ facilityId: Number(page.params.id), date: facilityDateToApi(value) }));
 
 	const createBooking = async (slotId: string, slotCount: number, date: string) => {
 		try {
 			const isAvailable = await slotAvailable({ id: slotId, slotCount });
 			if (!isAvailable) {
-				toast.error("Not enough slots available");
+				toast.error("Not enough places available for this tee time");
 				await slots.refresh();
 				return;
 			}
@@ -48,7 +42,7 @@
 			if (user) await goto(href);
 			else window.location.href = `/auth/login?next=${encodeURIComponent(href)}`;
 		} catch {
-			toast.error("Unable to verify slot availability. Please try again.");
+			toast.error("Unable to verify tee time availability. Please try again.");
 		}
 	};
 </script>

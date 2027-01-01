@@ -25,8 +25,11 @@ const makeBooking = (id: number, overrides: Partial<BookingSummaryDTO> = {}): Bo
 	bookingStatusName: "Confirmed",
 	bookingStatusDate: "2026-08-01T10:00:00Z",
 	outletName: "Riverside Padel Club",
+	outletSlug: "riverside",
+	facilityId: 7,
 	facilityName: "Centre Court",
 	resourceName: "Court 3",
+	slotId: "slot-42",
 	playerNames: ["Jane Smith", "John Doe", "Alex Naidoo"],
 	slotStartDatetime: "2026-08-04T09:00:00Z",
 	slotEndDatetime: "2026-08-04T10:00:00Z",
@@ -34,7 +37,7 @@ const makeBooking = (id: number, overrides: Partial<BookingSummaryDTO> = {}): Bo
 	amountOutstanding: 120,
 	amountPaid: 0,
 	isPaid: false,
-	expiresAt: "2026-08-01T10:15:00Z",
+	expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
 	...overrides,
 });
 
@@ -99,6 +102,32 @@ it("shows pending edit action and switches to past bookings with newest first", 
 		})
 	);
 	await expect.element(page.getByRole("link", { name: "Edit booking #7" })).not.toBeInTheDocument();
+});
+
+it("offers direct payment for pending unpaid bookings and a rebook path for expired bookings", async () => {
+	mocks.bookingGetUser.mockResolvedValue(
+		pageOf([
+			makeBooking(10, {
+				bookingStatusId: BookingStatusEnum.Pending,
+				bookingStatusName: "Pending",
+				amountPaid: 50,
+				amountOutstanding: 70,
+				isPaid: false,
+			}),
+			makeBooking(11, {
+				bookingStatusId: BookingStatusEnum.Expired,
+				bookingStatusName: "Expired",
+				slotStartDatetime: "2099-08-04T09:00:00Z",
+				slotEndDatetime: "2099-08-04T10:00:00Z",
+			}),
+		])
+	);
+	render(BookingsPage);
+
+	await expect.element(page.getByTestId("booking-card-10").getByText("Expires in")).toBeVisible();
+	const payLink = page.getByRole("link", { name: "Complete payment for booking #10" });
+	await expect.element(payLink).toHaveAttribute("href", "/outlet/riverside/7/booking/10/pay?date=2026-08-04&slotId=slot-42&slotCount=3");
+	await expect.element(page.getByRole("link", { name: "Book again for booking #11" })).toHaveAttribute("href", "/outlet/riverside/7?date=2099-08-04");
 });
 
 it("shows an empty state for a customer without upcoming bookings", async () => {

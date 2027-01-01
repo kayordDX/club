@@ -76,7 +76,7 @@
 						<Card.Title class="text-2xl">Payment details</Card.Title>
 						<Card.Description>
 							{#if booking.bookingStatus?.id === 1}
-								Your booking is pending. Please proceed to complete booking.
+								Your booking is pending. Complete payment before the hold expires, or your places will be released.
 							{:else if booking.bookingStatus?.id === 2}
 								Your booking is confirmed.
 							{:else if booking.bookingStatus?.id === 3}
@@ -85,6 +85,11 @@
 								Your booking has expired.
 							{/if}
 						</Card.Description>
+						{#if booking.bookingStatusId === BookingStatusEnum.Pending}
+							<p class="text-muted-foreground text-sm">
+								Your places are held until the countdown expires. Pay online with an available payment method or redeem an eligible voucher below.
+							</p>
+						{/if}
 						{#if booking.expiresAt && booking.bookingStatusId === BookingStatusEnum.Pending}
 							<CountdownTimer expiresAt={booking.expiresAt} />
 						{/if}
@@ -114,7 +119,7 @@
 					<div class="rounded-2xl border p-4">
 						<div class="text-muted-foreground flex items-center gap-2 text-xs tracking-[0.18em] uppercase">
 							<UserRoundIcon class="size-4" />
-							Players
+							Golfers
 						</div>
 						<p class="mt-3 text-sm font-semibold">
 							<Badge>{booking.slotContractBookings.length}</Badge>
@@ -136,7 +141,7 @@
 				</div>
 
 				<div class="mt-8 mb-2 flex items-center justify-between gap-4">
-					<div class="text-muted-foreground">User Summary</div>
+					<div class="text-muted-foreground">Booking summary</div>
 					{#if booking.user}
 						<div class="text-muted-foreground text-sm">
 							Booked by
@@ -152,8 +157,8 @@
 					<Table.Root>
 						<Table.Header>
 							<Table.Row>
-								<Table.Head>Player</Table.Head>
-								<Table.Head>Contract</Table.Head>
+								<Table.Head>Golfer</Table.Head>
+								<Table.Head>Rate</Table.Head>
 								<Table.Head class="text-right">Price</Table.Head>
 							</Table.Row>
 						</Table.Header>

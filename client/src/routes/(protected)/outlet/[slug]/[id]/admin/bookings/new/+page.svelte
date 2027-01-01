@@ -13,8 +13,10 @@
 	import type { BookingFormSubmitHandler } from "#lib/booking/schema.js";
 	import AdminBookingForm from "#lib/components/booking/AdminBookingForm.svelte";
 	import GuestBookingOwner from "#lib/components/booking/guest-booking-owner.svelte";
+	import { formatDate } from "#lib/booking/format.js";
+	import { facilityDateStringToApi } from "#lib/booking/date.js";
 	import PageHeading from "#lib/components/PageHeading.svelte";
-	import { Alert, Button, Card, Input } from "@kayord/ui";
+	import { Alert, Button, Card, Input, Select } from "@kayord/ui";
 	import { BookIcon, SearchIcon, UserRoundCheckIcon, XIcon } from "@lucide/svelte";
 	import { toast } from "svelte-sonner";
 
@@ -33,6 +35,9 @@
 	let customerSearch = $state("");
 	let selectedCustomer = $state.raw<AdminBookingCustomerDTO | null>(null);
 	let ownerMode = $state<"customer" | "guest">("customer");
+	let statusValue = $state(String(BookingStatusEnum.Confirmed));
+	const bookingStatusId = $derived(statusValue === String(BookingStatusEnum.Pending) ? BookingStatusEnum.Pending : BookingStatusEnum.Confirmed);
+	const statusLabelText = $derived(bookingStatusId === BookingStatusEnum.Pending ? "Pending" : "Confirmed");
 	let selectedGuest = $state.raw<{ guestName: string; guestEmail: string | null; guestPhone: string | null } | null>(null);
 	const hasOwner = $derived(Boolean(selectedCustomer || selectedGuest));
 	const ownerProfile = $derived(
@@ -128,7 +133,7 @@
 		try {
 			const result = await createBooking.mutateAsync({
 				...(selectedGuest ?? { userId: selectedCustomer!.userId }),
-				bookingStatusId: BookingStatusEnum.Confirmed,
+				bookingStatusId,
 				bookings: players.map((player) => ({
 					slotId,
 					slotContractId: Number(player.contractId),
@@ -141,7 +146,7 @@
 			});
 			createdBookingId = result.id;
 			toast.success("Booking created");
-			const dateTime = `${date}T00:00:00.000Z`;
+			const dateTime = facilityDateStringToApi(date) ?? `${date}T00:00:00.000Z`;
 			const refreshed = await Promise.allSettled([
 				queryClient.invalidateQueries({ queryKey: ["admin-bookings", facilityId] }),
 				queryClient.invalidateQueries({ queryKey: ["admin-slots", facilityId] }),
@@ -268,6 +273,22 @@
 							</span><span class="text-sm">Select</span>
 						</Button>{/if}
 				{/if}
+				<div class="max-w-xs space-y-1">
+					<span class="text-sm font-medium">Booking status</span>
+					<Select.Root
+						type="single"
+						value={statusValue}
+						onValueChange={(value) => value && (statusValue = value)}
+						disabled={createBooking.isPending || createdBookingId !== null}
+					>
+						<Select.Trigger class="h-11 w-full" aria-label="Booking status">{statusLabelText}</Select.Trigger>
+						<Select.Content>
+							<Select.Item value={String(BookingStatusEnum.Confirmed)} label="Confirmed">Confirmed</Select.Item>
+							<Select.Item value={String(BookingStatusEnum.Pending)} label="Pending">Pending</Select.Item>
+						</Select.Content>
+					</Select.Root>
+					<p class="text-muted-foreground text-xs">Pending bookings expire unless confirmed or paid.</p>
+				</div>
 			</Card.Content>
 		</Card.Root>
 
@@ -306,7 +327,7 @@
 						backLabel="Back to bookings"
 						{slotId}
 						{facilityId}
-						dateLabel={date}
+						dateLabel={formatDate(facilityDateStringToApi(date))}
 						initialPlayers={createPlayers(slotCount).map((player, index) =>
 							index === 0
 								? {
@@ -326,7 +347,7 @@
 						optionalContactDetails={!!selectedGuest}
 						availableContracts={options.data.contracts}
 						availableExtras={options.data.extras}
-						reviewStatus="Confirmed"
+						reviewStatus={statusLabelText}
 						onSubmit={handleSubmit}
 					/>
 				{/key}

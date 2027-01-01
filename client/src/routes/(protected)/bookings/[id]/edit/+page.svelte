@@ -14,7 +14,6 @@
 	import PageHeading from "#lib/components/PageHeading.svelte";
 	import { Alert, Badge, Button } from "@kayord/ui";
 	import { ChevronLeftIcon, PencilIcon } from "@lucide/svelte";
-	import { toast } from "svelte-sonner";
 	import { buildExtras, buildPlayers } from "#lib/booking/bookingForm.js";
 
 	const bookingId = Number(page.params.id) || 0;
@@ -36,7 +35,7 @@
 				player.slotContractId,
 				{
 					id: player.slotContractId,
-					contractName: player.slotContract?.contractName ?? "Existing contract",
+					contractName: player.slotContract?.contractName ?? "Existing rate / option",
 					description: player.slotContract?.description,
 					price: player.slotContract?.price ?? 0,
 				},
@@ -45,6 +44,7 @@
 	];
 
 	let isSubmitting = $state(false);
+	let submitError = $state("");
 
 	const handleSubmit = async ({
 		players,
@@ -55,6 +55,7 @@
 	}) => {
 		try {
 			isSubmitting = true;
+			submitError = "";
 			await bookingUpdate({
 				id: bookingId,
 				body: {
@@ -73,15 +74,18 @@
 				},
 			});
 
-			toast.success("Booking updated");
 			void bookingGet(bookingId).refresh();
 			void bookingGetUser().refresh();
 			const nextHref: ResolvedPathname = path ? getBookingPayUrl(bookingId, path, players.length) : bookingHref;
 			await goto(nextHref);
 		} catch (error) {
 			const message =
-				error instanceof Error && error.cause ? String(error.cause) : error instanceof Error ? error.message : "Failed to update booking. Please try again.";
-			toast.error(message);
+				error instanceof Error && error.cause
+					? String(error.cause)
+					: error instanceof Error && error.message
+						? error.message
+						: "Failed to update booking. Please try again.";
+			submitError = message;
 		} finally {
 			isSubmitting = false;
 		}
@@ -112,10 +116,11 @@
 			<div class="mx-auto mt-4 flex w-full flex-col gap-6">
 				<CustomerBookingForm
 					title="Edit booking details"
-					description="Update the player details, review the summary, and save your changes. Payment can be completed from the pay page."
+					description="Update the golfer details, review the summary, and save your changes. Payment can be completed from the pay page after saving."
 					submitLabel="Save changes"
 					submittingLabel="Saving..."
 					{isSubmitting}
+					{submitError}
 					backHref={bookingHref}
 					backLabel="Back to booking"
 					{slotId}

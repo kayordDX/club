@@ -8,7 +8,7 @@
 	import { outletGetBasic } from "#lib/api/remote/outlet.remote.js";
 	import LogoButton from "#lib/components/LogoButton.svelte";
 	import { Collapsible, Select, Sidebar } from "@kayord/ui";
-	import { BookIcon, BuildingIcon, CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, CreditCardIcon, StoreIcon } from "@lucide/svelte";
+	import { BookIcon, BuildingIcon, CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon } from "@lucide/svelte";
 
 	const slug = $derived(page.params.slug ?? "");
 	const id = $derived(page.params.id ?? "");
@@ -36,25 +36,16 @@
 	const facilityHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}`));
 	const bookingsHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/bookings`));
 	const scheduleHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/schedule`));
-	const paymentsHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/payments`));
-	const outletHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/outlet`));
-	const outletRulesHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/outlet/rules`));
-	const facilityAdminHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/facility`));
-	const facilityRulesHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/facility/rules`));
-	const bulkUploadHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/facility/bulk-upload`));
 	const facilityContractsHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/contracts`));
 	const facilityVouchersHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/vouchers`));
+	const bulkUploadHref: ResolvedPathname = $derived(resolve(`outlet/${slug}/${id}/admin/facility/bulk-upload`));
 
 	const within = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-	// Auto-expand a section when the active route is inside it; manual toggling still works.
-	let outletOpen = $state(false);
+	// Auto-expand the facility section when the active route is inside it; manual toggling still works.
 	let facilityOpen = $state(false);
 	$effect(() => {
-		if (within(outletHref)) outletOpen = true;
-	});
-	$effect(() => {
-		if (within(facilityAdminHref) || within(facilityContractsHref) || within(facilityVouchersHref)) facilityOpen = true;
+		if (within(facilityContractsHref) || within(facilityVouchersHref) || within(bulkUploadHref)) facilityOpen = true;
 	});
 </script>
 
@@ -68,7 +59,7 @@
 		{#if facilities.length > 1}
 			<div class="px-1 pb-2">
 				<Select.Root type="single" value={id} onValueChange={(value) => value && switchFacility(value)}>
-					<Select.Trigger class="w-full" aria-label="Switch facility">{currentFacilityName}</Select.Trigger>
+					<Select.Trigger class="h-11 w-full" aria-label="Switch facility">{currentFacilityName}</Select.Trigger>
 					<Select.Content>
 						{#each facilities as facility (facility.id)}
 							<Select.Item value={String(facility.id)} label={facility.name ?? `Facility ${facility.id}`} />
@@ -102,64 +93,14 @@
 				</Sidebar.MenuItem>
 
 				<Sidebar.MenuItem>
-					<Sidebar.MenuButton isActive={within(paymentsHref)}>
-						{#snippet child({ props })}
-							<a href={paymentsHref} {...props}>
-								<CreditCardIcon />
-								<span>Payments</span>
-							</a>
-						{/snippet}
-					</Sidebar.MenuButton>
-				</Sidebar.MenuItem>
-
-				<Sidebar.MenuItem>
-					<Collapsible.Root bind:open={outletOpen}>
-						<Sidebar.MenuButton isActive={within(outletHref)}>
-							{#snippet child({ props })}
-								<a href={outletHref} {...props}>
-									<StoreIcon />
-									<span>Outlet</span>
-								</a>
-							{/snippet}
-						</Sidebar.MenuButton>
+					<Collapsible.Root bind:open={facilityOpen}>
 						<Collapsible.Trigger>
 							{#snippet child({ props })}
-								<Sidebar.MenuAction {...props} aria-label="Toggle outlet menu">
-									<ChevronRightIcon class={["transition-transform", outletOpen && "rotate-90"]} />
-								</Sidebar.MenuAction>
-							{/snippet}
-						</Collapsible.Trigger>
-						<Collapsible.Content>
-							<Sidebar.MenuSub>
-								<Sidebar.MenuSubItem>
-									<Sidebar.MenuSubButton isActive={within(outletRulesHref)}>
-										{#snippet child({ props })}
-											<a href={outletRulesHref} {...props}>
-												<span>Rules</span>
-											</a>
-										{/snippet}
-									</Sidebar.MenuSubButton>
-								</Sidebar.MenuSubItem>
-							</Sidebar.MenuSub>
-						</Collapsible.Content>
-					</Collapsible.Root>
-				</Sidebar.MenuItem>
-
-				<Sidebar.MenuItem>
-					<Collapsible.Root bind:open={facilityOpen}>
-						<Sidebar.MenuButton isActive={within(facilityAdminHref)}>
-							{#snippet child({ props })}
-								<a href={facilityAdminHref} {...props}>
+								<Sidebar.MenuButton {...props} isActive={within(facilityContractsHref) || within(facilityVouchersHref) || within(bulkUploadHref)}>
 									<BuildingIcon />
 									<span>Facility</span>
-								</a>
-							{/snippet}
-						</Sidebar.MenuButton>
-						<Collapsible.Trigger>
-							{#snippet child({ props })}
-								<Sidebar.MenuAction {...props} aria-label="Toggle facility menu">
-									<ChevronRightIcon class={["transition-transform", facilityOpen && "rotate-90"]} />
-								</Sidebar.MenuAction>
+									<ChevronRightIcon class={["ml-auto transition-transform", facilityOpen && "rotate-90"]} />
+								</Sidebar.MenuButton>
 							{/snippet}
 						</Collapsible.Trigger>
 						<Collapsible.Content>
@@ -186,15 +127,6 @@
 									<Sidebar.MenuSubButton isActive={within(bulkUploadHref)}>
 										{#snippet child({ props })}
 											<a href={bulkUploadHref} {...props}><span>Bulk Upload</span></a>
-										{/snippet}
-									</Sidebar.MenuSubButton>
-								</Sidebar.MenuSubItem>
-								<Sidebar.MenuSubItem>
-									<Sidebar.MenuSubButton isActive={within(facilityRulesHref)}>
-										{#snippet child({ props })}
-											<a href={facilityRulesHref} {...props}>
-												<span>Rules</span>
-											</a>
 										{/snippet}
 									</Sidebar.MenuSubButton>
 								</Sidebar.MenuSubItem>

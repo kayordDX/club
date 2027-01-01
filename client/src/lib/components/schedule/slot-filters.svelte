@@ -12,14 +12,17 @@
 		slots: ScheduleSlot[];
 		children: Snippet<[FilteredSlot]>;
 		view?: ScheduleView;
+		slotLabel?: string;
+		allSlotsLabel?: string;
+		placeLabel?: string;
 	};
 
-	let { slots, children, view = $bindable("grid") }: Props = $props();
+	let { slots, children, view = $bindable("grid"), slotLabel = "time slot", allSlotsLabel = "All slots", placeLabel = "spaces" }: Props = $props();
 	let selectedResource = $state<string | null>(null);
 	let minimumAvailable = $state("0");
 
 	const maxCapacity = $derived(slots.reduce((max, slot) => Math.max(max, slot.total), 1));
-	const availabilityLabel = (minimum: number) => (minimum === 1 ? "Available only" : `${minimum}+ spaces available`);
+	const availabilityLabel = (minimum: number) => (minimum === 1 ? "Available only" : `${minimum}+ ${placeLabel} available`);
 	const isBookable = (slot: ScheduleSlot) => slot.isAvailable && slot.isEnabled && slot.total > slot.booked;
 	const resourceName = (slot: ScheduleSlot) => slot.resourceName?.trim() || "Other";
 	const resources = $derived([...new Set(slots.map(resourceName))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
@@ -44,6 +47,7 @@
 		<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by tee, court or lane">
 			<Button
 				size="sm"
+				class="min-h-11"
 				variant={activeResource === null ? "default" : "outline"}
 				aria-pressed={activeResource === null}
 				onclick={() => (selectedResource = null)}
@@ -53,6 +57,7 @@
 			{#each resources as resource (resource)}
 				<Button
 					size="sm"
+					class="min-h-11"
 					variant={activeResource === resource ? "default" : "outline"}
 					aria-pressed={activeResource === resource}
 					onclick={() => (selectedResource = resource)}
@@ -68,10 +73,10 @@
 
 	<Select.Root type="single" bind:value={minimumAvailable}>
 		<Select.Trigger aria-label="Filter by availability">
-			{minimumAvailable === "0" ? "All slots" : availabilityLabel(Number(minimumAvailable))}
+			{minimumAvailable === "0" ? allSlotsLabel : availabilityLabel(Number(minimumAvailable))}
 		</Select.Trigger>
 		<Select.Content>
-			<Select.Item value="0" label="All slots" />
+			<Select.Item value="0" label={allSlotsLabel} />
 			{#each Array.from({ length: maxCapacity }, (_, i) => i + 1) as minimum (minimum)}
 				<Select.Item value={String(minimum)} label={availabilityLabel(minimum)} />
 			{/each}
@@ -79,11 +84,11 @@
 	</Select.Root>
 
 	<div class="ml-auto flex items-center gap-1" role="group" aria-label="Schedule view">
-		<Button size="sm" variant={view === "grid" ? "default" : "outline"} aria-pressed={view === "grid"} onclick={() => (view = "grid")}>
+		<Button size="sm" class="min-h-11" variant={view === "grid" ? "default" : "outline"} aria-pressed={view === "grid"} onclick={() => (view = "grid")}>
 			<Grid2x2Icon class="size-3.5" />
 			Grid
 		</Button>
-		<Button size="sm" variant={view === "cards" ? "default" : "outline"} aria-pressed={view === "cards"} onclick={() => (view = "cards")}>
+		<Button size="sm" class="min-h-11" variant={view === "cards" ? "default" : "outline"} aria-pressed={view === "cards"} onclick={() => (view = "cards")}>
 			<LayoutListIcon class="size-3.5" />
 			Cards
 		</Button>
@@ -92,7 +97,7 @@
 
 <p class="text-muted-foreground text-sm" role="status">
 	{filteredSlots.length}
-	{filteredSlots.length === 1 ? "time slot" : "time slots"}{activeResource === null ? "" : ` · ${activeResource}`}
+	{filteredSlots.length === 1 ? slotLabel : `${slotLabel}s`}{activeResource === null ? "" : ` · ${activeResource}`}
 	{` · ${availableSlots.length} available`}
 </p>
 

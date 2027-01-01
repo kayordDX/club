@@ -1,19 +1,21 @@
 <script lang="ts">
 	import type { SlotSearchPlayerResponse } from "#lib/api/index.js";
 	import { slotSearchPlayer } from "#lib/api/remote/slot.remote.js";
-	import { Alert, Button, Input } from "@kayord/ui";
+	import { Alert, Button, Input, Label } from "@kayord/ui";
 	import { SearchIcon } from "@lucide/svelte";
 
 	type Props = {
 		slotId: string;
 		existingUserIds?: string[];
+		participantSingular?: string;
 		onselect: (_player: SlotSearchPlayerResponse) => void;
 		onmanual: () => void;
 		oncancel: () => void;
 	};
 
-	let { slotId, existingUserIds = [], onselect, onmanual, oncancel }: Props = $props();
+	let { slotId, existingUserIds = [], participantSingular = "Player", onselect, onmanual, oncancel }: Props = $props();
 
+	const participantLower = $derived(participantSingular.toLowerCase());
 	let searchInput = $state("");
 	let isSearching = $state(false);
 	let hasSearched = $state(false);
@@ -21,7 +23,7 @@
 	let error = $state("");
 
 	const displayName = $derived(
-		result ? [result.firstName, result.lastName].filter(Boolean).join(" ") || result.email || result.phoneNumber || "Registered player" : ""
+		result ? [result.firstName, result.lastName].filter(Boolean).join(" ") || result.email || result.phoneNumber || `Registered ${participantLower}` : ""
 	);
 	const displayContact = $derived(result ? (result.email ?? result.phoneNumber ?? "") : "");
 	const alreadyAdded = $derived(Boolean(result && existingUserIds.includes(result.userId)));
@@ -41,24 +43,28 @@
 			result = found ?? null;
 			hasSearched = true;
 		} catch (cause) {
-			error = cause instanceof Error ? cause.message : "Unable to search players. Please try again.";
+			error = cause instanceof Error ? cause.message : `Unable to search ${participantLower}s. Please try again.`;
 		} finally {
 			isSearching = false;
 		}
 	}
 </script>
 
-<div class="space-y-3" role="search" aria-label="Player search">
-	<p class="text-muted-foreground text-sm">Search for a registered player by their email address or cellphone number.</p>
-	<div class="flex flex-wrap items-center gap-2">
+<div class="space-y-3" role="search" aria-label={`${participantSingular} search`}>
+	<p class="text-muted-foreground text-sm">Search for a registered {participantLower} by their email address or cellphone number.</p>
+	<div class="flex flex-wrap items-end gap-2">
 		<div class="relative min-w-56 grow">
+			<Label for="player-search-input" class="mb-1">Search {participantLower}</Label>
 			<SearchIcon class="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
 			<Input
+				id="player-search-input"
 				bind:value={searchInput}
 				type="search"
+				inputmode="search"
+				autocomplete="off"
 				placeholder="Email or cellphone"
-				aria-label="Search player"
-				class="pl-9"
+				aria-label={`Search ${participantLower}`}
+				class="h-11 pl-9"
 				disabled={isSearching}
 				onkeydown={(event) => {
 					if (event.key === "Enter") {
@@ -68,26 +74,26 @@
 				}}
 			/>
 		</div>
-		<Button type="button" onclick={() => void runSearch()} disabled={isSearching || searchInput.trim().length < 3}>
+		<Button type="button" class="min-h-11" onclick={() => void runSearch()} disabled={isSearching || searchInput.trim().length < 3}>
 			{isSearching ? "Searching..." : "Search"}
 		</Button>
-		<Button type="button" variant="outline" onclick={oncancel}>Cancel</Button>
+		<Button type="button" variant="outline" class="min-h-11" onclick={oncancel}>Cancel</Button>
 	</div>
 
 	{#if error}
 		<Alert.Root variant="destructive">
-			<Alert.Title>Player search failed</Alert.Title>
+			<Alert.Title>{participantSingular} search failed</Alert.Title>
 			<Alert.Description>{error}</Alert.Description>
 		</Alert.Root>
 	{:else if isSearching}
-		<p class="text-muted-foreground text-sm">Searching registered players…</p>
+		<p class="text-muted-foreground text-sm">Searching registered {participantLower}s…</p>
 	{:else if hasSearched && !result}
-		<p class="text-muted-foreground text-sm">No registered player found. Check the email or cellphone, or enter their details manually.</p>
+		<p class="text-muted-foreground text-sm">No registered {participantLower} found. Check the email or cellphone, or enter their details manually.</p>
 	{:else if result}
 		<Button
 			type="button"
 			variant="outline"
-			class="flex h-auto w-full items-center justify-between p-3 text-left"
+			class="flex h-auto min-h-11 w-full items-center justify-between p-3 text-left"
 			disabled={alreadyAdded}
 			aria-label={alreadyAdded ? `Add ${displayName} (already added)` : `Add ${displayName}`}
 			onclick={() => result && onselect(result)}
@@ -103,5 +109,5 @@
 		</Button>
 	{/if}
 
-	<Button type="button" variant="ghost" size="sm" onclick={onmanual}>Enter details manually</Button>
+	<Button type="button" variant="ghost" size="sm" class="min-h-11" onclick={onmanual}>Enter details manually</Button>
 </div>

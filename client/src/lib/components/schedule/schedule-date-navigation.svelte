@@ -2,7 +2,8 @@
 	import { Button, ButtonGroup, Popover } from "@kayord/ui";
 	import { Calendar } from "@kayord/ui/calendar";
 	import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "@lucide/svelte";
-	import { DateFormatter, getLocalTimeZone, type CalendarDate, type DateValue } from "@internationalized/date";
+	import type { CalendarDate, DateValue } from "@internationalized/date";
+	import { formatFacilityDate } from "#lib/booking/date.js";
 
 	type Props = {
 		value: CalendarDate;
@@ -11,7 +12,6 @@
 
 	let { value, onChange }: Props = $props();
 	let datePickerOpen = $state(false);
-	const formatter = new DateFormatter("en-ZA", { dateStyle: "long" });
 </script>
 
 <div class="flex items-center gap-2">
@@ -20,15 +20,15 @@
 		<div class="text-muted-foreground text-xs">Pick a day</div>
 	</div>
 	<ButtonGroup.Root>
-		<Button size="icon" variant="outline" aria-label="Previous day" onclick={() => onChange(value.add({ days: -1 }).toString())}>
+		<Button size="icon" variant="outline" class="size-11" aria-label="Previous day" onclick={() => onChange(value.add({ days: -1 }).toString())}>
 			<ChevronLeftIcon />
 		</Button>
 		<Popover.Root bind:open={datePickerOpen}>
 			<Popover.Trigger>
 				{#snippet child({ props })}
-					<Button variant="outline" class="justify-start text-start font-normal sm:w-70" aria-label="Select date" {...props}>
+					<Button variant="outline" class="min-h-11 justify-start text-start font-normal sm:w-70" aria-label="Select date" {...props}>
 						<CalendarIcon class="me-2 size-4" />
-						{formatter.format(value.toDate(getLocalTimeZone()))}
+						{formatFacilityDate(value)}
 					</Button>
 				{/snippet}
 			</Popover.Trigger>
@@ -46,7 +46,7 @@
 				/>
 			</Popover.Content>
 		</Popover.Root>
-		<Button size="icon" variant="outline" aria-label="Next day" onclick={() => onChange(value.add({ days: 1 }).toString())}>
+		<Button size="icon" variant="outline" class="size-11" aria-label="Next day" onclick={() => onChange(value.add({ days: 1 }).toString())}>
 			<ChevronRightIcon />
 		</Button>
 	</ButtonGroup.Root>

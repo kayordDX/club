@@ -6,15 +6,30 @@
 	type Props = {
 		selectedExtras: Array<SelectedExtra>;
 		index: number;
+		label?: string;
 	};
 
-	let { selectedExtras = $bindable(), index }: Props = $props();
+	let { selectedExtras = $bindable(), index, label }: Props = $props();
 </script>
 
-<Button size="icon" variant="outline" class="size-7" onclick={() => selectedExtras[index].amount--} disabled={selectedExtras[index].amount <= 1}>
-	<MinusIcon class="size-3" />
+<Button
+	size="icon"
+	variant="outline"
+	class="size-11"
+	aria-label={`Decrease${label ? ` ${label}` : ""} amount`}
+	onclick={() => selectedExtras[index].amount--}
+	disabled={selectedExtras[index].amount <= 1}
+>
+	<MinusIcon class="size-4" />
 </Button>
-<Input class="h-7 w-10 p-0 text-center" bind:value={selectedExtras[index].amount} />
-<Button size="icon" variant="outline" class="size-7" onclick={() => selectedExtras[index].amount++}>
-	<PlusIcon class="size-3" />
+<Input
+	class="h-11 w-14 p-0 text-center"
+	type="number"
+	inputmode="numeric"
+	min={1}
+	aria-label={label ? `${label} amount` : "Extra amount"}
+	bind:value={selectedExtras[index].amount}
+/>
+<Button size="icon" variant="outline" class="size-11" aria-label={`Increase${label ? ` ${label}` : ""} amount`} onclick={() => selectedExtras[index].amount++}>
+	<PlusIcon class="size-4" />
 </Button>

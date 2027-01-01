@@ -39,6 +39,11 @@ public class Endpoint(AppDbContext dbContext) : Endpoint<AdminBookingGetAllReque
                 SlotEndDatetime = b.SlotContractBookings.Max(scb => (DateTime?)scb.SlotContract.Slot.EndDatetime),
                 UserId = b.UserId,
                 CustomerName = b.User != null ? b.User.FirstName + " " + b.User.LastName : b.GuestName,
+                CustomerEmail = b.User != null ? b.User.Email : b.GuestEmail,
+                CustomerPhone = b.User != null ? b.User.PhoneNumber : b.GuestPhone,
+                ResourceName = b
+                    .SlotContractBookings.Select(scb => scb.SlotContract.Slot.Resource != null ? scb.SlotContract.Slot.Resource.Name : null)
+                    .FirstOrDefault(),
                 FacilityName = b.Facility != null ? b.Facility.Name : null,
                 PlayerCount = b.SlotContractBookings.Count,
                 ExtraCount = b.ExtraBookings.Count,

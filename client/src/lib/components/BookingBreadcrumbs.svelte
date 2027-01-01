@@ -46,7 +46,7 @@
 			</Breadcrumb.Item>
 			<Breadcrumb.Separator />
 			<Breadcrumb.Item>
-				<Breadcrumb.Page class="text-xs">Player Details</Breadcrumb.Page>
+				<Breadcrumb.Page class="text-xs">Golfer Details</Breadcrumb.Page>
 			</Breadcrumb.Item>
 			<Breadcrumb.Separator />
 			<Breadcrumb.Item>

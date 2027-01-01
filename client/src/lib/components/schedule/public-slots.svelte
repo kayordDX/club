@@ -24,13 +24,13 @@
 </script>
 
 <div class="space-y-4">
-	<SlotFilters {slots} bind:view>
+	<SlotFilters {slots} bind:view slotLabel="tee time" allSlotsLabel="All tee times" placeLabel="places">
 		{#snippet children({ filteredSlots, availableSlots })}
 			{#if filteredSlots.length === 0 || availableSlots.length === 0}
 				<Empty.Root class="rounded-xl border border-dashed">
 					<Empty.Header>
 						<Empty.Media variant="icon"><TicketXIcon /></Empty.Media>
-						<Empty.Title>No Slots Available</Empty.Title>
+						<Empty.Title>No tee times available</Empty.Title>
 						<Empty.Description>Try another date or adjust the filters.</Empty.Description>
 					</Empty.Header>
 				</Empty.Root>
@@ -52,7 +52,7 @@
 							<PublicSlot slot={selectedSlot} {selectedDate} {onBook} />
 						</div>
 					{:else if availableSlots.length > 0}
-						<p class="text-muted-foreground px-1 text-sm">Select an available court and time above to see booking details.</p>
+						<p class="text-muted-foreground px-1 text-sm">Select an available court and tee time above to see booking details.</p>
 					{/if}
 				{/if}
 			{/if}

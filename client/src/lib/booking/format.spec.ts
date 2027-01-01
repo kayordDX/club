@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCurrency, formatDate, formatDateTime, formatTime } from "./format";
+import { formatCurrency, formatDate, formatDateTime, formatDay, formatMonthShort, formatTime } from "./format";
 
 describe("booking formatting", () => {
 	it("formats currency in en-ZA ZAR", () => {
@@ -20,7 +20,9 @@ describe("booking formatting", () => {
 	it("formats dates and times", () => {
 		// Node tests run with TZ=UTC (see vite.config.ts), so noon UTC renders as noon.
 		expect(formatDate("2026-08-01T12:00:00Z")).toContain("Aug 2026");
+		expect(formatDay("2026-08-01T12:00:00Z")).toBe("1");
+		expect(formatMonthShort("2026-08-01T12:00:00Z")).toBe("AUG");
 		expect(formatTime("2026-08-01T12:00:00Z")).toBe("12:00");
-		expect(formatDateTime("2026-08-01T12:00:00Z")).toContain("2026");
+		expect(formatDateTime("2026-08-01T12:00:00Z")).toBe("01 Aug 2026 12:00");
 	});
 });

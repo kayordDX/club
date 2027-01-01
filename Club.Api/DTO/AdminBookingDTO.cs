@@ -10,6 +10,9 @@ public class AdminBookingDTO
     public DateTime? SlotEndDatetime { get; set; }
     public Guid? UserId { get; set; }
     public string? CustomerName { get; set; }
+    public string? CustomerEmail { get; set; }
+    public string? CustomerPhone { get; set; }
+    public string? ResourceName { get; set; }
     public string? FacilityName { get; set; }
     public int PlayerCount { get; set; }
     public int ExtraCount { get; set; }

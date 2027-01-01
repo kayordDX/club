@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { AccountSessionResponse } from "#lib/api/index.js";
 	import { accountSessionRevoke } from "#lib/api/remote/account.remote.js";
+	import { formatDateTime } from "#lib/booking/format.js";
 	import { Button, Card, Tooltip } from "@kayord/ui";
 	import { ClockCheckIcon, NetworkIcon, ShieldXIcon, TimerIcon } from "@lucide/svelte";
 	import { toast } from "svelte-sonner";
@@ -39,7 +40,7 @@
 				</Tooltip.Trigger>
 				<Tooltip.Content>Last Access</Tooltip.Content>
 			</Tooltip.Root>
-			{new Date(session.lastAccess ?? 0).toLocaleString()}
+			{formatDateTime(new Date(session.lastAccess ?? 0).toISOString())}
 		</div>
 		<div class="text-muted-foreground flex items-center gap-2 text-xs">
 			<Tooltip.Root>
@@ -48,7 +49,7 @@
 				</Tooltip.Trigger>
 				<Tooltip.Content>Start</Tooltip.Content>
 			</Tooltip.Root>
-			{new Date(session.start ?? 0).toLocaleString()}
+			{formatDateTime(new Date(session.start ?? 0).toISOString())}
 		</div>
 	</div>
 	<div class="flex items-center">

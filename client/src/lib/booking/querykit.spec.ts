@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sortingToQueryKitSorts, buildBookingFilters } from "./querykit";
+import { sortingToQueryKitSorts, buildAdminBookingFilters, buildBookingFilters } from "./querykit";
 import type { SortingState } from "@tanstack/svelte-table";
 
 describe("sortingToQueryKitSorts", () => {
@@ -48,5 +48,35 @@ describe("buildBookingFilters", () => {
 
 	it("combines status and id with AND", () => {
 		expect(buildBookingFilters({ status: 2, search: "5" })).toBe("bookingStatusId == 2 && id == 5");
+	});
+});
+
+describe("buildAdminBookingFilters", () => {
+	it("builds customer, resource, payment and date range filters", () => {
+		expect(
+			buildAdminBookingFilters({
+				status: 1,
+				bookingSearch: "42",
+				customerSearch: "jane",
+				paymentState: "partial",
+				resource: "Court 3",
+				dateFrom: "2026-08-01",
+				dateTo: "2026-08-02",
+			})
+		).toBe(
+			'bookingStatusId == 1 && id == 42 && (customerName, customerEmail, customerPhone) @=* "jane" && isPaid == false && amountPaid > 0 && resourceName @=* "Court 3" && slotStartDatetime >= "2026-08-01T00:00:00.000Z" && slotStartDatetime < "2026-08-03T00:00:00.000Z"'
+		);
+	});
+
+	it("supports paid and unpaid payment states", () => {
+		expect(buildAdminBookingFilters({ paymentState: "paid" })).toBe("isPaid == true");
+		expect(buildAdminBookingFilters({ paymentState: "unpaid" })).toBe("isPaid == false && amountPaid == 0");
+		expect(buildAdminBookingFilters({ paymentState: "all" })).toBeUndefined();
+	});
+
+	it("escapes quotes and ignores invalid date filters", () => {
+		expect(buildAdminBookingFilters({ customerSearch: 'ja"ne', dateFrom: "bad", dateTo: "bad" })).toBe(
+			'(customerName, customerEmail, customerPhone) @=* "ja ne"'
+		);
 	});
 });

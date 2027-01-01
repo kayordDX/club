@@ -132,7 +132,7 @@ it("invalidates searched contract options when the booking moves to another slot
 	await page.getByLabelText("Search player").fill("taylor@example.test");
 	await page.getByRole("button", { name: "Search", exact: true }).click();
 	await page.getByRole("button", { name: "Add Taylor Member", exact: true }).click();
-	await expect.element(page.getByLabelText("Booking review").getByText("R 80,00")).toBeVisible();
+	await expect.element(page.getByLabelText("Booking review").getByText("R 80,00").last()).toBeVisible();
 
 	await page.getByRole("button", { name: "Move slot", exact: true }).click();
 	await expect.element(page.getByText("Correct selections before saving")).toBeVisible();
@@ -141,5 +141,5 @@ it("invalidates searched contract options when the booking moves to another slot
 	await expect.element(page.getByRole("option", { name: "Member Member 18 - R 80.00", exact: true }).first()).not.toBeInTheDocument();
 	await page.getByRole("option", { name: "Destination Destination 18 - R 120.00", exact: true }).click();
 	await expect.element(page.getByText("Correct selections before saving")).not.toBeInTheDocument();
-	await expect.element(page.getByLabelText("Booking review").getByText("R 120,00")).toBeVisible();
+	await expect.element(page.getByLabelText("Booking review").getByText("R 120,00").last()).toBeVisible();
 });

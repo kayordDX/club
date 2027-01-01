@@ -7,9 +7,9 @@
 	import { adminContractGetVouchers, adminContractSetVouchers } from "#lib/api/remote/admin.remote.js";
 	import { adminContractCreate, adminContractDelete, adminContractGetAll, adminContractUpdate } from "#lib/api/remote/admin.remote.js";
 	import type { AdminContractDTO } from "#lib/api/index.js";
-	import { formatCurrency } from "#lib/booking/format.js";
+	import { formatCurrency, formatDate } from "#lib/booking/format.js";
 	import { type ColumnDef } from "@tanstack/svelte-table";
-	import { type CalendarDate, DateFormatter, getLocalTimeZone, parseDate, today } from "@internationalized/date";
+	import { type CalendarDate, getLocalTimeZone, parseDate, today } from "@internationalized/date";
 	import { DataTable, createShadTable, renderSnippet, type DataTableFeatures } from "@kayord/ui/data-table";
 	import { Calendar as DatePickerCalendar } from "@kayord/ui/calendar";
 	import { Actions, AlertDialog, Badge, Button, Checkbox, Dialog, Field, Input, Label, Popover } from "@kayord/ui";
@@ -48,7 +48,6 @@
 		isPublic: boolean;
 	};
 
-	const dateFormatter = new DateFormatter("en-ZA", { dateStyle: "medium" });
 	let startDatePickerOpen = $state(false);
 	let endDatePickerOpen = $state(false);
 	let formState = $state<FormState>(emptyForm());
@@ -255,7 +254,7 @@
 					<Field.Label for="contract-start">Start date</Field.Label>
 					<Popover.Root bind:open={startDatePickerOpen}>
 						<div class="relative">
-							<Input id="contract-start" value={dateFormatter.format(formState.startDate.toDate(getLocalTimeZone()))} readonly class="pr-9" />
+							<Input id="contract-start" value={formatDate(formState.startDate.toDate(getLocalTimeZone()).toISOString())} readonly class="pr-9" />
 							<Popover.Trigger>
 								{#snippet child({ props })}
 									<Button {...props} type="button" variant="ghost" size="icon" class="absolute end-1 top-1/2 size-7 -translate-y-1/2">
@@ -274,7 +273,7 @@
 					<Field.Label for="contract-end">End date</Field.Label>
 					<Popover.Root bind:open={endDatePickerOpen}>
 						<div class="relative">
-							<Input id="contract-end" value={dateFormatter.format(formState.endDate.toDate(getLocalTimeZone()))} readonly class="pr-9" />
+							<Input id="contract-end" value={formatDate(formState.endDate.toDate(getLocalTimeZone()).toISOString())} readonly class="pr-9" />
 							<Popover.Trigger>
 								{#snippet child({ props })}
 									<Button {...props} type="button" variant="ghost" size="icon" class="absolute end-1 top-1/2 size-7 -translate-y-1/2">

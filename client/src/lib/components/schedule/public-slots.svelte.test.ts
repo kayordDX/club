@@ -4,8 +4,15 @@ import { page } from "vitest/browser";
 import type { SlotGetAllResponse } from "#lib/api/index.js";
 import "../../../layout.css";
 import PublicSlots from "./public-slots.svelte";
+import { slotGetContracts } from "#lib/api/remote/slot.remote.js";
 
 vi.mock("#lib/api/remote/slot.remote.js", () => ({ slotGetContracts: vi.fn() }));
+
+const slotGetContractsMock = slotGetContracts as unknown as { mockResolvedValue: (_value: unknown) => void };
+const rates = [
+	{ id: 1, slotId: "tenth", contractId: 1, contractName: "Member", price: 500, canPayLater: false, description: "18 Holes" },
+	{ id: 2, slotId: "tenth", contractId: 2, contractName: "Public", price: 750, canPayLater: false, description: "18 Holes" },
+];
 
 const onBook = vi.fn();
 const makeSlot = (id: string, resourceName: string | null, overrides: Partial<SlotGetAllResponse> = {}): SlotGetAllResponse => ({
@@ -28,6 +35,7 @@ const slots = [
 
 beforeEach(async () => {
 	vi.clearAllMocks();
+	slotGetContractsMock.mockResolvedValue(rates);
 	await page.viewport(1280, 720);
 });
 
@@ -44,12 +52,15 @@ it("renders a court by time grid and filters tees before booking the selected ce
 	await expect.element(page.getByRole("button", { name: "Book", exact: true })).not.toBeInTheDocument();
 
 	await page.getByRole("button", { name: "10th", exact: true }).click();
-	await expect.element(page.getByRole("status")).toHaveTextContent("1 time slot · 10th · 1 available");
+	await expect.element(page.getByRole("status")).toHaveTextContent("1 tee time · 10th · 1 available");
 	await expect.element(page.getByRole("columnheader", { name: "1st", exact: true })).not.toBeInTheDocument();
 
-	const cell = page.getByRole("button", { name: /10th at .* 3 of 4 available/ });
+	const cell = page.getByRole("button", { name: /10th at .* 3 of 4 places available/ });
 	await cell.click();
 	await expect.element(cell).toHaveAttribute("aria-pressed", "true");
+	await expect.element(page.getByText(/Member · 18 Holes/)).toBeVisible();
+	await expect.element(page.getByText(/R\s*500,00/)).toBeVisible();
+	await expect.element(page.getByText(/Public · 18 Holes/)).toBeVisible();
 	await page.getByRole("button", { name: "Book", exact: true }).click();
 	expect(onBook).toHaveBeenCalledWith("tenth", 1, "2026-08-04");
 });
@@ -60,14 +71,14 @@ it("keeps unavailable cells visible and disables customer booking for them", asy
 		selectedDate: "2026-08-04",
 		onBook,
 	});
-	await expect.element(page.getByText("No Slots Available", { exact: true })).toBeVisible();
+	await expect.element(page.getByText("No tee times available", { exact: true })).toBeVisible();
 	await expect.element(page.getByRole("button", { name: /1st at .* fully booked/ })).toBeVisible();
 	await expect.element(page.getByRole("button", { name: /10th at .* closed/ })).toBeVisible();
 
 	await page.getByRole("button", { name: /1st at .* fully booked/ }).click();
 	await expect.element(page.getByRole("button", { name: "Book", exact: true })).toBeDisabled();
 	await page.getByRole("button", { name: /10th at .* closed/ }).click();
-	await expect.element(page.getByText("Slot unavailable", { exact: true })).toBeVisible();
+	await expect.element(page.getByText("Tee time unavailable", { exact: true })).toBeVisible();
 	await expect.element(page.getByRole("button", { name: "Book", exact: true })).toBeDisabled();
 });
 
@@ -104,7 +115,7 @@ it("defaults to cards on mobile and shows vertical times in the grid without pag
 	expect(grid.scrollWidth).toBeLessThanOrEqual(grid.clientWidth);
 	expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
 	await page
-		.getByRole("button", { name: /Court 1 at .* 3 of 4 available/ })
+		.getByRole("button", { name: /Court 1 at .* 3 of 4 places available/ })
 		.first()
 		.click();
 	await expect.element(page.getByRole("button", { name: "Book", exact: true })).toBeEnabled();

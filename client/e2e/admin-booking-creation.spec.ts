@@ -60,7 +60,7 @@ async function selectDestination(page: Page) {
 	await page.getByRole("option", { name: /Visitor Standard - R 150.00/ }).click();
 	await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
 	await page.getByRole("button", { name: "Remove extra Cart" }).click();
-	await expect(page.getByLabel("Booking review").getByText("R 150,00")).toBeVisible();
+	await expect(page.getByLabel("Booking review").getByText("R 150,00").last()).toBeVisible();
 }
 
 test("an empty customer lookup cannot select an owner or create a booking", async ({ page }) => {
@@ -70,7 +70,7 @@ test("an empty customer lookup cannot select an owner or create a booking", asyn
 	await page.getByLabel("Search customers").fill("absent@example.test");
 	await expect(page.getByText("No registered customer found. Check the email or phone number.")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Select customer", exact: true })).toBeDisabled();
-	await expect(page.getByRole("combobox", { name: "Initial booking status" })).toHaveCount(0);
+	await expect(page.getByRole("combobox", { name: "Booking status" })).toHaveText("Confirmed");
 	const state = await (await page.request.get(`${apiUrl}/_test/state`)).json();
 	expect(state.calls.some((call: { path: string; method: string }) => call.path === "/admin/facility/1/booking" && call.method === "POST")).toBe(false);
 });
@@ -85,7 +85,7 @@ test("admin schedule creates a confirmed customer-owned booking and opens admin 
 	await expect(page).toHaveURL(/\/admin\/bookings\/new\?/);
 	await page.getByLabel("Search customers").fill("casey@example.test");
 	await page.getByRole("button", { name: /Casey Customer.*casey@example.test/ }).click();
-	await expect(page.getByRole("combobox", { name: "Initial booking status" })).toHaveCount(0);
+	await expect(page.getByRole("combobox", { name: "Booking status" })).toHaveText("Confirmed");
 	await expect(page.getByLabel("Name")).toHaveValue("Casey Customer");
 	await page.getByLabel("Name").fill("Player One");
 	await page.getByLabel("Cell No").fill("0821234567");
@@ -220,7 +220,7 @@ test("failed moves retain drafts for retry, while cancel discards them without s
 	await page.getByRole("button", { name: "Save changes" }).click();
 	await expect(page.getByText("Changes not saved", { exact: true })).toBeVisible();
 	await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Retained Draft");
-	await expect(page.getByLabel("Booking review").getByText("R 150,00")).toBeVisible();
+	await expect(page.getByLabel("Booking review").getByText("R 150,00").last()).toBeVisible();
 	await page.getByRole("button", { name: "Save changes" }).click();
 	await expect(page.getByRole("button", { name: "Edit booking", exact: true })).toBeEnabled();
 	await page.getByRole("button", { name: "Edit booking", exact: true }).click();

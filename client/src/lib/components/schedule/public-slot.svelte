@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Button, Input, Popover, StatusDot, Table } from "@kayord/ui";
+	import { Button, Card, Input, StatusDot } from "@kayord/ui";
 	import { type SlotGetAllResponse } from "#lib/api/index.js";
 	import { slotGetContracts } from "#lib/api/remote/slot.remote.js";
-	import { Card } from "@kayord/ui";
-	import { ChevronRightIcon, CircleDotIcon, CircleQuestionMark, ClockIcon, MinusIcon, PlusIcon } from "@lucide/svelte";
+	import { formatCurrency, formatTime } from "#lib/booking/format.js";
+	import { ChevronRightIcon, CircleDotIcon, ClockIcon, MinusIcon, PlusIcon } from "@lucide/svelte";
 
 	type Props = {
 		slot: SlotGetAllResponse;
@@ -14,18 +14,8 @@
 	let { slot, selectedDate, onBook }: Props = $props();
 
 	let slotCount = $state(1);
-	let slotContractEnabled = $state(false);
 	const available = $derived(Math.max(0, slot.total - slot.booked));
 	const isUnavailable = $derived(available <= 0 || !slot.isEnabled || !slot.isAvailable);
-
-	const formatTime = (datetime?: string | undefined | null) => {
-		if (!datetime) return "";
-		return new Date(datetime).toLocaleTimeString("en-US", {
-			hour: "2-digit",
-			minute: "2-digit",
-			hour12: false,
-		});
-	};
 </script>
 
 <Card.Root class={["w-full min-w-0 gap-0 p-0", isUnavailable && "opacity-60"]} aria-disabled={isUnavailable}>
@@ -55,12 +45,12 @@
 						? "Unavailable"
 						: "Available"
 					: !slot.isEnabled
-						? "Slot unavailable"
+						? "Tee time unavailable"
 						: available === 0
 							? "Fully booked"
 							: !slot.isAvailable
-								? "Slot unavailable"
-								: `${available} of ${slot.total} available`}
+								? "Tee time unavailable"
+								: `${available} of ${slot.total} places available`}
 			</p>
 			{#if slot.total > 1}
 				<div class="flex flex-wrap items-center gap-1" aria-hidden="true">
@@ -76,87 +66,70 @@
 
 		{#if slot.playerNames?.length}
 			<div class="w-full text-sm">
-				<p class="text-muted-foreground text-xs">Booked players</p>
+				<p class="text-muted-foreground text-xs">Booked golfers</p>
 				<p>{slot.playerNames.join(", ")}</p>
 			</div>
 		{/if}
 
 		{#if slot.total > 1}
 			<div class="flex flex-col gap-1">
-				<div class="text-muted-foreground text-xs">Players</div>
+				<div class="text-muted-foreground text-xs">Golfers</div>
 				<div class="flex items-center gap-1">
 					<Button
 						size="icon"
 						variant="outline"
-						class="size-8"
-						aria-label="Fewer players"
+						class="size-11"
+						aria-label="Fewer golfers"
 						onclick={() => slotCount--}
 						disabled={isUnavailable || slotCount <= 1}
 					>
-						<MinusIcon class="size-3" />
+						<MinusIcon class="size-4" />
 					</Button>
 					<Input
 						type="number"
 						min={1}
 						max={available}
-						aria-label="Number of players"
+						aria-label="Number of golfers"
 						disabled={isUnavailable}
-						class="h-8 w-12 p-0 text-center"
+						class="h-11 w-14 p-0 text-center"
 						bind:value={slotCount}
 					/>
 					<Button
 						size="icon"
 						variant="outline"
-						class="size-8"
-						aria-label="More players"
+						class="size-11"
+						aria-label="More golfers"
 						onclick={() => slotCount++}
 						disabled={isUnavailable || slotCount >= available}
 					>
-						<PlusIcon class="size-3" />
+						<PlusIcon class="size-4" />
 					</Button>
 				</div>
 			</div>
 		{/if}
-		<div class="ml-auto flex items-center gap-2">
-			<div class="flex items-center gap-1">
-				<div class="text-muted-foreground text-xs">Price</div>
-				<Popover.Root bind:open={slotContractEnabled}>
-					<Popover.Trigger>
-						{#snippet child({ props })}
-							<Button {...props} variant="ghost" size="icon" class="size-8" aria-label="View prices">
-								<CircleQuestionMark class="text-primary size-4" />
-							</Button>
-						{/snippet}
-					</Popover.Trigger>
-					<Popover.Content class="p-0">
-						{#if slotContractEnabled}
-							<!-- Scoped boundary so this lazy load doesn't blank the page -->
-							<svelte:boundary>
-								{#snippet failed()}<p class="p-4 text-sm">Unable to load prices</p>{/snippet}
-								{#snippet pending()}<p class="p-4 text-sm">Loading…</p>{/snippet}
-								{const contracts = $derived(await slotGetContracts(slot.id))}
-								<Table.Root class="rounded-md">
-									<Table.Header>
-										<Table.Row>
-											<Table.Head>Type</Table.Head>
-											<Table.Head>Price</Table.Head>
-										</Table.Row>
-									</Table.Header>
-									<Table.Body>
-										{#each contracts as contract (contract.id)}
-											<Table.Row>
-												<Table.Cell>{contract.contractName} ({contract.description})</Table.Cell>
-												<Table.Cell>R{contract.price.toFixed(2)}</Table.Cell>
-											</Table.Row>
-										{/each}
-									</Table.Body>
-								</Table.Root>
-							</svelte:boundary>
-						{/if}
-					</Popover.Content>
-				</Popover.Root>
+		<div class="ml-auto flex flex-col items-end gap-3">
+			<div class="w-full text-right">
+				<div class="text-muted-foreground text-xs">Rates</div>
+				<svelte:boundary>
+					{#snippet failed()}<p class="text-sm">Unable to load rates</p>{/snippet}
+					{#snippet pending()}<p class="text-muted-foreground text-sm">Loading rates…</p>{/snippet}
+					{const contracts = $derived(await slotGetContracts(slot.id))}
+					{#if contracts.length}
+						<ul class="text-sm">
+							{#each contracts as contract (contract.id)}
+								<li>
+									{contract.contractName}{contract.description ? ` · ${contract.description}` : ""}:
+									<span class="font-semibold">{formatCurrency(contract.price)}</span>
+								</li>
+							{/each}
+						</ul>
+					{:else}
+						<p class="text-muted-foreground text-sm">No rates available</p>
+					{/if}
+				</svelte:boundary>
 			</div>
 			<Button
+				class="min-h-11"
 				onclick={() => onBook(slot.id, slotCount, selectedDate)}
 				disabled={isUnavailable || !Number.isInteger(slotCount) || slotCount < 1 || slotCount > available}
 			>

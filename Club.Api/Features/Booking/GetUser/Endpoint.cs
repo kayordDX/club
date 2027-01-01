@@ -63,10 +63,13 @@ public class Endpoint(AppDbContext dbContext) : Endpoint<BookingGetUserRequest, 
                     (b.BookingStatusId == (int)BookingStatusEnum.Pending && b.ExpiresAt < now) ? nameof(BookingStatusEnum.Expired) : b.BookingStatus.Name,
                 BookingStatusDate = b.BookingStatusDate,
                 OutletName = b.Facility != null ? b.Facility.Outlet.Name : null,
+                OutletSlug = b.Facility != null ? b.Facility.Outlet.Slug : null,
+                FacilityId = b.FacilityId,
                 FacilityName = b.Facility != null ? b.Facility.Name : null,
                 ResourceName = b
                     .SlotContractBookings.Select(scb => scb.SlotContract.Slot.Resource != null ? scb.SlotContract.Slot.Resource.Name : null)
                     .FirstOrDefault(),
+                SlotId = b.SlotContractBookings.Select(scb => (Guid?)scb.SlotContract.SlotId).FirstOrDefault(),
                 PlayerNames = b.SlotContractBookings.OrderBy(scb => scb.Id).Where(scb => scb.Name != null && scb.Name != "").Select(scb => scb.Name!).ToList(),
                 SlotStartDatetime = b.SlotContractBookings.Min(scb => (DateTime?)scb.SlotContract.Slot.StartDatetime),
                 SlotEndDatetime = b.SlotContractBookings.Max(scb => (DateTime?)scb.SlotContract.Slot.EndDatetime),

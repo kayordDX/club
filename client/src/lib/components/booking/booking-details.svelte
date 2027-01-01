@@ -12,11 +12,15 @@
 		path,
 		statusActions,
 		showPlayers = true,
+		participantSingular = "Player",
+		participantPlural = "Players",
 	}: {
 		booking: BookingDTO;
 		path?: BookingPathDTO;
 		statusActions?: Snippet;
 		showPlayers?: boolean;
+		participantSingular?: string;
+		participantPlural?: string;
 	} = $props();
 	const slot = $derived(booking.slotContractBookings?.[0]?.slotContract?.slot);
 </script>
@@ -96,10 +100,10 @@
 	</Card.Root>
 	{#if showPlayers}
 		<Card.Root class="lg:col-span-3">
-			<Card.Header><Card.Title>Players</Card.Title></Card.Header>
+			<Card.Header><Card.Title>{participantPlural}</Card.Title></Card.Header>
 			<Card.Content>
 				{#if booking.slotContractBookings?.length}<BookingPlayers players={booking.slotContractBookings} />
-				{:else}<p class="text-muted-foreground text-sm">No players booked.</p>{/if}
+				{:else}<p class="text-muted-foreground text-sm">No {participantSingular.toLowerCase()}s booked.</p>{/if}
 			</Card.Content>
 		</Card.Root>
 		<Card.Root class="lg:col-span-3">

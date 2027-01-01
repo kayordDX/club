@@ -182,21 +182,22 @@
 					selectedExtras={state.selectedExtras}
 					totalPrice={state.totalPrice}
 					incompletePreview={state.incompletePreview}
+					priceItems={state.playerPriceItems}
 					{reviewStatus}
 				/>
 			</Card.Content>
 			<Card.Footer class="flex flex-wrap justify-between gap-3 border-t">
 				{#if onCancel}
-					<Button variant="outline" onclick={onCancel} disabled={isSubmitting}>Cancel</Button>
+					<Button variant="outline" class="min-h-11" onclick={onCancel} disabled={isSubmitting}>Cancel</Button>
 				{:else}
-					<Button href={backHref} variant="ghost">
+					<Button href={backHref} variant="ghost" class="min-h-11">
 						<ChevronLeftIcon class="size-4" />
 						{backLabel}
 					</Button>
 				{/if}
 				<div class="flex items-center gap-3">
 					<span class="text-muted-foreground text-sm">Total: {state.incompletePreview ? "Awaiting corrections" : formatCurrency(state.totalPrice)}</span>
-					<Button type="submit" disabled={isSubmitting || state.incompletePreview || state.overCapacity || state.optionsLoading}>
+					<Button type="submit" class="min-h-11" disabled={isSubmitting || state.incompletePreview || state.overCapacity || state.optionsLoading}>
 						{isSubmitting ? submittingLabel : submitLabel}
 					</Button>
 				</div>

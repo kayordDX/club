@@ -190,8 +190,11 @@ public class BookingGetUserTests(AppFixture app)
         upcomingIds.ShouldNotContain(expiredBooking.Id);
         upcomingCard.ShouldNotBeNull();
         upcomingCard.Value.GetProperty("outletName").GetString().ShouldBe(outlet.Name);
+        upcomingCard.Value.GetProperty("outletSlug").GetString().ShouldBe(outlet.Slug);
+        upcomingCard.Value.GetProperty("facilityId").GetInt32().ShouldBe(facility.Id);
         upcomingCard.Value.GetProperty("facilityName").GetString().ShouldBe(facility.Name);
         upcomingCard.Value.GetProperty("resourceName").GetString().ShouldBe(resource.Name);
+        upcomingCard.Value.GetProperty("slotId").GetString().ShouldBe(futureSlot.Id.ToString());
         upcomingCard.Value.GetProperty("playerNames").EnumerateArray().Select(name => name.GetString()).ShouldBe(["Jane Smith", "John Doe"]);
 
         pastIds.ShouldContain(pastBooking.Id);

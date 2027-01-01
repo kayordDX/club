@@ -30,7 +30,7 @@
 
 	const popularSearches = [
 		{ term: "Paddle courts near me", icon: MapPinIcon, query: "paddle" },
-		{ term: "Golf slots today", icon: CalendarIcon, query: "golf" },
+		{ term: "Golf tee times today", icon: CalendarIcon, query: "golf" },
 		{ term: "Morning bookings", icon: ClockIcon, query: "morning" },
 		{ term: "Premium clubs", icon: SearchIcon, query: "premium" },
 	];
@@ -41,7 +41,7 @@
 		<Card.Content class="p-8">
 			<form onsubmit={handleSubmit} class="mb-6">
 				<InputGroup.Root class="min-h-12">
-					<InputGroup.Input placeholder="Search clubs, sports or locations..." bind:value={draft} />
+					<InputGroup.Input placeholder="Search clubs, sports or locations..." aria-label="Search clubs, sports or locations" bind:value={draft} />
 					<InputGroup.Addon>
 						<SearchIcon />
 					</InputGroup.Addon>
