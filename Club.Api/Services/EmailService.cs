@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Club.Data;
 using Club.Entities;
+using Club.Jobs;
 using Club.Models;
-using TickerQ.Utilities.Entities;
-using TickerQ.Utilities.Interfaces.Managers;
+using JobMaster.Abstractions;
 
 namespace Club.Services;
 
@@ -21,7 +21,7 @@ public interface IEmailService
     );
 }
 
-public class EmailService(AppDbContext dbContext, ITimeTickerManager<TimeTickerEntity> tickerManager) : IEmailService
+public class EmailService(AppDbContext dbContext, IJobMasterScheduler jobs) : IEmailService
 {
     public async Task EnqueueEmailAsync(
         List<EmailTarget> to,
@@ -48,6 +48,6 @@ public class EmailService(AppDbContext dbContext, ITimeTickerManager<TimeTickerE
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        await tickerManager.AddAsync(new TimeTickerEntity { Function = "EmailJob", ExecutionTime = DateTime.UtcNow }, cancellationToken);
+        await jobs.OnceNowAsync<EmailJobHandler>();
     }
 }

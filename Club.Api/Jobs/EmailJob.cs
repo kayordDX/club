@@ -2,12 +2,12 @@ using System.Text.Json;
 using Club.Common.Config;
 using Club.Data;
 using Club.Models;
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MimeKit;
-using TickerQ.Utilities.Base;
 
 namespace Club.Jobs;
 
@@ -15,7 +15,6 @@ public class EmailJob(AppDbContext dbContext, IOptions<EmailConfig> emailConfig)
 {
     private readonly EmailConfig _emailConfig = emailConfig.Value;
 
-    [TickerFunction("EmailJob")]
     public async Task SendEmails(CancellationToken ct)
     {
         if (string.IsNullOrEmpty(_emailConfig.Email))
