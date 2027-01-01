@@ -56,16 +56,24 @@
 		</div>
 	</Sidebar.Header>
 	<Sidebar.Content class="px-1">
-		{#if facilities.length > 1}
-			<div class="px-1 pb-2">
-				<Select.Root type="single" value={id} onValueChange={(value) => value && switchFacility(value)}>
-					<Select.Trigger class="h-11 w-full" aria-label="Switch facility">{currentFacilityName}</Select.Trigger>
-					<Select.Content>
-						{#each facilities as facility (facility.id)}
-							<Select.Item value={String(facility.id)} label={facility.name ?? `Facility ${facility.id}`} />
-						{/each}
-					</Select.Content>
-				</Select.Root>
+		{#if outletQuery.data}
+			<div class="space-y-1 px-1 pb-2">
+				<p class="text-muted-foreground truncate px-2 text-xs font-medium tracking-wide uppercase">{outletQuery.data.name}</p>
+				{#if facilities.length > 1}
+					<Select.Root type="single" value={id} onValueChange={(value) => value && switchFacility(value)}>
+						<Select.Trigger class="h-11 w-full" aria-label="Switch facility">{currentFacilityName}</Select.Trigger>
+						<Select.Content>
+							{#each facilities as facility (facility.id)}
+								<Select.Item value={String(facility.id)} label={facility.name ?? `Facility ${facility.id}`} />
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				{:else}
+					<div class="bg-muted/40 flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium" data-testid="current-facility">
+						<BuildingIcon class="text-muted-foreground size-4 shrink-0" />
+						<span class="truncate">{currentFacilityName}</span>
+					</div>
+				{/if}
 			</div>
 		{/if}
 		<Sidebar.Group class="gap-1">

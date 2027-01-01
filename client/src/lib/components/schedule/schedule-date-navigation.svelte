@@ -3,7 +3,7 @@
 	import { Calendar } from "@kayord/ui/calendar";
 	import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "@lucide/svelte";
 	import type { CalendarDate, DateValue } from "@internationalized/date";
-	import { formatFacilityDate } from "#lib/booking/date.js";
+	import { facilityToday, formatFacilityDate } from "#lib/booking/date.js";
 
 	type Props = {
 		value: CalendarDate;
@@ -12,9 +12,11 @@
 
 	let { value, onChange }: Props = $props();
 	let datePickerOpen = $state(false);
+	const today = facilityToday();
+	const isToday = $derived(value.compare(today) === 0);
 </script>
 
-<div class="flex items-center gap-2">
+<div class="flex flex-wrap items-center gap-2">
 	<div class="hidden flex-col sm:flex">
 		<div class="font-bold">Select Date</div>
 		<div class="text-muted-foreground text-xs">Pick a day</div>
@@ -50,4 +52,5 @@
 			<ChevronRightIcon />
 		</Button>
 	</ButtonGroup.Root>
+	<Button variant="outline" class="min-h-11" disabled={isToday} onclick={() => onChange(today.toString())}>Today</Button>
 </div>

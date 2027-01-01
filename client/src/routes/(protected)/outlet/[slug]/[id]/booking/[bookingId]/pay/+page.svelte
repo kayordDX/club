@@ -3,7 +3,7 @@
 	import { resolve } from "$app/paths";
 	import type { ResolvedPathname } from "$app/types";
 
-	import { Badge, Button, Card, Table } from "@kayord/ui";
+	import { Alert, AlertDialog, Badge, Button, Card, Table } from "@kayord/ui";
 	import { CalendarDaysIcon, ChevronLeftIcon, Clock3Icon, MapPinIcon, StoreIcon, UserRoundIcon } from "@lucide/svelte";
 	import { BookingStatusEnum } from "#lib/api/index.js";
 	import { bookingGet, bookingGetPath, bookingUpdateStatus } from "#lib/api/remote/booking.remote.js";
@@ -35,8 +35,12 @@
 	const subtotal = $derived(playersTotal + extrasTotal);
 
 	let isPaying = $state(false);
+	let isCancelling = $state(false);
+	let openCancelBookingDialog = $state(false);
+	let cancelError = $state("");
 
 	let editable = $state(false);
+	const bookingHref: ResolvedPathname = resolve(`bookings/${bookingId}`);
 	const basketUrl: ResolvedPathname = $derived(
 		getBasketUrl({
 			slug,
@@ -45,21 +49,33 @@
 			booking,
 		})
 	);
-	const canGoBack = $derived(editable && canReturnToBasket(booking) && booking.bookingStatus?.id === BookingStatusEnum.Pending);
+	const canGoBack = $derived(editable && canReturnToBasket(booking) && booking.bookingStatusId === BookingStatusEnum.Pending);
+	const busy = $derived(isPaying || isCancelling);
+
+	const requestCancelBooking = () => {
+		cancelError = "";
+		openCancelBookingDialog = true;
+	};
 
 	const cancelBooking = async () => {
+		if (isCancelling) return;
+		isCancelling = true;
+		cancelError = "";
+		let cancelled = false;
 		try {
 			await bookingUpdateStatus({ bookingId, status: BookingStatusEnum.Cancelled });
+			cancelled = true;
+			openCancelBookingDialog = false;
 			toast.info("Booking cancelled");
-			if (basketUrl) {
-				goto(basketUrl);
-			} else {
-				goto(resolve(`outlet/${slug}/${facilityId}`));
-			}
 		} catch (error) {
 			console.error("Failed to cancel booking:", error);
-			toast.error("Failed to cancel booking. Please try again.");
+			cancelError = "We couldn't cancel this booking. Please try again.";
+		} finally {
+			isCancelling = false;
 		}
+		if (!cancelled) return;
+		if (basketUrl) await goto(basketUrl);
+		else await goto(resolve(`outlet/${slug}/${facilityId}`));
 	};
 
 	const goToEditBooking = () => {
@@ -75,13 +91,13 @@
 					<div class="space-y-2">
 						<Card.Title class="text-2xl">Payment details</Card.Title>
 						<Card.Description>
-							{#if booking.bookingStatus?.id === 1}
+							{#if booking.bookingStatusId === BookingStatusEnum.Pending}
 								Your booking is pending. Complete payment before the hold expires, or your places will be released.
-							{:else if booking.bookingStatus?.id === 2}
+							{:else if booking.bookingStatusId === BookingStatusEnum.Confirmed}
 								Your booking is confirmed.
-							{:else if booking.bookingStatus?.id === 3}
+							{:else if booking.bookingStatusId === BookingStatusEnum.Cancelled}
 								Your booking has been cancelled.
-							{:else if booking.bookingStatus?.id === 4}
+							{:else if booking.bookingStatusId === BookingStatusEnum.Expired}
 								Your booking has expired.
 							{/if}
 						</Card.Description>
@@ -210,17 +226,44 @@
 					oneditable={(value) => (editable = value)}
 				/>
 			</Card.Content>
-			<Card.Footer class="flex justify-between border-t">
-				<div class="flex gap-2">
+			<Card.Footer class="flex flex-wrap items-center justify-between gap-2 border-t">
+				<div class="flex flex-wrap gap-2">
 					{#if canGoBack}
-						<Button onclick={goToEditBooking} variant="outline" disabled={isPaying}>
+						<Button onclick={goToEditBooking} variant="outline" disabled={busy}>
 							<ChevronLeftIcon class="size-4" />
 							Back to edit
 						</Button>
+						<Button onclick={requestCancelBooking} variant="destructive" disabled={busy}>Cancel booking</Button>
 					{/if}
-					{#if canGoBack}<Button onclick={cancelBooking} variant="destructive" disabled={isPaying}>Cancel</Button>{/if}
 				</div>
+				<Button href={bookingHref} variant={canGoBack ? "outline" : "default"} disabled={isCancelling}>View booking</Button>
 			</Card.Footer>
 		</Card.Root>
 	</div>
+
+	<AlertDialog.Root
+		open={openCancelBookingDialog}
+		onOpenChange={(open) => {
+			if (!isCancelling) openCancelBookingDialog = open;
+		}}
+	>
+		<AlertDialog.Content>
+			<AlertDialog.Header>
+				<AlertDialog.Title>Cancel this booking?</AlertDialog.Title>
+				<AlertDialog.Description>
+					Cancelling booking #{bookingId} releases your held places. You will need to book again if you change your mind.
+				</AlertDialog.Description>
+			</AlertDialog.Header>
+			{#if cancelError}
+				<Alert.Root variant="destructive">
+					<Alert.Title>Booking not cancelled</Alert.Title>
+					<Alert.Description>{cancelError}</Alert.Description>
+				</Alert.Root>
+			{/if}
+			<AlertDialog.Footer>
+				<AlertDialog.Cancel disabled={isCancelling}>Keep booking</AlertDialog.Cancel>
+				<Button variant="destructive" onclick={cancelBooking} disabled={isCancelling}>{isCancelling ? "Cancelling..." : "Cancel booking"}</Button>
+			</AlertDialog.Footer>
+		</AlertDialog.Content>
+	</AlertDialog.Root>
 </div>
