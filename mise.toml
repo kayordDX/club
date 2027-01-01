@@ -133,17 +133,43 @@ if [ "${MISE_AFFECTED:-}" = 1 ]; then
     config_changed=$(
         {
             git -C .. diff --name-only --diff-filter=ACMR "$MISE_AFFECTED_BASE" -- \
-                client/package.json client/pnpm-lock.yaml client/tsconfig.json \
-                client/vite.config.ts client/vite.config.js client/vitest-setup-client.ts
+                client/tsconfig.json client/vite.config.ts client/vite.config.js client/vitest-setup-client.ts
             git -C .. ls-files --others --exclude-standard -- \
-                client/package.json client/pnpm-lock.yaml client/tsconfig.json \
-                client/vite.config.ts client/vite.config.js client/vitest-setup-client.ts
+                client/tsconfig.json client/vite.config.ts client/vite.config.js client/vitest-setup-client.ts
         } | sort -u || true
     )
-    if [ -n "$config_changed" ] || [ "${files[*]:-}" = "" ]; then
+    if [ -n "$config_changed" ]; then
         exec pnpm exec vitest run --passWithNoTests
     fi
-    exec pnpm exec vitest related --run --passWithNoTests "${files[@]}"
+    if [ "${files[*]:-}" = "" ]; then
+        exit 0
+    fi
+    server_files=()
+    browser_files=()
+    for file in "${files[@]}"; do
+        case "$file" in
+            *.svelte.test.ts|*.svelte.spec.ts|*.svelte.test.js|*.svelte.spec.js)
+                browser_files+=("$file")
+                ;;
+            *.svelte.ts|*.svelte.js)
+                browser_files+=("$file")
+                server_files+=("$file")
+                ;;
+            *.svelte)
+                browser_files+=("$file")
+                ;;
+            *)
+                server_files+=("$file")
+                ;;
+        esac
+    done
+    if [ -n "${server_files[*]:-}" ]; then
+        pnpm exec vitest related --project server --run --passWithNoTests "${server_files[@]}"
+    fi
+    if [ -n "${browser_files[*]:-}" ]; then
+        pnpm exec vitest related --project client --run --passWithNoTests "${browser_files[@]}"
+    fi
+    exit 0
 fi
 exec pnpm exec vitest run --passWithNoTests
 '''

@@ -26,6 +26,8 @@ public class AppFixture : AppFixture<Program>, IAsyncLifetime
     private string _connectionString = string.Empty;
     private string _redisConnectionString = string.Empty;
 
+    public Task<TestDatabase> CreateDatabaseAsync(string prefix, CancellationToken ct) => TestDatabase.CreateAsync(_connectionString, prefix, ct);
+
     protected override async ValueTask PreSetupAsync()
     {
         // Start PostgreSQL TestContainer
