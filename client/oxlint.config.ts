@@ -1,18 +1,14 @@
-import svelteRecommended from "eslint-plugin-svelte/lib/configs/flat/recommended.js";
-import { svelteRules } from "@rsvelte/rsvelte/eslint-plugin/rules-by-scope";
-
-const recommendedSvelteRules = Object.fromEntries(
-	Object.entries(Object.assign({}, ...svelteRecommended.map((config) => config.rules ?? {}))).filter(([name]) => name in svelteRules)
-);
-
 export default {
 	env: {
 		browser: true,
 		node: true,
 	},
 	ignorePatterns: ["src/lib/api/generated/**", "src/lib/api/remote/**", "src/lib/server/api/generated/**"],
+	categories: {
+		suspicious: "warn",
+		perf: "warn",
+	},
 	rules: {
-		...recommendedSvelteRules,
 		"no-undef": "off",
 		"no-unused-vars": [
 			"error",
@@ -29,6 +25,13 @@ export default {
 			},
 		],
 		"@typescript-eslint/no-explicit-any": "error",
+		"svelte/no-at-html-tags": "error",
+		"svelte/no-inspect": "warn",
+		"svelte/no-inner-declarations": "error",
 		"svelte/no-top-level-browser-globals": "error",
+		"svelte/no-useless-children-snippet": "error",
+		"svelte/no-useless-mustaches": "error",
+		"svelte/prefer-writable-derived": "error",
+		"svelte/require-each-key": "error",
 	},
 };
