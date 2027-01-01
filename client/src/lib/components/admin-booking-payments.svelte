@@ -119,10 +119,9 @@
 	{#if history.isPending}
 		<p role="status">Loading payment details...</p>
 	{:else if history.isError}
-		<Alert.Root variant="destructive"
-			><Alert.Title>Unable to load payments</Alert.Title><Alert.Description>{paymentErrorMessage(history.error, "Refresh to try again.")}</Alert.Description
-			></Alert.Root
-		>
+		<Alert.Root variant="destructive">
+			<Alert.Title>Unable to load payments</Alert.Title><Alert.Description>{paymentErrorMessage(history.error, "Refresh to try again.")}</Alert.Description>
+		</Alert.Root>
 		<Button variant="outline" disabled={busy || history.isFetching} onclick={() => refresh()}>Retry</Button>
 	{:else if history.data}
 		<BookingPaymentDetails

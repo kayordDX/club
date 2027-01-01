@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
-FROM node:24-slim AS deps
+FROM node:26-slim AS deps
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@11.19.0 --activate
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm install --prod --frozen-lockfile
 
-FROM node:24-slim AS build
+FROM node:26-slim AS build
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@11.19.0 --activate
 
@@ -29,7 +29,7 @@ COPY . .
 # QEMU emulation where it runs an order of magnitude slower.
 RUN NODE_OPTIONS=--max_old_space_size=4096 pnpm build
 
-FROM node:24-slim AS runtime
+FROM node:26-slim AS runtime
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules

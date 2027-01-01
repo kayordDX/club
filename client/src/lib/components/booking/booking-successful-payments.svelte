@@ -37,11 +37,11 @@
 			<div class="overflow-x-auto">
 				<Table.Root>
 					<Table.Header>
-						<Table.Row
-							><Table.Head>Date</Table.Head><Table.Head>Method / provider</Table.Head><Table.Head>Reference</Table.Head><Table.Head class="text-right"
-								>Amount</Table.Head
-							></Table.Row
-						>
+						<Table.Row>
+							<Table.Head>Date</Table.Head><Table.Head>Method / provider</Table.Head><Table.Head>Reference</Table.Head><Table.Head class="text-right">
+								Amount
+							</Table.Head>
+						</Table.Row>
 					</Table.Header>
 					<Table.Body>
 						{#each payments as payment (payment.id)}
@@ -54,9 +54,9 @@
 						{/each}
 					</Table.Body>
 					<Table.Footer>
-						<Table.Row
-							><Table.Cell colspan={3}>Amount paid</Table.Cell><Table.Cell class="text-right">{formatCurrency(history.data!.amountPaid)}</Table.Cell></Table.Row
-						>
+						<Table.Row>
+							<Table.Cell colspan={3}>Amount paid</Table.Cell><Table.Cell class="text-right">{formatCurrency(history.data!.amountPaid)}</Table.Cell>
+						</Table.Row>
 					</Table.Footer>
 				</Table.Root>
 			</div>

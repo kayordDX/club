@@ -196,9 +196,9 @@
 				{/if}
 				<div class="flex items-center gap-3">
 					<span class="text-muted-foreground text-sm">Total: {state.incompletePreview ? "Awaiting corrections" : formatCurrency(state.totalPrice)}</span>
-					<Button type="submit" disabled={isSubmitting || state.incompletePreview || state.overCapacity || state.optionsLoading}
-						>{isSubmitting ? submittingLabel : submitLabel}</Button
-					>
+					<Button type="submit" disabled={isSubmitting || state.incompletePreview || state.overCapacity || state.optionsLoading}>
+						{isSubmitting ? submittingLabel : submitLabel}
+					</Button>
 				</div>
 			</Card.Footer>
 		</fieldset>

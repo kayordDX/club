@@ -81,46 +81,23 @@ outputs = []
 output = "summary"
 
 [tasks."check:client:format"]
-description = "Check client formatting with Prettier"
-run = "pnpm --dir client exec prettier --check . --cache"
+description = "Check client formatting with rsvelte (oxfmt)"
+run = "pnpm --dir client exec rsvelte format --check"
 sources = ["client/**"]
 outputs = []
 output = "summary"
 
 [tasks."check:client:lint"]
-description = "Lint changed client files"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-cd client
-if [ "${MISE_AFFECTED:-}" = 1 ]; then
-    files=()
-    while IFS= read -r file; do
-        files+=("$file")
-    done < <(
-        {
-            git -C .. diff --name-only --diff-filter=ACMR "$MISE_AFFECTED_BASE" -- client
-            git -C .. ls-files --others --exclude-standard -- client
-        } | grep -E '^client/.*\.(js|mjs|cjs|ts|svelte)$' \
-          | grep -Ev '^client/(src/lib/api/generated|src/lib/api/remote|src/lib/server/api/generated)/' \
-          | sed 's#^client/##' | sort -u || true
-    )
-    if [ "${files[*]:-}" = "" ]; then
-        echo "No changed lintable client files."
-        exit 0
-    fi
-    exec pnpm exec eslint "${files[@]}"
-fi
-exec pnpm exec eslint .
-'''
-sources = ["client/**/*.js", "client/**/*.mjs", "client/**/*.cjs", "client/**/*.ts", "client/**/*.svelte", "client/*.js", "client/*.mjs", "client/*.cjs", "client/*.ts"]
+description = "Lint client with rsvelte (oxlint)"
+run = "pnpm --dir client exec rsvelte lint"
+sources = ["client/**/*.js", "client/**/*.mjs", "client/**/*.cjs", "client/**/*.ts", "client/**/*.svelte", "client/*.js", "client/*.mjs", "client/*.cjs", "client/*.ts", "client/.oxlintrc.json"]
 outputs = []
 output = "summary"
 
 [tasks."check:client:typecheck"]
-description = "Type-check client with svelte-check"
+description = "Type-check client with rsvelte"
 depends = ["sync-client"]
-run = "pnpm --dir client exec svelte-check --tsconfig ./tsconfig.json"
+run = "pnpm --dir client exec rsvelte typecheck"
 sources = [
     "client/**/*.svelte",
     "client/**/*.ts",
@@ -130,6 +107,7 @@ sources = [
     "client/tsconfig.json",
     "client/package.json",
     "client/pnpm-lock.yaml",
+    "client/vite.config.ts",
 ]
 outputs = []
 output = "summary"

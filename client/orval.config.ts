@@ -12,7 +12,7 @@ export default defineConfig({
 			workspace: "./src/lib/api/generated",
 			target: "api.ts",
 			client: "fetch",
-			prettier: true,
+			prettier: false,
 			headers: false,
 			clean: true,
 			// Mutator deliberately omitted: generated fetch functions are dead code.
@@ -26,7 +26,7 @@ export default defineConfig({
 			workspace: "./src/lib/server/api/generated",
 			target: "server.ts",
 			client: "fetch",
-			prettier: true,
+			prettier: false,
 			headers: false,
 			clean: true,
 			override: {
@@ -48,7 +48,7 @@ export default defineConfig({
 			workspace: "./src/lib/server/api/schemas",
 			target: "schemas.ts",
 			client: "zod",
-			prettier: true,
+			prettier: false,
 			headers: false,
 			clean: true,
 		},

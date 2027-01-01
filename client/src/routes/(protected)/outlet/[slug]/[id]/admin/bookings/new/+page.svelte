@@ -177,37 +177,41 @@
 	</div>
 
 	{#if !slotId || !date}
-		<Alert.Root variant="destructive"
-			><Alert.Title>Slot information missing</Alert.Title><Alert.Description
-				>Start booking creation from an available slot in the facility schedule.</Alert.Description
-			></Alert.Root
-		>
+		<Alert.Root variant="destructive">
+			<Alert.Title>Slot information missing</Alert.Title><Alert.Description>
+				Start booking creation from an available slot in the facility schedule.
+			</Alert.Description>
+		</Alert.Root>
 	{:else}
 		<Card.Root>
-			<Card.Header
-				><Card.Title>Booking owner</Card.Title><Card.Description>Search by the customer's registered email or phone number.</Card.Description></Card.Header
-			>
+			<Card.Header>
+				<Card.Title>Booking owner</Card.Title><Card.Description>Search by the customer's registered email or phone number.</Card.Description>
+			</Card.Header>
 			<Card.Content class="space-y-4">
 				<div class="flex gap-2" role="group" aria-label="Booking owner type">
 					<Button
 						variant={ownerMode === "customer" ? "default" : "outline"}
 						aria-pressed={ownerMode === "customer"}
 						disabled={createBooking.isPending || createdBookingId !== null}
-						onclick={() => changeOwnerMode("customer")}>Existing customer</Button
+						onclick={() => changeOwnerMode("customer")}
 					>
+						Existing customer
+					</Button>
 					<Button
 						variant={ownerMode === "guest" ? "default" : "outline"}
 						aria-pressed={ownerMode === "guest"}
 						disabled={createBooking.isPending || createdBookingId !== null}
-						onclick={() => changeOwnerMode("guest")}>Guest</Button
+						onclick={() => changeOwnerMode("guest")}
 					>
+						Guest
+					</Button>
 				</div>
 				{#if selectedGuest}
 					<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
 						<div>
-							<span class="font-medium">{selectedGuest.guestName}</span><span class="text-muted-foreground ml-2"
-								>Guest · {selectedGuest.guestEmail ?? selectedGuest.guestPhone ?? "No contact details"}</span
-							>
+							<span class="font-medium">{selectedGuest.guestName}</span><span class="text-muted-foreground ml-2">
+								Guest · {selectedGuest.guestEmail ?? selectedGuest.guestPhone ?? "No contact details"}
+							</span>
 						</div>
 						<Button variant="outline" size="sm" onclick={clearCustomer} disabled={createBooking.isPending || createdBookingId !== null}>Change guest</Button>
 					</div>
@@ -222,9 +226,9 @@
 				{:else if selectedCustomer}
 					<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
 						<div class="flex items-center gap-2">
-							<UserRoundCheckIcon class="size-4" /><span class="font-medium">{customerName}</span><span class="text-muted-foreground"
-								>{selectedCustomer.email ?? selectedCustomer.phoneNumber}</span
-							>
+							<UserRoundCheckIcon class="size-4" /><span class="font-medium">{customerName}</span><span class="text-muted-foreground">
+								{selectedCustomer.email ?? selectedCustomer.phoneNumber}
+							</span>
 						</div>
 						<Button variant="outline" size="sm" onclick={clearCustomer}><XIcon class="size-4" />Choose another</Button>
 					</div>
@@ -239,14 +243,14 @@
 								class="pl-9"
 							/>
 						</div>
-						<Button onclick={chooseCustomer} disabled={!searchIsSettled || !customerLookup.data || customerLookup.isFetching}
-							><SearchIcon class="size-4" />Select customer</Button
-						>
+						<Button onclick={chooseCustomer} disabled={!searchIsSettled || !customerLookup.data || customerLookup.isFetching}>
+							<SearchIcon class="size-4" />Select customer
+						</Button>
 					</div>
 					{#if customerLookup.isFetching}<p class="text-muted-foreground text-sm">Searching registered customers…</p>
-					{:else if searchIsSettled && customerSearch && customerLookup.isError}<Alert.Root variant="destructive"
-							><Alert.Title>Customer search failed</Alert.Title><Alert.Description>{customerLookup.error.message}</Alert.Description></Alert.Root
-						>
+					{:else if searchIsSettled && customerSearch && customerLookup.isError}<Alert.Root variant="destructive">
+							<Alert.Title>Customer search failed</Alert.Title><Alert.Description>{customerLookup.error.message}</Alert.Description>
+						</Alert.Root>
 					{:else if searchIsSettled && customerSearch && customerLookup.data === null}<p class="text-muted-foreground text-sm">
 							No registered customer found. Check the email or phone number.
 						</p>
@@ -254,12 +258,15 @@
 							variant="outline"
 							class="flex h-auto w-full max-w-2xl items-center justify-between p-3 text-left"
 							onclick={chooseCustomer}
-							><span
-								>{[customerLookup.data.firstName, customerLookup.data.lastName].filter(Boolean).join(" ") || "Registered customer"}<span
-									class="text-muted-foreground ml-2">{customerLookup.data.email ?? customerLookup.data.phoneNumber}</span
-								></span
-							><span class="text-sm">Select</span></Button
-						>{/if}
+						>
+							<span>
+								{[customerLookup.data.firstName, customerLookup.data.lastName].filter(Boolean).join(" ") || "Registered customer"}<span
+									class="text-muted-foreground ml-2"
+								>
+									{customerLookup.data.email ?? customerLookup.data.phoneNumber}
+								</span>
+							</span><span class="text-sm">Select</span>
+						</Button>{/if}
 				{/if}
 			</Card.Content>
 		</Card.Root>
@@ -270,22 +277,24 @@
 				<Alert.Description>{recoveryError || "Opening admin booking details…"}</Alert.Description>
 				{#if recoveryError}<Button
 						onclick={() => openCreatedBooking().catch(() => (recoveryError = "Unable to open booking details. Retry or use the bookings list."))}
-						>Open booking details</Button
-					><Button variant="outline" href={scheduleHref}>Back to schedule</Button><Button variant="outline" href={bookingsHref}>Back to bookings</Button>{/if}
+					>
+						Open booking details
+					</Button><Button variant="outline" href={scheduleHref}>Back to schedule</Button><Button variant="outline" href={bookingsHref}>
+						Back to bookings
+					</Button>{/if}
 			</Alert.Root>
 		{:else if hasOwner}
-			{#if options.isError}<Alert.Root variant="destructive"
-					><Alert.Title>Booking options unavailable</Alert.Title><Alert.Description>{options.error.message}</Alert.Description></Alert.Root
-				>
+			{#if options.isError}<Alert.Root variant="destructive">
+					<Alert.Title>Booking options unavailable</Alert.Title><Alert.Description>{options.error.message}</Alert.Description>
+				</Alert.Root>
 			{:else if options.isPending || !options.data}<p class="text-muted-foreground">Loading this customer's eligible contracts and extras…</p>
-			{:else if options.data.contracts.length === 0}<Alert.Root variant="destructive"
-					><Alert.Title>No eligible contracts</Alert.Title><Alert.Description>This customer has no eligible contracts for the selected slot.</Alert.Description
-					></Alert.Root
-				>
+			{:else if options.data.contracts.length === 0}<Alert.Root variant="destructive">
+					<Alert.Title>No eligible contracts</Alert.Title><Alert.Description>This customer has no eligible contracts for the selected slot.</Alert.Description>
+				</Alert.Root>
 			{:else}
-				{#if createError}<Alert.Root variant="destructive"
-						><Alert.Title>Booking not created</Alert.Title><Alert.Description>{createError}</Alert.Description></Alert.Root
-					>{/if}
+				{#if createError}<Alert.Root variant="destructive">
+						<Alert.Title>Booking not created</Alert.Title><Alert.Description>{createError}</Alert.Description>
+					</Alert.Root>{/if}
 				{#key `${facilityId}:${slotId}:${date}:${slotCount}:${selectedCustomer?.userId ?? JSON.stringify(selectedGuest)}:${JSON.stringify(options.data)}`}
 					<AdminBookingForm
 						title="Booking details"

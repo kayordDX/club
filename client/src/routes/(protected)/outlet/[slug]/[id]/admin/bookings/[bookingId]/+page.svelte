@@ -111,17 +111,19 @@
 	<div class="flex flex-wrap items-start justify-between gap-4">
 		<PageHeading title={editing ? "Edit booking" : "Booking"} description={`Booking #${bookingId} · Facility management`} icon={BookIcon} />
 		<div class="flex flex-wrap gap-2">
-			<Button href={listHref} disabled={update.isPending || paymentBusy || refreshing} variant="outline"
-				><ChevronLeftIcon class="size-4" />Back to bookings</Button
-			>
+			<Button href={listHref} disabled={update.isPending || paymentBusy || refreshing} variant="outline">
+				<ChevronLeftIcon class="size-4" />Back to bookings
+			</Button>
 			{#if !editing}
 				<Button
 					disabled={busy || !slotId}
 					onclick={() => {
 						saveError = "";
 						editing = true;
-					}}><PencilIcon class="size-4" />Edit booking</Button
+					}}
 				>
+					<PencilIcon class="size-4" />Edit booking
+				</Button>
 			{/if}
 		</div>
 	</div>

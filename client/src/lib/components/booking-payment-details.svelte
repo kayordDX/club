@@ -86,18 +86,18 @@
 	<div class="overflow-x-auto">
 		<Table.Root>
 			<Table.Header>
-				<Table.Row
-					><Table.Head>Date</Table.Head><Table.Head>Method / provider</Table.Head><Table.Head>Status</Table.Head><Table.Head>Amount</Table.Head></Table.Row
-				>
+				<Table.Row>
+					<Table.Head>Date</Table.Head><Table.Head>Method / provider</Table.Head><Table.Head>Status</Table.Head><Table.Head>Amount</Table.Head>
+				</Table.Row>
 			</Table.Header>
 			<Table.Body>
 				{#each balance.payments as payment (payment.id)}
 					<Table.Row>
 						<Table.Cell>{formatDateTime(payment.paymentStatusDate)}</Table.Cell>
-						<Table.Cell
-							>{payment.paymentType} / {payment.providerName}
-							<div class="text-muted-foreground text-xs">{payment.transactionId}</div></Table.Cell
-						>
+						<Table.Cell>
+							{payment.paymentType} / {payment.providerName}
+							<div class="text-muted-foreground text-xs">{payment.transactionId}</div>
+						</Table.Cell>
 						<Table.Cell>{payment.paymentStatus}</Table.Cell><Table.Cell>{formatCurrency(payment.amount)}</Table.Cell>
 					</Table.Row>
 				{/each}

@@ -91,7 +91,8 @@ it("selects the existing customer, defaults to Confirmed, and fetches owner-auth
 	await browserPage.getByRole("button", { name: "Contract" }).click();
 	await expect.element(browserPage.getByRole("option", { name: "Visitor Standard - R 100.00" })).toBeVisible();
 	const optionsQuery = mocks.options.find((item) => (item.queryKey as string[])[0] === "admin-booking-options");
-	await (optionsQuery?.queryFn as () => Promise<unknown>)();
+	if (!optionsQuery) throw new Error("Expected admin-booking-options query");
+	await (optionsQuery.queryFn as () => Promise<unknown>)();
 	const { adminBookingGetOptions } = await import("#lib/api/remote/admin.remote.js");
 	const { slotGetContracts } = await import("#lib/api/remote/slot.remote.js");
 	expect(adminBookingGetOptions).toHaveBeenCalledWith({ facilityId: 7, params: { slotId: "slot-1", userId: "customer-user-id" } });
@@ -127,7 +128,8 @@ it("creates a guest booking without an account or contact details at public rate
 	await expect.element(browserPage.getByLabelText("Email (optional)", { exact: true })).toHaveValue("");
 	await expect.element(browserPage.getByRole("button", { name: "Me", exact: true })).not.toBeInTheDocument();
 	const query = mocks.options.find((item) => (item.queryKey as string[])[0] === "admin-booking-options");
-	await (query?.queryFn as () => Promise<unknown>)();
+	if (!query) throw new Error("Expected admin-booking-options query");
+	await (query.queryFn as () => Promise<unknown>)();
 	const { adminBookingGetOptions } = await import("#lib/api/remote/admin.remote.js");
 	expect(adminBookingGetOptions).toHaveBeenCalledWith({ facilityId: 7, params: { slotId: "slot-1" } });
 	await browserPage.getByRole("button", { name: "Contract", exact: true }).click();

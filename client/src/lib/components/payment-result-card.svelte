@@ -69,24 +69,24 @@
 	<Card.Content class="flex flex-col items-center gap-4 py-12">
 		{#if outcome === "failure"}<CircleXIcon class="size-16 text-red-500" />
 		{:else if outcome === "cancelled"}<CircleSlashIcon class="size-16 text-amber-500" />{/if}
-		<Card.Title class="text-2xl"
-			>{outcome === "failure"
+		<Card.Title class="text-2xl">
+			{outcome === "failure"
 				? "Payment Failed"
 				: outcome === "cancelled"
 					? "Payment Cancelled"
 					: currentBalance?.isPaid
 						? "Booking fully paid"
-						: "Payment received"}</Card.Title
-		>
-		<Card.Description
-			>{outcome === "success"
+						: "Payment received"}
+		</Card.Title>
+		<Card.Description>
+			{outcome === "success"
 				? currentBalance
 					? paymentMessage(currentBalance.isPaid, currentBalance.amountOutstanding)
 					: "Check your booking for the latest payment status and remaining balance."
 				: outcome === "failure"
 					? "Something went wrong while processing your payment. Check the latest payment history before trying again."
-					: "Your payment was cancelled. Check the latest booking status and available balance before trying again."}</Card.Description
-		>
+					: "Your payment was cancelled. Check the latest booking status and available balance before trying again."}
+		</Card.Description>
 		{#if error}<p class="text-muted-foreground max-w-xs text-xs">{error}</p>{/if}
 		{#if transactionId}<p class="text-muted-foreground text-xs">Transaction ID: {transactionId}</p>{/if}
 		{#if checking}<p role="status">Checking payment and remaining balance...</p>
