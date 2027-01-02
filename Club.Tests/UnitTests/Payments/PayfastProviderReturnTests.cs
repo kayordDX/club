@@ -12,10 +12,7 @@ public class PayfastProviderReturnTests
     public async Task ProcessPaymentAsync_RoutesReturnThroughBackendResultEndpoint()
     {
         // Arrange
-        var httpContext = new DefaultHttpContext();
-        httpContext.Request.Scheme = "http";
-        httpContext.Request.Host = new HostString("localhost", 5000);
-        var provider = PayfastTestHelpers.CreateProvider(httpContext);
+        var provider = PayfastTestHelpers.CreateProvider();
 
         // Act
         var response = await provider.ProcessPaymentAsync(
@@ -41,6 +38,31 @@ public class PayfastProviderReturnTests
     }
 
     [Fact]
+    public async Task ProcessPaymentAsync_UsesConfiguredPublicBaseUrlInsteadOfInternalRequestHost()
+    {
+        // Arrange - production BFF calls the API on its internal host, but shoppers and PayFast must
+        // see callback and form URLs on the configured public app origin.
+        var provider = PayfastTestHelpers.CreateProvider(publicBaseUrl: "https://club.example.com");
+
+        // Act
+        var response = await provider.ProcessPaymentAsync(
+            new PaymentRequest
+            {
+                Amount = 100m,
+                Currency = "ZAR",
+                TransactionId = "txn-123",
+                Description = "Booking #1",
+            },
+            CancellationToken.None
+        );
+
+        // Assert
+        Assert.True(response.Success);
+        Assert.Equal("https://club.example.com/payment/result/payfast?merchantTransactionId=txn-123", response.FormFields!["return_url"]);
+        Assert.Equal("https://club.example.com/payment/form/payfast/txn-123", response.RedirectUrl);
+    }
+
+    [Fact]
     public async Task ProcessPaymentAsync_CancellationPreservesConfiguredQueryAndFragment_AndEscapesTransaction()
     {
         var context = new DefaultHttpContext();
@@ -48,7 +70,7 @@ public class PayfastProviderReturnTests
         context.Request.Host = new HostString("club.example");
         var options = PayfastTestHelpers.SandboxOptions();
         options.CancelUrl = "https://club.example/payment/cancelled?source=provider#result";
-        var provider = PayfastTestHelpers.CreateProvider(context, options);
+        var provider = PayfastTestHelpers.CreateProvider(options);
         var response = await provider.ProcessPaymentAsync(
             new PaymentRequest
             {
@@ -79,7 +101,7 @@ public class PayfastProviderReturnTests
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Method = "GET";
         httpContext.Request.QueryString = new QueryString("?" + string.Join("&", fields.Select(kvp => $"{kvp.Key}={kvp.Value}")));
-        var provider = PayfastTestHelpers.CreateProvider(httpContext);
+        var provider = PayfastTestHelpers.CreateProvider();
 
         // Act
         var result = await provider.ProcessResponseAsync(httpContext);
@@ -89,6 +111,8 @@ public class PayfastProviderReturnTests
         Assert.Equal("txn-123", result.TransactionId);
         Assert.Equal("COMPLETE", result.Status);
         Assert.Equal("payment.captured", result.EventType);
+        Assert.Equal(100m, result.Amount);
+        Assert.Equal("ZAR", result.Currency);
     }
 
     [Fact]
@@ -107,7 +131,7 @@ public class PayfastProviderReturnTests
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Method = "GET";
         httpContext.Request.QueryString = new QueryString("?" + string.Join("&", fields.Select(kvp => $"{kvp.Key}={kvp.Value}")));
-        var provider = PayfastTestHelpers.CreateProvider(httpContext);
+        var provider = PayfastTestHelpers.CreateProvider();
 
         // Act
         var result = await provider.ProcessResponseAsync(httpContext);
@@ -125,7 +149,7 @@ public class PayfastProviderReturnTests
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Method = "GET";
         httpContext.Request.QueryString = new QueryString("?m_payment_id=txn-123&payment_status=COMPLETE&signature=not-a-valid-signature");
-        var provider = PayfastTestHelpers.CreateProvider(httpContext);
+        var provider = PayfastTestHelpers.CreateProvider();
 
         // Act
         var result = await provider.ProcessResponseAsync(httpContext);
@@ -143,7 +167,7 @@ public class PayfastProviderReturnTests
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Method = "GET";
         httpContext.Request.QueryString = new QueryString("?merchantTransactionId=txn-123");
-        var provider = PayfastTestHelpers.CreateProvider(httpContext, PayfastTestHelpers.SandboxOptions());
+        var provider = PayfastTestHelpers.CreateProvider(PayfastTestHelpers.SandboxOptions());
 
         // Act
         var result = await provider.ProcessResponseAsync(httpContext);
@@ -163,7 +187,28 @@ public class PayfastProviderReturnTests
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Method = "GET";
         httpContext.Request.QueryString = new QueryString("?merchantTransactionId=txn-123");
-        var provider = PayfastTestHelpers.CreateProvider(httpContext, PayfastTestHelpers.ProductionOptions());
+        var provider = PayfastTestHelpers.CreateProvider(PayfastTestHelpers.ProductionOptions());
+
+        // Act
+        var result = await provider.ProcessResponseAsync(httpContext);
+
+        // Assert
+        Assert.False(result.Success);
+        Assert.Equal("Missing signature in ITN payload.", result.Metadata?["error"]);
+    }
+
+    [Fact]
+    public async Task ProcessResponseAsync_GetReturnWithoutSignature_SandboxOutsideDevOrTest_IsRejected()
+    {
+        // Arrange - even if sandbox credentials are configured, production must never settle from an
+        // unsigned browser redirect.
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Method = "GET";
+        httpContext.Request.QueryString = new QueryString("?merchantTransactionId=txn-123");
+        var provider = PayfastTestHelpers.CreateProvider(
+            PayfastTestHelpers.SandboxOptions(),
+            environmentName: Microsoft.Extensions.Hosting.Environments.Production
+        );
 
         // Act
         var result = await provider.ProcessResponseAsync(httpContext);
@@ -193,7 +238,7 @@ public class PayfastProviderReturnTests
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Method = "GET";
         httpContext.Request.QueryString = new QueryString("?" + string.Join("&", fields.Select(kvp => $"{kvp.Key}={kvp.Value}")));
-        var provider = PayfastTestHelpers.CreateProvider(httpContext, PayfastTestHelpers.SandboxOptions());
+        var provider = PayfastTestHelpers.CreateProvider(PayfastTestHelpers.SandboxOptions());
 
         // Act
         var result = await provider.ProcessResponseAsync(httpContext);

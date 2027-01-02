@@ -69,6 +69,8 @@ if (keycloak is not null)
         .WithEnvironment("Keycloak__Issuer", $"{keycloak.GetEndpoint("http")}/realms/kayord");
 }
 
+api = api.WithEnvironment("Payment__PublicBaseUrl", api.GetEndpoint("http"));
+
 // Wire the frontend's reference to the API and Keycloak (after both are declared)
 web = web.WithReference(api).WaitFor(api).WithEnvironment("API_URL", api.GetEndpoint("http")).WithEnvironment("APP_URL", web.GetEndpoint("http"));
 web = keycloak is not null

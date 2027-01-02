@@ -7,14 +7,6 @@ namespace UnitTests.Payments;
 
 public class PayfastProviderRecurringTests
 {
-    private static HttpContext CreateHttpContext()
-    {
-        var httpContext = new DefaultHttpContext();
-        httpContext.Request.Scheme = "http";
-        httpContext.Request.Host = new HostString("localhost", 5000);
-        return httpContext;
-    }
-
     private static PaymentRequest CreateRequest(PaymentRecurring? recurring)
     {
         return new PaymentRequest
@@ -31,7 +23,7 @@ public class PayfastProviderRecurringTests
     public async Task ProcessPaymentAsync_WithRecurring_AppendsSubscriptionFields()
     {
         // Arrange
-        var provider = PayfastTestHelpers.CreateProvider(CreateHttpContext());
+        var provider = PayfastTestHelpers.CreateProvider();
         var request = CreateRequest(
             new PaymentRecurring
             {
@@ -59,7 +51,7 @@ public class PayfastProviderRecurringTests
     {
         // Arrange
         var options = PayfastTestHelpers.SandboxOptions();
-        var provider = PayfastTestHelpers.CreateProvider(CreateHttpContext(), options);
+        var provider = PayfastTestHelpers.CreateProvider(options);
         var request = CreateRequest(
             new PaymentRecurring
             {
@@ -87,7 +79,7 @@ public class PayfastProviderRecurringTests
     public async Task ProcessPaymentAsync_WithRecurring_DefaultsRecurringAmountAndBillingDate()
     {
         // Arrange - omit the optional recurring amount and billing date.
-        var provider = PayfastTestHelpers.CreateProvider(CreateHttpContext());
+        var provider = PayfastTestHelpers.CreateProvider();
         var request = CreateRequest(new PaymentRecurring { Frequency = PaymentFrequencyEnum.Quarterly, Cycles = 4 });
 
         // Act
@@ -103,7 +95,7 @@ public class PayfastProviderRecurringTests
     public async Task ProcessPaymentAsync_WithoutRecurring_DoesNotAddSubscriptionFields()
     {
         // Arrange - a once-off payment (the existing behaviour) must be completely unaffected.
-        var provider = PayfastTestHelpers.CreateProvider(CreateHttpContext());
+        var provider = PayfastTestHelpers.CreateProvider();
         var request = CreateRequest(recurring: null);
 
         // Act

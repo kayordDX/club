@@ -2,9 +2,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Web;
+using Club.Common.Config;
 using Club.Common.Payments;
 using Club.Common.Payments.Provider.Payfast;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace UnitTests.Payments;
 
@@ -36,9 +40,18 @@ internal static class PayfastTestHelpers
             NotifyUrl = "http://localhost:5000/payment/result/payfast",
         };
 
-    public static PayfastProvider CreateProvider(HttpContext httpContext, PayfastOptions? options = null)
+    public static PayfastProvider CreateProvider(
+        PayfastOptions? options = null,
+        string publicBaseUrl = "http://localhost:5000",
+        string environmentName = "Development"
+    )
     {
-        return new PayfastProvider(new FakeOptionsAccessor(options ?? SandboxOptions()), new FakeHttpContextAccessor(httpContext), new HttpClient());
+        return new PayfastProvider(
+            new FakeOptionsAccessor(options ?? SandboxOptions()),
+            new HttpClient(),
+            Options.Create(new PaymentConfig { PublicBaseUrl = publicBaseUrl }),
+            new FakeHostEnvironment(environmentName)
+        );
     }
 
     // Independent re-implementation of PayfastProvider.CalculateSignature so a test verifies the real
@@ -64,8 +77,11 @@ internal static class PayfastTestHelpers
         public Task<PayfastOptions?> GetAsync(CancellationToken ct) => Task.FromResult<PayfastOptions?>(options);
     }
 
-    private sealed class FakeHttpContextAccessor(HttpContext httpContext) : IHttpContextAccessor
+    private sealed class FakeHostEnvironment(string environmentName) : IHostEnvironment
     {
-        public HttpContext? HttpContext { get; set; } = httpContext;
+        public string EnvironmentName { get; set; } = environmentName;
+        public string ApplicationName { get; set; } = "UnitTests";
+        public string ContentRootPath { get; set; } = string.Empty;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 }

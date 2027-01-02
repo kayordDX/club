@@ -5,7 +5,7 @@
 import { query, command } from "$app/server";
 import { z } from "zod";
 import * as api from "#lib/server/api/generated/payment.js";
-import { PaymentCheckoutBody, PaymentInitiateBody, PaymentVoucherBody } from "#lib/server/api/schemas/payment.js";
+import { PaymentInitiateBody, PaymentVoucherBody } from "#lib/server/api/schemas/payment.js";
 
 export const paymentVouchers = query(z.number().int(), async (bookingId) => api.paymentVouchers(bookingId));
 export const paymentVoucher = command(PaymentVoucherBody, async (body) => api.paymentVoucher(body));
@@ -15,7 +15,4 @@ export const paymentInitiate = command(PaymentInitiateBody, async (body) => api.
 export const paymentGetBooking = query(z.number().int(), async (bookingId) => api.paymentGetBooking(bookingId));
 export const paymentForm = query(z.object({ provider: z.string(), transactionId: z.string() }), async ({ provider, transactionId }) =>
 	api.paymentForm(provider, transactionId)
-);
-export const paymentCheckout = command(z.object({ provider: z.string(), body: PaymentCheckoutBody }), async ({ provider, body }) =>
-	api.paymentCheckout(provider, body)
 );

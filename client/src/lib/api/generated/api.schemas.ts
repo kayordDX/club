@@ -246,36 +246,6 @@ export interface BookingPaymentDTO {
 	payments: PaymentDTO[];
 }
 
-/**
- * @nullable
- */
-export type PaymentCheckoutResponseFormFields = { [key: string]: string } | null;
-
-export interface PaymentCheckoutResponse {
-	success: boolean;
-	transactionId: string;
-	/** @nullable */
-	providerReference?: string | null;
-	/** @nullable */
-	redirectUrl?: string | null;
-	/** @nullable */
-	formActionUrl?: string | null;
-	/** @nullable */
-	formFields?: PaymentCheckoutResponseFormFields;
-	/** @nullable */
-	status?: string | null;
-	/** @nullable */
-	errorMessage?: string | null;
-}
-
-export interface PaymentCheckoutRequest {
-	amount: number;
-	currency: string;
-	transactionId: string;
-	/** @nullable */
-	description?: string | null;
-}
-
 export interface OutletTypeDTO {
 	id: number;
 	name: string;

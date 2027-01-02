@@ -1,3 +1,4 @@
+using Club.Common.Config;
 using Club.Common.Payments;
 using Club.Data;
 using Club.Entities;
@@ -5,6 +6,7 @@ using Club.Features.Payment.Events;
 using Club.Services;
 using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Club.Features.Payment.Result;
 
@@ -104,7 +106,7 @@ internal static class PaymentResultHandler
                 );
             }
 
-            await PersistAndUpdateBookingAsync(httpContext, result, logger, ct);
+            await PersistAndUpdateBookingAsync(httpContext, result, providerName, logger, ct);
 
             if (payment is not null)
             {
@@ -123,8 +125,7 @@ internal static class PaymentResultHandler
 
             if (isGetRequest)
             {
-                var configuration = httpContext.RequestServices.GetRequiredService<IConfiguration>();
-                var frontendBaseUrl = configuration["Payment:FrontendBaseUrl"] ?? "http://localhost:5173";
+                var frontendBaseUrl = GetPaymentConfig(httpContext).FrontendBaseUrl;
 
                 // Verification may not echo an ID. Keep the known stored association for navigation,
                 // without treating an unverified return as settlement.
@@ -208,7 +209,13 @@ internal static class PaymentResultHandler
         }
     }
 
-    private static async Task PersistAndUpdateBookingAsync(HttpContext httpContext, PaymentResult result, ILogger logger, CancellationToken ct)
+    private static async Task PersistAndUpdateBookingAsync(
+        HttpContext httpContext,
+        PaymentResult result,
+        string providerName,
+        ILogger logger,
+        CancellationToken ct
+    )
     {
         var dbContext = httpContext.RequestServices.GetRequiredService<AppDbContext>();
 
@@ -239,6 +246,17 @@ internal static class PaymentResultHandler
         {
             logger.LogInformation("Payment '{TransactionId}' is already completed; skipping duplicate processing.", internalTransactionId);
             return;
+        }
+
+        if (!string.Equals(payment.ProviderName, providerName, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"Payment provider '{providerName}' does not match the stored provider '{payment.ProviderName}'.");
+
+        if (result.Success)
+        {
+            if (result.Amount is { } amount && amount != payment.Amount)
+                throw new InvalidOperationException($"Provider amount R{amount:F2} does not match the expected payment amount R{payment.Amount:F2}.");
+            if (!string.IsNullOrWhiteSpace(result.Currency) && !string.Equals(result.Currency, "ZAR", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Payment currency '{result.Currency}' is not supported.");
         }
 
         var bookingId = paymentBooking?.BookingId ?? 0;
@@ -363,8 +381,7 @@ internal static class PaymentResultHandler
         {
             // The shopper's browser lands here on the payment return — never surface raw JSON.
             // Redirect straight to the frontend failure page (with the reason) instead.
-            var configuration = context.RequestServices.GetRequiredService<IConfiguration>();
-            var frontendBaseUrl = configuration["Payment:FrontendBaseUrl"] ?? "http://localhost:5173";
+            var frontendBaseUrl = GetPaymentConfig(context).FrontendBaseUrl;
 
             var redirectUrl = $"{frontendBaseUrl.TrimEnd('/')}/payment/failure?error={Uri.EscapeDataString(error)}";
             if (transactionId is not null)
@@ -379,5 +396,10 @@ internal static class PaymentResultHandler
 
         context.Response.StatusCode = StatusCodes.Status400BadRequest;
         await context.Response.WriteAsJsonAsync(new { Success = false, Error = "Invalid webhook request." }, cancellationToken: ct);
+    }
+
+    private static PaymentConfig GetPaymentConfig(HttpContext context)
+    {
+        return context.RequestServices.GetRequiredService<IOptions<PaymentConfig>>().Value;
     }
 }

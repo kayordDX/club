@@ -118,6 +118,12 @@ credentials through the application's stored provider settings; production start
 not seed demo data or payment credentials. Never rotate the backend encryption key/salt
 without migrating the encrypted data first.
 
+The API sets `Payment:PublicBaseUrl` from `APP_URL` and uses that origin for payment form,
+shopper-return and callback URLs instead of the internal BFF hostname. Traefik publishes only
+`/payment/form/*` and `/payment/result/*` on the public host to `club-api:5000`; all other API
+paths stay private behind SvelteKit. Configure provider callback URLs on the same public origin,
+for example `https://club.example.com/payment/result/payfast` for the PayFast `notify_url`.
+
 ### Keycloak configuration
 
 Use the existing `kayord` realm or create a production realm. Do **not** blindly import

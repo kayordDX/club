@@ -3,15 +3,23 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Web;
+using Club.Common.Config;
 using Club.Services;
-using Microsoft.AspNetCore.Http.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace Club.Common.Payments.Provider.Payfast;
 
-public class PayfastProvider(IPaymentOptionsAccessor<PayfastOptions> optionsAccessor, IHttpContextAccessor httpContextAccessor, HttpClient httpClient)
-    : IPaymentProvider
+public class PayfastProvider(
+    IPaymentOptionsAccessor<PayfastOptions> optionsAccessor,
+    HttpClient httpClient,
+    IOptions<PaymentConfig> paymentConfig,
+    IHostEnvironment environment
+) : IPaymentProvider
 {
     private readonly HttpClient _httpClient = httpClient;
+    private readonly PaymentConfig _paymentConfig = paymentConfig.Value;
+    private readonly IHostEnvironment _environment = environment;
 
     public string ProviderName => "payfast";
 
@@ -21,21 +29,14 @@ public class PayfastProvider(IPaymentOptionsAccessor<PayfastOptions> optionsAcce
     {
         var options = await RequireOptionsAsync(ct);
 
-        var httpContext = httpContextAccessor.HttpContext!;
-
-        // Route the shopper's browser return (GET) through the API's result endpoint instead of
-        // the configured frontend page. The signed return fields are verified there and the
-        // booking is marked paid/confirmed before redirecting to the frontend success page — this
-        // keeps the status update working even when PayFast cannot deliver the server-to-server
-        // ITN (e.g. a localhost notify_url in a local POC). The ITN remains the authoritative
-        // capture notification on production deployments.
+        // Route the shopper's browser return (GET) through the API's public result endpoint instead
+        // of the configured frontend page. Payment URLs use the configured public base URL rather
+        // than Request.Host because production calls the API through the internal BFF hostname.
         //
         // Carry the transaction ID on the return URL itself: production PayFast appends its signed
         // fields to the return URL, but the sandbox simulator redirects back without any query
         // string, which previously made the payment unidentifiable on return.
-        var returnUrl =
-            UriHelper.BuildAbsolute(httpContext.Request.Scheme, httpContext.Request.Host, httpContext.Request.PathBase, "/payment/result/payfast")
-            + $"?merchantTransactionId={Uri.EscapeDataString(request.TransactionId)}";
+        var returnUrl = _paymentConfig.PublicUrl("/payment/result/payfast") + $"?merchantTransactionId={Uri.EscapeDataString(request.TransactionId)}";
 
         var fields = new List<KeyValuePair<string, string>>
         {
@@ -76,12 +77,7 @@ public class PayfastProvider(IPaymentOptionsAccessor<PayfastOptions> optionsAcce
         }
         allFields["signature"] = signature;
 
-        var redirectUrl = UriHelper.BuildAbsolute(
-            httpContext.Request.Scheme,
-            httpContext.Request.Host,
-            httpContext.Request.PathBase,
-            $"/payment/form/payfast/{request.TransactionId}"
-        );
+        var redirectUrl = _paymentConfig.PublicUrl($"/payment/form/payfast/{Uri.EscapeDataString(request.TransactionId)}");
 
         return new PaymentResponse
         {
@@ -138,10 +134,10 @@ public class PayfastProvider(IPaymentOptionsAccessor<PayfastOptions> optionsAcce
             if (!dataDict.TryGetValue("signature", out var receivedSignature) || string.IsNullOrEmpty(receivedSignature))
             {
                 // The PayFast sandbox simulator redirects the shopper back to the return URL without
-                // appending the signed fields. Accept a bare return only against the sandbox: it moves
-                // no real money, and the verified ITN remains the authoritative capture. Production
-                // returns are always signed, so a bare return there is still rejected.
-                if (isGetRequest && IsSandboxBaseUrl(options.BaseUrl))
+                // appending the signed fields. Accept a bare return only in Development/Testing against
+                // sandbox credentials: production returns are always signed and must never settle from
+                // an unsigned browser redirect.
+                if (isGetRequest && IsSandboxEnvironment() && IsSandboxBaseUrl(options.BaseUrl))
                 {
                     if (!dataDict.TryGetValue("merchantTransactionId", out var sandboxTransactionId) || string.IsNullOrEmpty(sandboxTransactionId))
                     {
@@ -210,12 +206,16 @@ public class PayfastProvider(IPaymentOptionsAccessor<PayfastOptions> optionsAcce
             var isCaptured =
                 paymentStatus.Equals("COMPLETE", StringComparison.OrdinalIgnoreCase) || paymentStatus.Equals("COMPLETED", StringComparison.OrdinalIgnoreCase);
 
+            var amount = ParseAmount(dataDict.GetValueOrDefault("amount_gross") ?? dataDict.GetValueOrDefault("amount"));
+
             return new PaymentResult
             {
                 Success = isCaptured,
                 TransactionId = transactionId,
                 EventType = MapPaymentStatusToEvent(paymentStatus),
                 Status = paymentStatus,
+                Amount = amount,
+                Currency = amount.HasValue ? dataDict.GetValueOrDefault("currency", "ZAR") : null,
                 Metadata = new Dictionary<string, string>(dataDict, StringComparer.Ordinal) { ["provider"] = ProviderName },
             };
         }
@@ -246,6 +246,13 @@ public class PayfastProvider(IPaymentOptionsAccessor<PayfastOptions> optionsAcce
     private static bool IsSandboxBaseUrl(string baseUrl)
     {
         return baseUrl.Contains("sandbox.payfast.co.za", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool IsSandboxEnvironment() => _environment.IsDevelopment() || _environment.IsEnvironment("Testing");
+
+    private static decimal? ParseAmount(string? value)
+    {
+        return decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) ? amount : null;
     }
 
     private async Task<bool> VerifyWithPayfastAsync(Dictionary<string, string> itnData, CancellationToken ct)

@@ -7,8 +7,6 @@
 import type {
 	BookingPaymentDTO,
 	BookingVoucherDTO,
-	PaymentCheckoutRequest,
-	PaymentCheckoutResponse,
 	PaymentInitiateRequest,
 	PaymentInitiateResponse,
 	PaymentVoucherRequest,
@@ -125,34 +123,5 @@ export const paymentForm = async (provider: string, transactionId: string, optio
 	return customServerInstance<void>(getPaymentFormUrl(provider, transactionId), {
 		...options,
 		method: "GET",
-	});
-};
-
-export const getPaymentCheckoutUrl = (provider: string) => {
-	return `/payment/checkout/${provider}`;
-};
-
-export const paymentCheckout = async (
-	provider: string,
-	paymentCheckoutRequest: PaymentCheckoutRequest,
-	options?: Parameters<typeof customServerInstance>[1]
-): Promise<PaymentCheckoutResponse> => {
-	const getHeaders = (h?: NonNullable<RequestInit["headers"]>): Record<string, string | readonly string[]> => {
-		if (!h) return {};
-		if (h instanceof Headers) return Object.fromEntries(h.entries());
-		if (Symbol.iterator in h) {
-			return Object.fromEntries(Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]));
-		}
-		const headers: Record<string, string | readonly string[]> = {};
-		for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-			if (value !== undefined) headers[name] = value;
-		}
-		return headers;
-	};
-	return customServerInstance<PaymentCheckoutResponse>(getPaymentCheckoutUrl(provider), {
-		...options,
-		method: "POST",
-		headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-		body: JSON.stringify(paymentCheckoutRequest),
 	});
 };

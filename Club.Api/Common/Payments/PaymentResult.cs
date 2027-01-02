@@ -6,5 +6,7 @@ public class PaymentResult
     public required string TransactionId { get; set; }
     public string? EventType { get; set; }
     public string? Status { get; set; }
+    public decimal? Amount { get; set; }
+    public string? Currency { get; set; }
     public Dictionary<string, string>? Metadata { get; set; }
 }

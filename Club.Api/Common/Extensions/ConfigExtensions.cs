@@ -10,6 +10,7 @@ public static class ConfigExtensions
         services.Configure<KeycloakConfig>(configuration.GetSection(KeycloakConfig.Key));
         services.Configure<EmailConfig>(configuration.GetSection("Email"));
         services.Configure<AppConfig>(configuration.GetSection("App"));
+        services.Configure<PaymentConfig>(configuration.GetSection(PaymentConfig.Key));
         return services;
     }
 }
