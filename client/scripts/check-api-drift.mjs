@@ -62,6 +62,27 @@ const snapshots = GENERATED_DIRS.map((dir) => {
 	return { dir, source, target, existed, map: existed ? snapshotMap(source) : new Map() };
 });
 
+let restored = false;
+function restoreSnapshots() {
+	if (restored) return;
+	restored = true;
+	for (const { source, target, existed } of snapshots) {
+		rmSync(source, { recursive: true, force: true });
+		if (existed && existsSync(target)) cpSync(target, source, { recursive: true });
+	}
+	rmSync(snapshotRoot, { recursive: true, force: true });
+}
+
+for (const [signal, code] of [
+	["SIGINT", 130],
+	["SIGTERM", 143],
+]) {
+	process.once(signal, () => {
+		restoreSnapshots();
+		process.exit(code);
+	});
+}
+
 try {
 	runStep("Generating types, transports, and schemas with orval", ["run", "api:orval"]);
 	runStep("Generating remote functions", ["run", "api:remote"]);
@@ -76,7 +97,9 @@ try {
 	if (drift.length) {
 		console.error("Generated client is out of sync with client/swagger.json:");
 		for (const item of drift) console.error(`  ${item}`);
-		console.error("Regenerate with `mise run api:generate` (requires a running API).");
+		console.error(
+			"Regenerate outputs from the checked-in spec with `pnpm --dir client run api:orval && pnpm --dir client run api:remote && pnpm --dir client run format`, or run `mise run api:generate` (requires a running API) if the API contract itself changed."
+		);
 		process.exitCode = 1;
 	} else {
 		const files = snapshots.reduce((count, { map }) => count + map.size, 0);
@@ -86,9 +109,5 @@ try {
 	console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
 	process.exitCode = 1;
 } finally {
-	for (const { source, target, existed } of snapshots) {
-		rmSync(source, { recursive: true, force: true });
-		if (existed && existsSync(target)) cpSync(target, source, { recursive: true });
-	}
-	rmSync(snapshotRoot, { recursive: true, force: true });
+	restoreSnapshots();
 }

@@ -1,6 +1,6 @@
 // Scaffolds a FastEndpoints slice and its integration test skeleton.
 // Run from the repository root: mise run new:endpoint -- <Feature> <Action>
-import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
@@ -64,8 +64,23 @@ function entityNames() {
 	);
 }
 
-// Namespaces named after a singular entity shadow Club.Entities.<Entity> in sibling namespaces.
-const testNamespace = `IntegrationTests.Features.${entityNames().has(feature) ? pluralize(feature) : feature}`;
+function existingTestNamespace(dir) {
+	if (!existsSync(dir)) return null;
+	const files = readdirSync(dir)
+		.filter((file) => file.endsWith(".cs"))
+		.toSorted();
+	for (const file of files) {
+		const match = readFileSync(resolve(dir, file), "utf8").match(/^namespace\s+([A-Za-z0-9_.]+)\s*;/m);
+		if (match) return match[1];
+	}
+	return null;
+}
+
+// Match an existing feature test folder's namespace when present; otherwise pluralize entity names
+// because namespaces named after a singular entity shadow Club.Entities.<Entity> in sibling namespaces.
+const testNamespace =
+	existingTestNamespace(testFeatureDir) ??
+	`IntegrationTests.Features.${entityNames().has(feature) ? pluralize(feature) : feature}`;
 const requestName = `${feature}${action}Request`;
 const endpointName = `${feature}${action}`;
 const route = `/${kebab(feature)}/${kebab(action)}`;

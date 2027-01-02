@@ -57,7 +57,7 @@ Club.Api/Features/<Feature>/<Action>/<Feature><Action>Request.cs
 Club.Tests/IntegrationTests/Features/<Feature>/<Feature><Action>Tests.cs
 ```
 
-The generated endpoint compiles with a placeholder `Get("/<feature-kebab>/<action-kebab>")` route, `WithName("<Feature><Action>")`, default authentication, and clear TODOs for route/verb/auth/handler/response. The generated test is a compiling placeholder smoke test in namespace `IntegrationTests.Features.<Feature>` (pluralized, e.g. `Vouchers`, when `<Feature>` matches an entity name to avoid shadowing `Club.Entities.<Feature>`). Replace the placeholders and add a `Validator<TRequest>` only when request-shape validation is needed.
+The generated endpoint compiles with a placeholder `Get("/<feature-kebab>/<action-kebab>")` route, `WithName("<Feature><Action>")`, default authentication, and clear TODOs for route/verb/auth/handler/response. The generated test is a compiling placeholder smoke test in namespace `IntegrationTests.Features.<Feature>` (matching an existing test folder's namespace when present; otherwise pluralized, e.g. `Vouchers`, when `<Feature>` matches an entity name to avoid shadowing `Club.Entities.<Feature>`). Replace the placeholders and add a `Validator<TRequest>` only when request-shape validation is needed.
 
 ## Adding a New Endpoint (Quick Start)
 

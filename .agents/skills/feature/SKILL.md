@@ -29,7 +29,7 @@ Read [`api`](../api/SKILL.md) before editing.
    mise run new:endpoint -- <Feature> <Action>
    ```
 
-   Feature and Action must be PascalCase; the command refuses to overwrite existing slices/files. It creates `Club.Api/Features/<Feature>/<Action>/Endpoint.cs`, `<Feature><Action>Request.cs`, and a compiling integration test skeleton. The test namespace is pluralized when `<Feature>` matches an entity name to avoid shadowing `Club.Entities.<Feature>`.
+   Feature and Action must be PascalCase; the command refuses to overwrite existing slices/files. It creates `Club.Api/Features/<Feature>/<Action>/Endpoint.cs`, `<Feature><Action>Request.cs`, and a compiling integration test skeleton. The test namespace follows an existing feature test folder's namespace when present; otherwise it is pluralized when `<Feature>` matches an entity name to avoid shadowing `Club.Entities.<Feature>`.
 
 2. Complete the slice under `Club.Api/Features/<Feature>/<Action>/`:
    - Choose the HTTP verb, route, and `Description(x => x.WithName("<Feature><Action>"))`.

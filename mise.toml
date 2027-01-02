@@ -291,6 +291,7 @@ sources = [
     "client/README.md",
     "client/e2e/README.md",
     "Club.Tests/IntegrationTests/README.md",
+    ".github/PULL_REQUEST_TEMPLATE.md",
     "tools/check-docs.mjs",
 ]
 output = "summary"
