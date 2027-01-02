@@ -366,11 +366,8 @@ async function handleRequest(req, res) {
 			expiresAt: "2026-08-02T09:15:00Z",
 			...balance(44),
 			user: { firstName: "Casey", lastName: "Customer" },
-			slotContractBookings: players.map((player, index) => ({
-				...player,
-				id: index + 1,
-				bookingId: 44,
-				slotContract: {
+			slotContractBookings: players.map((player, index) => {
+				const slotContract = {
 					id: player.slotContractId,
 					slotId: player.slotId,
 					contractId: 9,
@@ -378,8 +375,9 @@ async function handleRequest(req, res) {
 					price: moved ? 150 : 100,
 					canPayLater: true,
 					slot: slotFor(player.slotId),
-				},
-			})),
+				};
+				return Object.assign({}, player, { id: index + 1, bookingId: 44, slotContract });
+			}),
 			extraBookings: adminCreatedBooking.body.extras.map((extra) => ({
 				...extra,
 				bookingId: 44,

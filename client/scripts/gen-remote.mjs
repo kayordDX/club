@@ -9,11 +9,9 @@
 //
 // Run: `node scripts/gen-remote.mjs`  (also wired into `pnpm api`)
 import { readFileSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const CLIENT = resolve(__dirname, "..");
+const CLIENT = resolve(import.meta.dirname, "..");
 const SPEC_PATH = resolve(CLIENT, "swagger.json");
 const OUT_DIR = resolve(CLIENT, "src/lib/api/remote");
 const TRANSPORT_BASE = "#lib/server/api/generated";
@@ -109,7 +107,7 @@ const header =
 
 let total = 0;
 for (const [tag, { schemaImports, lines }] of byTag) {
-	const schemas = [...schemaImports].sort();
+	const schemas = [...schemaImports].toSorted();
 	const schemaImport = schemas.length ? `import { ${schemas.join(", ")} } from "${SCHEMAS_BASE}/${tag}.js";\n` : "";
 	const content =
 		`${header}\n` +

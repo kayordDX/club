@@ -51,6 +51,12 @@
 		input.value = "";
 	}
 
+	async function searchExistingUser(row: MembershipRow) {
+		const search = adminContractSearchMember({ facilityId, id: row.contractId, params: { query: row.email } });
+		await search.refresh();
+		return await search;
+	}
+
 	async function checkFile() {
 		busy = true;
 		ready = false;
@@ -64,9 +70,8 @@
 			if (!found.length) {
 				for (const [index, row] of rows.entries()) {
 					status = `Checking existing users ${index + 1} of ${rows.length}…`;
-					const search = adminContractSearchMember({ facilityId, id: row.contractId, params: { query: row.email } });
-					await search.refresh();
-					const existing = await search;
+					// eslint-disable-next-line no-await-in-loop -- report per-row progress and avoid flooding the API
+					const existing = await searchExistingUser(row);
 					try {
 						results.push(checkExistingUser(row, existing));
 					} catch (error) {

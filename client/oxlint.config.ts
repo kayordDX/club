@@ -4,6 +4,15 @@ export default {
 		node: true,
 	},
 	ignorePatterns: ["src/lib/api/generated/**", "src/lib/api/remote/**", "src/lib/server/api/generated/**"],
+	overrides: [
+		{
+			files: ["**/*.test.ts", "e2e/**/*.ts"],
+			rules: {
+				// Browser tests and E2E retries/multi-step flows await sequentially by design.
+				"no-await-in-loop": "off",
+			},
+		},
+	],
 	categories: {
 		suspicious: "warn",
 		perf: "warn",

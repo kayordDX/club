@@ -61,14 +61,14 @@ export function parseMembershipCsv(text: string): MembershipRow[] {
 		throw new Error("Expected columns: First Name, Last Name, Mobile, Email, ContractId.");
 	}
 	return records
-		.filter(({ fields }) => fields.some((value) => value.trim()))
-		.map(({ line, fields }) => {
-			if (fields.length !== headers.length) throw new Error(`Expected five columns on line ${line}.`);
-			const [firstName, lastName, mobile, email, contractIdText] = fields.map((value) => value.trim());
+		.filter((record) => record.fields.some((value) => value.trim()))
+		.map((record) => {
+			if (record.fields.length !== headers.length) throw new Error(`Expected five columns on line ${record.line}.`);
+			const [firstName, lastName, mobile, email, contractIdText] = record.fields.map((value) => value.trim());
 			const contractId = Number(contractIdText);
 			if (!/^[1-9]\d*$/.test(contractIdText) || !Number.isSafeInteger(contractId)) {
-				throw new Error(`Invalid contract ID on line ${line}.`);
+				throw new Error(`Invalid contract ID on line ${record.line}.`);
 			}
-			return { line, firstName, lastName, mobile, email, contractId };
+			return { line: record.line, firstName, lastName, mobile, email, contractId };
 		});
 }

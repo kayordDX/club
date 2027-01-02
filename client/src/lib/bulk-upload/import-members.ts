@@ -15,6 +15,7 @@ export async function importMemberships(
 		}
 		onProgress(index);
 		try {
+			// eslint-disable-next-line no-await-in-loop -- assignments must run sequentially so progress and failures match row order
 			await assign(member);
 			completed++;
 		} catch {
