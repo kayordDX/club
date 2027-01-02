@@ -6,6 +6,7 @@ namespace IntegrationTests.Fixtures;
 public sealed class FakeCustomKeycloakService : ICustomKeycloakService
 {
     private readonly ConcurrentDictionary<Guid, KeycloakUserResult> _users = new();
+    private readonly ConcurrentDictionary<Guid, KeycloakCredentialSummary> _credentials = new();
     private int _createUserCalls;
     private readonly ConcurrentDictionary<string, bool> _allowedCreations = new();
 
@@ -15,10 +16,19 @@ public sealed class FakeCustomKeycloakService : ICustomKeycloakService
 
     public void AddUser(KeycloakUserResult user) => _users[user.Id] = user;
 
+    public void SetCredentialSummary(Guid userId, bool hasCredential, bool isTwoFactorEnabled) =>
+        _credentials[userId] = new KeycloakCredentialSummary(hasCredential, isTwoFactorEnabled);
+
     public Task<bool> DisableUserTotpAsync(Guid userId, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         return Task.FromResult(false);
+    }
+
+    public Task<KeycloakCredentialSummary> GetCredentialSummaryAsync(Guid userId, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult(_credentials.TryGetValue(userId, out var summary) ? summary : new KeycloakCredentialSummary(false, false));
     }
 
     public Task<KeycloakUserResult?> FindUserAsync(string query, CancellationToken ct)

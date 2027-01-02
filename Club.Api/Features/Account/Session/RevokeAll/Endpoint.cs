@@ -1,14 +1,10 @@
 using Club.Common;
-using Club.Common.Config;
-using Keycloak.AuthServices.Sdk.Kiota.Admin;
-using Microsoft.Extensions.Options;
+using Club.Services;
 
 namespace Club.Features.Account.Session.RevokeAll;
 
-public class Endpoint(KeycloakAdminApiClient keycloakAdminClient, IOptions<KeycloakConfig> keycloakConfig) : EndpointWithoutRequest
+public class Endpoint(IKeycloakSessionService sessionService) : EndpointWithoutRequest
 {
-    private readonly KeycloakConfig keycloakConfig = keycloakConfig.Value;
-
     public override void Configure()
     {
         Post("/account/session/revokeAll");
@@ -24,40 +20,12 @@ public class Endpoint(KeycloakAdminApiClient keycloakAdminClient, IOptions<Keycl
             return;
         }
 
-        var clients = await keycloakAdminClient
-            .Admin.Realms[keycloakConfig.Realm]
-            .Clients.GetAsync(
-                config =>
-                {
-                    config.QueryParameters.ClientId = keycloakConfig.PublicClientId;
-                },
-                cancellationToken: ct
-            );
-
-        var client = clients?.FirstOrDefault();
-
-        if (client == null || client.Id == null)
+        var revoked = await sessionService.RevokeAllAsync(userId.Value, ct);
+        if (!revoked)
         {
             await Send.NotFoundAsync(ct);
             return;
         }
-
-        var sessions = await keycloakAdminClient
-            .Admin.Realms[keycloakConfig.Realm]
-            .Users[userId.ToString()]
-            .OfflineSessions[client.Id.ToString()]
-            .GetAsync(cancellationToken: ct)
-            ?? [];
-
-        foreach (var session in sessions)
-        {
-            await keycloakAdminClient
-                .Admin.Realms[keycloakConfig.Realm]
-                .Sessions[session.Id]
-                .DeleteAsync(o => o.QueryParameters.IsOffline = true, cancellationToken: ct);
-        }
-
-        await keycloakAdminClient.Admin.Realms[keycloakConfig.Realm].Users[userId.ToString()].Logout.PostAsync(cancellationToken: ct);
 
         await Send.NoContentAsync(ct);
     }

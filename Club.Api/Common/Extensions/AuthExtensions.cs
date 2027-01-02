@@ -89,6 +89,7 @@ public static class AuthExtensions
         });
 
         services.AddScoped<ICustomKeycloakService, CustomKeycloakService>();
+        services.AddScoped<IKeycloakSessionService, KeycloakSessionService>();
         services.AddScoped<UserSyncService>();
 
         return services;

@@ -10,9 +10,14 @@ namespace Club.Services;
 
 public record KeycloakUserResult(Guid Id, string? FirstName, string? LastName, string? Email, string? PhoneNumber);
 
+public record KeycloakCredentialSummary(bool HasCredential, bool IsTwoFactorEnabled);
+
 public interface ICustomKeycloakService
 {
     Task<bool> DisableUserTotpAsync(Guid userId, CancellationToken ct);
+
+    // Summarise a user's credentials without exposing the credential contents.
+    Task<KeycloakCredentialSummary> GetCredentialSummaryAsync(Guid userId, CancellationToken ct);
 
     // Search Keycloak for a single user by an email, username or phone number. Returns null when no
     // match is found.
@@ -41,6 +46,14 @@ public class CustomKeycloakService(IKeycloakUserClient keycloakUserClient, IOpti
         await _keycloakUserClient.DeleteCredentialAsync(_config.Realm, userId.ToString(), otpCredential.Id, cancellationToken: ct);
 
         return true;
+    }
+
+    public async Task<KeycloakCredentialSummary> GetCredentialSummaryAsync(Guid userId, CancellationToken ct)
+    {
+        var credentials = await _keycloakUserClient.GetCredentialsAsync(_config.Realm, userId.ToString(), cancellationToken: ct);
+        var list = credentials?.ToList() ?? [];
+
+        return new KeycloakCredentialSummary(HasCredential: list.Count > 0, IsTwoFactorEnabled: list.Any(c => c.Type == "otp"));
     }
 
     public async Task<KeycloakUserResult?> FindUserAsync(string query, CancellationToken ct)

@@ -100,6 +100,10 @@ public class AppFixture : AppFixture<Program>, IAsyncLifetime
         services.AddSingleton<FakeCustomKeycloakService>();
         services.AddSingleton<ICustomKeycloakService>(provider => provider.GetRequiredService<FakeCustomKeycloakService>());
 
+        services.RemoveAll<IKeycloakSessionService>();
+        services.AddSingleton<FakeKeycloakSessionService>();
+        services.AddSingleton<IKeycloakSessionService>(provider => provider.GetRequiredService<FakeKeycloakSessionService>());
+
         // Authenticate all test requests as a fixed test user (JwtBearer can't reach Keycloak in tests)
         services
             .AddAuthentication(options =>

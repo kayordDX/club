@@ -1,9 +1,9 @@
 using Club.Common;
-using Keycloak.AuthServices.Sdk.Admin;
+using Club.Services;
 
 namespace Club.Features.Account.Credential;
 
-public class Endpoint(IKeycloakUserClient keycloakUserClient) : EndpointWithoutRequest<AccountCredentialResponse>
+public class Endpoint(ICustomKeycloakService keycloakService) : EndpointWithoutRequest<AccountCredentialResponse>
 {
     public override void Configure()
     {
@@ -19,9 +19,9 @@ public class Endpoint(IKeycloakUserClient keycloakUserClient) : EndpointWithoutR
             await Send.UnauthorizedAsync(ct);
             return;
         }
-        var credentials = await keycloakUserClient.GetCredentialsAsync("kayord", userId.ToString() ?? "", cancellationToken: ct);
 
-        var response = new AccountCredentialResponse { IsTwoFactorEnabled = credentials.Any(c => c.Type == "otp"), HasCredential = credentials.Any() };
+        var summary = await keycloakService.GetCredentialSummaryAsync(userId.Value, ct);
+        var response = new AccountCredentialResponse { IsTwoFactorEnabled = summary.IsTwoFactorEnabled, HasCredential = summary.HasCredential };
 
         await Send.OkAsync(response, ct);
     }

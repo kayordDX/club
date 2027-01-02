@@ -24,7 +24,9 @@ export interface PendingLogin {
 const CHUNK_SIZE = 3500;
 const MAX_CHUNKS = 6;
 
-const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days, rolled forward on refresh
+// 30 days, matching Keycloak's offlineSessionIdleTimeout (2592000 seconds) so the
+// browser cookie and the offline session expire together.
+const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days, rolled forward on refresh
 const PENDING_MAX_AGE = 10 * 60; // 10 minutes for the redirect dance
 
 export interface CookieOptions {

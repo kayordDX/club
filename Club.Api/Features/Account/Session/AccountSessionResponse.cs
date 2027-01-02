@@ -1,5 +1,3 @@
-using Keycloak.AuthServices.Sdk.Kiota.Admin.Models;
-
 namespace Club.Features.Account.Session;
 
 public class AccountSessionResponse
@@ -11,13 +9,4 @@ public class AccountSessionResponse
     public long? LastAccess { get; set; }
     public long? Start { get; set; }
     public string? Username { get; set; }
-
-    public AccountSessionResponse(UserSessionRepresentation session)
-    {
-        Id = session.Id;
-        IpAddress = session.IpAddress;
-        Start = session.Start;
-        LastAccess = session.LastAccess;
-        Username = session.Username;
-    }
 }
