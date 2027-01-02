@@ -16,7 +16,7 @@ Reach for it when the task mentions any of the following:
 - DTO
 - EF / Entity Framework
 - OpenAPI / Swagger / Scalar
-- generated client / `pnpm run api`
+- generated client / `mise run api:generate` (`pnpm api`)
 
 ## What This Project Uses
 
@@ -56,7 +56,7 @@ mkdir -p Club.Api/Features/{FeatureName}/{ActionName}
 5. **Register services** if needed in `Club.Api/Common/Extensions/`
 6. **Build:** `dotnet build Club.Api/Club.Api.csproj`
 7. **Regenerate the frontend clients** (needs the API running): follow [API Client Generation](#api-client-generation)
-8. **Update frontend usage**: types from `client/src/lib/api/generated/`, browser calls via `client/src/lib/api/remote/`
+8. **Update frontend usage**: types from `#lib/api/generated/`, browser calls via `#lib/api/remote/*.remote.ts`
 
 > Integration tests live in `Club.Tests/IntegrationTests/Features/` (xUnit + FastEndpoints.Testing). Target a single class: `mise run test:api:integration --filter-class <FullyQualifiedClassName>`
 
@@ -189,15 +189,27 @@ await Send.ConflictAsync(ct);                      // 409
 
 After changing endpoints or response shapes, first inspect/reuse the running Aspire stack with `aspire describe --non-interactive`. Rebuild a changed API using `aspire resource api rebuild --non-interactive`, then `aspire wait api --non-interactive`.
 
-`pnpm api` fetches Swagger from **hardcoded port 5000**. If the discovered API uses another port, run the following from `client/`, setting `API_BASE_URL` to that resource's actual HTTP URL:
+Run generation from the repository root:
 
 ```bash
-curl --fail --silent --show-error "$API_BASE_URL/openapi/v1.json" -o swagger.json.tmp &&
-  test -s swagger.json.tmp && mv swagger.json.tmp swagger.json &&
-  pnpm api:orval && pnpm api:remote && pnpm format
+mise run api:generate
 ```
 
-Do not regenerate from an empty/failed fetch. Orval emits shared types in `src/lib/api/generated/`, server transports in `src/lib/server/api/generated/`, and Zod schemas in `src/lib/server/api/schemas/`; `api:remote` emits the browser-facing SvelteKit remote functions.
+From `client/`, the same pipeline is available as `pnpm api` (or `pnpm api:generate`). The driver (`client/scripts/generate-api.mjs`) resolves the API base URL in this order:
+
+1. `API_BASE_URL` environment variable
+2. The `api` resource endpoint from `aspire describe api --format Json --non-interactive`
+3. `http://localhost:5000`
+
+It fetches `<base>/openapi/v1.json`, writes a temporary file, and validates that the response is non-empty valid JSON with at least one path operation. Only then does it atomically replace `client/swagger.json` and run `api:orval`, `api:remote` (`client/scripts/gen-remote.mjs`), and `format`. A failed HTTP, network, or validation attempt exits non-zero, leaves the existing `client/swagger.json` untouched, and prints the attempted URL(s) plus how to reuse or start Aspire.
+
+For an explicit API URL:
+
+```bash
+API_BASE_URL="<api HTTP URL from aspire describe>" mise run api:generate
+```
+
+`pnpm api:swagger` fetches and validates only `swagger.json`; `pnpm api:orval` and `pnpm api:remote` remain available as individual steps. Do not regenerate from an empty/failed fetch. Orval emits shared types in `src/lib/api/generated/` (`#lib/api/generated/`), server transports in `src/lib/server/api/generated/`, and server-only Zod schemas in `src/lib/server/api/schemas/`; `api:remote` emits the browser-facing SvelteKit remote functions in `src/lib/api/remote/*.remote.ts`.
 
 Check generated body schemas before implementing forms: conditional FluentValidation property rules (`NotNull`, percentage bounds, etc.) can be inferred as **unconditional** OpenAPI requirements. Use `RuleFor(x => x).Custom(...)` with field-specific `AddFailure(...)` for cross-field conditions, retain unconditional property rules for schema generation, and verify nullable fields and alternative variants remain accepted.
 

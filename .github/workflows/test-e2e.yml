@@ -23,39 +23,10 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up client
+        uses: ./.github/actions/setup-client
         with:
-          version: 11
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: client/pnpm-lock.yaml
-
-      - name: Install client dependencies
-        working-directory: client
-        run: pnpm install --frozen-lockfile
-
-      - name: Resolve Playwright version
-        id: playwright-version
-        working-directory: client
-        run: |
-          version=$(pnpm exec playwright --version | sed 's/Version //')
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright browsers
-        id: cache-playwright
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
-
-      - name: Install Playwright Chromium
-        working-directory: client
-        run: pnpm exec playwright install --with-deps chromium
+          playwright: "true"
 
       - name: Install Aspire CLI
         run: dotnet tool install -g Aspire.Cli

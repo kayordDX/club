@@ -22,8 +22,9 @@
 		"test:e2e:payments": "playwright test --config playwright.payments.config.ts",
 		"test:e2e:diagnostics": "node --test e2e/fixtures/runtime-errors.test.mjs",
 		"test:install": "pnpm exec playwright install chromium",
-		"api": "pnpm run api:swagger && pnpm run api:orval && pnpm run api:remote && pnpm run format",
-		"api:swagger": "curl http://localhost:5000/openapi/v1.json > swagger.json",
+		"api": "node scripts/generate-api.mjs",
+		"api:generate": "node scripts/generate-api.mjs",
+		"api:swagger": "node scripts/generate-api.mjs --swagger-only",
 		"api:orval": "orval",
 		"api:remote": "node scripts/gen-remote.mjs"
 	},

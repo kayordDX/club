@@ -14,7 +14,7 @@ Load this when the task needs project layout, commands, or domain-specific conve
 
 - Fresh frontend checkout: run `pnpm install` in `client/` before checks or package-export verification.
 - Before starting/restarting Aspire, inspect `aspire describe --non-interactive`; reuse an existing stack and rebuild only changed resources. Use `--isolated` for a new worktree stack. Discover API ports from Aspire rather than assuming port 5000.
-- API client generation requires a running API. From `client/`, `pnpm api` runs generation; if the API is on another port or regeneration is unavailable, follow the hand-edit/fallback instructions in `.agents/skills/api/SKILL.md`. Never accept an empty `swagger.json`.
+- API client generation requires a running API. From the repository root, run `mise run api:generate` (or `pnpm api` from `client/`). It resolves the API base URL from `API_BASE_URL`, then the running `api` resource discovered by `aspire describe api --format Json --non-interactive`, then `http://localhost:5000`; validates the OpenAPI document before atomically replacing `client/swagger.json`; and then runs orval, the remote generator, and formatting. A failed fetch leaves the existing `swagger.json` untouched. Never accept an empty `swagger.json`; see `.agents/skills/api/SKILL.md#api-client-generation`.
 - Integration tests use Testcontainers and require Docker to execute; without Docker they can compile only.
 
 ## Quality Gates
@@ -25,7 +25,7 @@ Fast local check (default; mise runs only tasks whose declared `sources` changed
 mise run check
 ```
 
-It runs backend CSharpier format check, solution build, unit tests, and frontend rsvelte format/lint, type-check, and related Vitest tests (the server project for TypeScript-only changes, and the browser project when Svelte files change; package/config changes run the full unit suite). Tasks cache on their declared `sources` and show one summary line per task; rerun with `mise run <task> --output interleave` when you need full output. Backend integration tests and isolated browser tests are skipped unless requested; GitHub Actions runs the full suites.
+It runs backend CSharpier format check, solution build, unit tests, and frontend rsvelte format and lint check (`pnpm lint`), type-check, and related Vitest tests (the server project for TypeScript-only changes, and the browser project when Svelte files change; package/config changes run the full unit suite). Tasks cache on their declared `sources` and show one summary line per task; rerun with `mise run <task> --output interleave` when you need full output. Backend integration tests and isolated browser tests are skipped unless requested; GitHub Actions runs the full suites.
 
 Side-only checks and focused suites:
 
@@ -53,6 +53,8 @@ pnpm test:e2e:diagnostics
 pnpm test:e2e:payments
 ```
 
+`pnpm lint` runs `rsvelte format lint --check`, so it checks both formatting and lint in one pass.
+
 Backend, from the repository root:
 
 ```sh
@@ -75,10 +77,10 @@ dotnet test Club.Tests/IntegrationTests/IntegrationTests.csproj -- --filter-clas
 
 - Frontend style: tabs, double quotes, ES5 trailing commas; backend: 4 spaces. Line length is 160 characters. Filenames use kebab-case; types/components use PascalCase.
 - Frontend tests: colocated `ComponentName.svelte.test.ts`; E2E: `client/e2e/feature-name.spec.ts`. Backend tests use xUnit and arrange/act/assert.
-- Shared API types come from `client/src/lib/api/generated/`. Browser data access uses `$lib/api/remote/*.remote.ts`, backed by server transports in `$lib/server/api/generated/`; authenticated proxying lives in `$lib/server/api/client.ts`. See `client/orval.config.ts` and `tools/gen-remote.mjs` for generation.
-- For cached frontend query state, use `@tanstack/svelte-query` (`createQuery` / `createMutation`); wrap remote commands as `mutationFn: (variables) => command(variables)` so TanStack context isn't forwarded. Forms use `createAppForm` in `$lib/components/Form`.
+- Shared API types come from `#lib/api/generated/` (`client/src/lib/api/generated/`). Browser data access uses `#lib/api/remote/*.remote.ts`, backed by server transports in `#lib/server/api/generated/`; authenticated proxying lives in `#lib/server/api/client.ts`. See `client/orval.config.ts`, `client/scripts/gen-remote.mjs`, and `client/scripts/generate-api.mjs` (`mise run api:generate`) for generation.
+- For cached frontend query state, use `@tanstack/svelte-query` (`createQuery` / `createMutation`); wrap remote commands as `mutationFn: (variables) => command(variables)` so TanStack context isn't forwarded. Forms use `createAppForm` in `#lib/components/Form`.
 - `@kayord/ui` `Alert.Root` supports `default` and `destructive`; `Button href` accepts `ResolvedPathname`. New dropdowns use its `Select`, not native `<select>`; this version has no `Select.Value`, so render the selected label in `Select.Trigger`. Browser tests click the trigger and an `option` (use `selectOptions()` only for native selects). Check installed component definitions for other variants.
-- Booking summary data is split across `bookingGet` (`BookingDTO`) and `bookingGetPath` (`BookingPathDTO`, `GET /booking/{id}/path`). The former includes user, extras, and slot-contract booking data; facility/outlet names come from the latter, not `BookingDTO`. Reuse `BookingPlayers.svelte`, `BookingExtras.svelte`, `$lib/booking/format.ts` (`formatCurrency`, `formatDate`, `formatTime`, `formatDateTime`), `BookingBreadcrumbs`, and `getBookingPayUrl` where applicable.
+- Booking summary data is split across `bookingGet` (`BookingDTO`) and `bookingGetPath` (`BookingPathDTO`, `GET /booking/{id}/path`). The former includes user, extras, and slot-contract booking data; facility/outlet names come from the latter, not `BookingDTO`. Reuse `BookingPlayers.svelte`, `BookingExtras.svelte`, `#lib/booking/format.ts` (`formatCurrency`, `formatDate`, `formatTime`, `formatDateTime`), `BookingBreadcrumbs`, and `getBookingPayUrl` where applicable.
 - API entities are singular PascalCase; DTOs live in `Club.Api/DTO/`. Use `.NET user-secrets` for local secrets.
 - In backend tests, pass `TestContext.Current.CancellationToken` (or the FastEndpoints test context's `app.Context.CancellationToken`) through async database, HTTP, and host operations and test helpers. FastEndpoints.Testing `POSTAsync` / `GETAsync<TEndpoint,TReq,TRes>` return `(HttpResponseMessage, TRes?)`; `PUTAsync<TEndpoint,TReq>` returns `HttpResponseMessage`.
 

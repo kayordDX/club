@@ -1,6 +1,6 @@
 # Agent Instructions
 
-Read [Project Reference](docs/agent-project-reference.md) for layout, commands, quality gates, and domain facts. Keep context lean: open only relevant docs and skills, consult skill references on demand, and search instead of dumping generated API clients, EF migrations/snapshots, lockfiles, or large upstream skill references. `docs/ai.md` is historical.
+Read [Project Reference](docs/agent-project-reference.md) for layout, commands, quality gates, and domain facts. See [docs/README.md](docs/README.md) for the documentation index. Keep context lean: open only relevant docs and skills, consult skill references on demand, and search instead of dumping generated API clients, EF migrations/snapshots, lockfiles, or large upstream skill references. `docs/archive/` is historical.
 
 ## Skills
 
@@ -42,7 +42,7 @@ Use the default five labels; read `docs/agents/triage-labels.md` before triaging
 
 ## Frontend
 
-- Use Svelte 5 runes and the remote-function data-access pattern; never call generated browser fetch helpers directly. Use `resolve()` or a typed `ResolvedPathname` for navigation; keep shared code in `$lib/` without cross-route deep imports.
+- Use Svelte 5 runes and the remote-function data-access pattern; never call generated browser fetch helpers directly. Use `resolve()` or a typed `ResolvedPathname` for navigation; keep shared code in `#lib/` without cross-route deep imports.
 - Use `@kayord/ui` for shared UI and `createAppForm` for forms; follow the relevant skills.
 
 ## Backend

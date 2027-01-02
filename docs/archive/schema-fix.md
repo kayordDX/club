@@ -1,6 +1,6 @@
 # Schema Fixes & Recommendations
 
-> Companion to [`schema.md`](./schema.md). Each item: **why it matters → recommended fix → effort**. Ordered by risk. Nothing here is implemented yet; group changes into a few reviewed migrations (never auto-apply).
+> Companion to [`schema.md`](../schema.md). Each item: **why it matters → recommended fix → effort**. Ordered by risk. Nothing here is implemented yet; group changes into a few reviewed migrations (never auto-apply).
 
 ## P0 — will cause incidents
 

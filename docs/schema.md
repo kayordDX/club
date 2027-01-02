@@ -1,6 +1,6 @@
 # Database Schema Overview
 
-> Source of truth: `Club.Api/Entities/` + `Club.Api/Data/Config/` (EF Core 10, Npgsql, snake_case naming convention, IdentityDbContext on `user`/`role` tables). Issues and fix recommendations live in [`schema-fix.md`](./schema-fix.md). Domain behaviour docs: [`Wallet.md`](./Wallet.md), [`voucher.md`](./voucher.md), [`Payment.md`](./Payment.md).
+> Source of truth: `Club.Api/Entities/` + `Club.Api/Data/Config/` (EF Core 10, Npgsql, snake_case naming convention, IdentityDbContext on `user`/`role` tables). Issues and fix recommendations live in the archived [`schema-fix.md`](./archive/schema-fix.md). Domain behaviour docs: [`Wallet.md`](./Wallet.md), [`voucher.md`](./voucher.md), [`Payment.md`](./Payment.md).
 
 ## Conventions
 

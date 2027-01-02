@@ -86,7 +86,7 @@ Complete facility booking management using shared customer booking UI while keep
 
 ### Shared frontend modules
 
-- The facility booking page already has day navigation and switches between public and admin slot queries. Its route-local Slots, Slot, and AdminSlot modules are the extraction starting point for a shared daily schedule under `$lib/`; the facility information page itself is not the availability screen.
+- The facility booking page already has day navigation and switches between public and admin slot queries. Its route-local Slots, Slot, and AdminSlot modules are the extraction starting point for a shared daily schedule under `#lib/`; the facility information page itself is not the availability screen.
 - AdminSlot already displays player names/statuses and links to admin booking details, but its Book action enters customer creation and therefore creates a booking owned by the acting admin. Replace that route action with admin creation rather than duplicating the schedule.
 - BookingDetails and BookingStatusControl already serve admin details. Keep these shared presentation modules and let route adapters supply authorised data and actions.
 - BookingDetailsForm is already shared between customer creation/editing and admin editing. However, it fetches contracts using the signed-in actor and captures slot-dependent queries/options at initialisation. Its interface needs owner-aware booking options and deliberate reload/reset behaviour when the destination changes. Retain drafts during destination selection, rather than resetting them unintentionally.

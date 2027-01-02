@@ -366,12 +366,12 @@ To initialize from an API ISO string, use `parseDate(iso.slice(0, 10))`. Use `Ca
 
 ## Dropdowns
 
-Use `Select` from `@kayord/ui` for new dropdowns instead of native `<select>`. The installed version has no `Select.Value`: render the selected label directly inside `Select.Trigger`. See `$lib/components/Form/Select.svelte` for TanStack Form integration and string-to-number option mapping.
+Use `Select` from `@kayord/ui` for new dropdowns instead of native `<select>`. The installed version has no `Select.Value`: render the selected label directly inside `Select.Trigger`. See `#lib/components/Form/Select.svelte` for TanStack Form integration and string-to-number option mapping.
 
 In browser tests, click the labelled trigger (a button in this version, not a `combobox`), then click `getByRole("option", { name: "...", exact: true })`. `selectOptions()` only works for native selects.
 
 ## API Data Fetching
 
-Browser calls use SvelteKit remote functions from `$lib/api/remote/*.remote.ts`, backed by generated server transports. `$lib/api/generated/` supplies types/enums; it does **not** export generated TanStack query hooks. See the [API skill](../api/SKILL.md#api-client-generation) for the generation pipeline.
+Browser calls use SvelteKit remote functions from `#lib/api/remote/*.remote.ts`, backed by generated server transports. `#lib/api/generated/` supplies types/enums; it does **not** export generated TanStack query hooks. See the [API skill](../api/SKILL.md#api-client-generation) for the generation pipeline.
 
 Use the admin bookings page as the existing `createQuery` + remote-function example. When using `createMutation`, wrap the remote command as `mutationFn: (variables) => command(variables)` rather than forwarding TanStack's second context argument.

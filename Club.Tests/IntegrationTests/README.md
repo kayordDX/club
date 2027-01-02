@@ -1,218 +1,52 @@
 # Integration Tests
 
-This directory contains comprehensive integration tests for the Club API using xUnit v3, TestContainers, and FastEndpoints.Testing.
+Backend integration tests use xUnit v3, `FastEndpoints.Testing`, Shouldly, and Testcontainers. They run the real API against real PostgreSQL and Redis containers; Keycloak and authentication are replaced by deterministic test seams.
 
-## Overview
+## Structure
 
-- **Framework**: xUnit v3
-- **Assertions**: Shouldly
-- **Database**: PostgreSQL (via TestContainers)
-- **HTTP Testing**: FastEndpoints.Testing
-- **Architecture**: Real dependencies (no mocks)
-
-## Test Structure
-
-Tests follow the xUnit v3 collection-based fixture pattern:
-
-```
-Features/Account/
-├── RegisterTests.cs     (5 tests for user registration)
-└── LoginTests.cs        (5 tests for user login)
+```text
+Club.Tests/IntegrationTests/
+├── Features/<Feature>/<Behavior>Tests.cs   # endpoint and workflow tests
+├── Data/<Behavior>Tests.cs                 # seed data tests
+├── Jobs/<Behavior>Tests.cs                 # background job tests
+├── Fixtures/                               # AppFixture, TestDatabase, auth/Keycloak fakes
+├── Usings.cs                               # global usings (Xunit, Shouldly, FastEndpoints.Testing)
+└── appsettings.Testing.json                # test config; connection strings come from containers
 ```
 
-All tests use a shared `AppFixture` that:
-- Spins up a PostgreSQL TestContainer
-- Runs database migrations
-- Cleans up data between test collections
-- Provides a configured `HttpClient` for making requests
+Tests are named `<Behavior>Tests.cs` and live under `Features/<Feature>/` (or `Data/`/`Jobs/`). Put shared helpers in `Fixtures/`.
 
-## Running Tests
+## Fixture and test seams
 
-### Prerequisites
+- `[Collection("AppFixture collection")]` shares one `AppFixture` instance across a test class; inject it with `public class MyTests(AppFixture app)`. `AppFixture` extends `FastEndpoints.Testing.AppFixture<Program>` and implements `IAsyncLifetime`.
+- `PreSetupAsync` starts Postgres 18 and Redis 7 Testcontainers (Redis starts because the API connects eagerly). `ConfigureApp` loads `appsettings.Testing.json`, overrides `ConnectionStrings:DefaultConnection` and `ConnectionStrings:Redis` with the container strings, and sets the `Testing` environment.
+- `SetupAsync` applies EF Core migrations to the test database and seeds the fixed test user (`TestClaims.UserIdGuid`). Tests share this database, so create unique values (names, slugs, dates) and scope queries to the data each test creates.
+- `FakeCustomKeycloakService` and `FakeKeycloakSessionService` replace the live Keycloak services. `ConfigureServices` switches to memory cache and installs `TestAuthHandler` as the authentication scheme.
+- `TestAuthHandler` authenticates requests as `TestClaims.UserIdGuid` by default, honors `X-Test-User-Id: <guid>` to act as another user, and returns no result for `X-Test-Anonymous: true` (so unauthorized endpoints return 401).
+- `TestDatabase.CreateAsync` (via `await using var database = await app.CreateDatabaseAsync("prefix", ct);`) creates an isolated, uniquely named database on the fixture's Postgres container and drops it on dispose. Use it for migration-chain tests that apply an older migration, seed legacy rows, then migrate to latest.
 
-- .NET 10 SDK
-- Docker (for TestContainers to run PostgreSQL)
-- Port 5432 available (PostgreSQL)
+## Cancellation tokens
 
-### Build
+Pass the test cancellation token through async database, HTTP, and test-helper calls to avoid `xUnit1051` warnings: use `TestContext.Current.CancellationToken` or `app.Context.CancellationToken` (many tests expose `private CancellationToken Ct => app.Context.CancellationToken`). Example: `await db.SaveChangesAsync(app.Context.CancellationToken)` and `await app.Client.SendAsync(request, Ct)`.
 
-Use **MSBuild** (not `dotnet build` due to incremental build issues):
+## Running
+
+Docker is required for the Testcontainers; without Docker the project can build but tests cannot run.
 
 ```bash
-dotnet msbuild Club.Tests/IntegrationTests/IntegrationTests.csproj /p:Configuration=Debug
+# Focused integration test class (builds first as a task dependency)
+mise run test:api:integration --filter-class <FullyQualifiedClassName>
+
+# Direct dotnet equivalent (after a build)
+dotnet test Club.Tests/IntegrationTests/IntegrationTests.csproj --no-build --nologo -- --filter-class <FullyQualifiedClassName>
 ```
 
-### Run Tests
+`mise run check:full` runs all integration and isolated browser tests; `mise run check` does not run them. CI runs the full `dotnet test` suite.
 
-xUnit v3 has its own built-in test runner. Run tests directly with:
+## Prior art
 
-```bash
-dotnet /path/to/IntegrationTests.dll
-```
-
-Or from the project root:
-
-```bash
-dotnet Club.Tests/IntegrationTests/bin/Debug/net10.0/IntegrationTests.dll
-```
-
-### Expected Output
-
-- **Total Tests**: 10
-- **Pass Rate**: 100% (all tests passing)
-- **Runtime**: ~10 seconds
-
-Example success output:
-```
-=== TEST EXECUTION SUMMARY ===
-   IntegrationTests  Total: 10, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 10.267s
-```
-
-## Test Coverage
-
-### Register Endpoint (`/account/register`)
-
-1. **Register_WithValidData_ShouldSucceed** - Happy path registration with valid credentials
-2. **Register_WithDuplicateEmail_ShouldFail** - Duplicate email returns 500 error
-3. **Register_WithInvalidEmail_ShouldFail** - Invalid email format returns 500 error
-4. **Register_WithWeakPassword_ShouldFail** - Password not meeting complexity returns 500 error
-5. **Register_WithMissingFields_ShouldFail** - Missing required fields returns 400 BadRequest
-
-### Login Endpoint (`/account/login`)
-
-1. **Login_BeforeRegistration_ShouldFail** - Login with non-existent email returns 500 error
-2. **Login_AfterRegistration_WithValidCredentials_ShouldSucceed** - Happy path login with valid credentials
-3. **Login_WithWrongPassword_ShouldFail** - Wrong password returns 500 error
-4. **Login_WithInvalidEmail_ShouldFail** - Invalid email format returns 500 error
-5. **Login_SetsSecurityCookie** - Successful login sets security cookie
-
-## Configuration
-
-Test configuration is in `appsettings.Testing.json`:
-
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Port=5432;Database=club_test;Username=postgres;Password=postgres;"
-  },
-  "Authentication": {
-    "Google": {
-      "ClientId": "test-client-id-for-integration-tests",
-      "ClientSecret": "test-client-secret-for-integration-tests"
-    }
-  },
-  "JwtOptions": {
-    "Secret": "super-secret-key-for-testing-purposes-only-min-32-chars",
-    "Issuer": "club-test",
-    "Audience": "club-test-audience"
-  }
-}
-```
-
-## Key Implementation Details
-
-### Fixture Pattern (xUnit v3)
-
-Tests use `ICollectionFixture<AppFixture>` to share the test application instance across related tests:
-
-```csharp
-[Collection("AppFixture collection")]
-public class RegisterTests(AppFixture app)
-{
-    // Tests have access to app.Client for making HTTP requests
-}
-```
-
-### TestContainers Integration
-
-The `AppFixture` class:
-- Creates a PostgreSQL container on initialization
-- Applies EF Core migrations automatically
-- Cleans up the container on disposal
-- Can be reused across multiple test collections
-
-### Real Dependencies
-
-Tests use real database operations - no mocks. This means:
-- Password hashing is real (via ASP.NET Core Identity)
-- Database constraints are enforced
-- Queries are executed against a real PostgreSQL instance
-- Validation rules are tested end-to-end
-
-## Troubleshooting
-
-### Docker Issues
-
-If TestContainers fails to start PostgreSQL:
-- Ensure Docker daemon is running
-- Check port 5432 is not in use
-- Verify Docker socket is accessible at `/var/run/docker.sock` (Linux)
-
-### Build Issues
-
-If MSBuild fails with incremental build errors:
-- Clean the bin/obj directories: `rm -rf Club.Tests/IntegrationTests/bin Club.Tests/IntegrationTests/obj`
-- Rebuild with MSBuild as described above
-
-### Test Timeouts
-
-Tests timeout after ~10 seconds due to database operations. This is normal. If tests hang:
-- Check Docker is responsive
-- Verify PostgreSQL container started successfully
-- Check application logs in test output
-
-## Known Issues
-
-### API Error Handling
-
-The API currently throws generic `Exception` for most validation errors, resulting in 500 InternalServerError responses. In production, these should return appropriate 4xx status codes:
-
-- **Duplicate Email**: Should return 400 BadRequest (currently 500)
-- **Invalid Email**: Should return 400 BadRequest (currently 500)
-- **Weak Password**: Should return 400 BadRequest (currently 500)
-- **Login Failed**: Should return 401 Unauthorized (currently 500)
-
-Tests have been adjusted to match current API behavior with comments noting recommended fixes.
-
-## Adding New Tests
-
-To add new integration tests:
-
-1. Create a test class in `Features/Account/` (or appropriate feature directory)
-2. Add `[Collection("AppFixture collection")]` attribute
-3. Inject `AppFixture` via constructor parameter
-4. Use `app.Client.POSTAsync<Endpoint, RequestType, ResponseType>(data)`
-5. Assert on response status code and content using Shouldly
-
-Example:
-
-```csharp
-[Collection("AppFixture collection")]
-public class MyNewTests(AppFixture app)
-{
-    [Fact]
-    public async Task MyTest_ShouldDoSomething()
-    {
-        // Arrange
-        var request = new MyRequest { /* ... */ };
-
-        // Act
-        var (response, content) = await app.Client.POSTAsync<MyEndpoint, MyRequest, MyResponse>(request);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        content?.ShouldNotBeNull();
-    }
-}
-```
-
-## Dependencies
-
-- **xunit** v3.2.1+ (with auto-generated runner)
-- **Shouldly** (assertions)
-- **TestContainers** (Docker containers for testing)
-- **FastEndpoints.Testing** (HTTP client wrapper)
-- **EntityFrameworkCore** (database access)
-- **PostgreSQL** (via Docker)
-
-See `IntegrationTests.csproj` for exact versions.
+- Fixtures and seams: [`Fixtures/AppFixture.cs`](./Fixtures/AppFixture.cs), [`Fixtures/TestDatabase.cs`](./Fixtures/TestDatabase.cs), [`Fixtures/TestAuthHandler.cs`](./Fixtures/TestAuthHandler.cs)
+- Endpoint + database assertions: [`Features/Booking/CreateBookingTests.cs`](./Features/Booking/CreateBookingTests.cs)
+- Migration chain with `CreateDatabaseAsync`: [`Features/Contracts/UserCreatedMigrationTests.cs`](./Features/Contracts/UserCreatedMigrationTests.cs)
+- Fake Keycloak and auth headers: [`Features/Account/AccountCredentialTests.cs`](./Features/Account/AccountCredentialTests.cs)
+- Payment and voucher flows: [`Features/Payment/VoucherPaymentTests.cs`](./Features/Payment/VoucherPaymentTests.cs), [`Features/Payment/PaymentResultValidationTests.cs`](./Features/Payment/PaymentResultValidationTests.cs)

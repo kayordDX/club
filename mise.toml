@@ -2,6 +2,10 @@
 description = "Run the API project"
 run = "dotnet run --project Club.Api/Club.Api.csproj --no-restore"
 
+[tasks."api:generate"]
+description = "Fetch OpenAPI spec and regenerate the client API layer"
+run = "pnpm --dir client run api:generate"
+
 [tasks.efadd]
 description = "Add EF Core migration"
 usage = '''
@@ -118,25 +122,8 @@ sources = [
 ]
 output = "summary"
 
-[tasks."check:client:format"]
-description = "Check client formatting with rsvelte (oxfmt)"
-run = "pnpm --dir client exec rsvelte format --check"
-sources = [
-    "client/**",
-    "!client/node_modules/**",
-    "!client/.svelte-kit/**",
-    "!client/build/**",
-    "!client/.vitest/**",
-    "!client/.vitest-attachments/**",
-    "!client/test-results/**",
-    "!client/playwright-report/**",
-    "!client/__screenshots__/**",
-    "!client/.prettiercache",
-]
-output = "summary"
-
 [tasks."check:client:lint"]
-description = "Check client formatting and lint with pnpm lint"
+description = "Check client formatting and lint with pnpm lint (rsvelte format lint --check)"
 run = "pnpm --dir client run lint"
 sources = [
     "client/**/*.js",

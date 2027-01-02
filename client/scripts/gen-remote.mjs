@@ -7,7 +7,8 @@
 // (src/lib/server/api/schemas/<tag>.ts): {OpId}QueryParams, {OpId}Body.
 // Path params use inline primitive Zod to keep bare single-value ergonomics.
 //
-// Run: `node scripts/gen-remote.mjs`  (also wired into `pnpm api`)
+// Run: `mise run api:generate` (or `pnpm api`, which runs the full generation driver;
+// `node scripts/gen-remote.mjs` regenerates only the remote wrappers from swagger.json).
 import { readFileSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 

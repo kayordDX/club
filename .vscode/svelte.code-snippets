@@ -14,7 +14,7 @@
     "prefix": "svelte-dt",
     "body": [
       "<script lang=\"ts\">",
-      "\timport { createGetAll, type GetAllType } from \"\\$lib/api\";",
+      "\timport { createGetAll, type GetAllType } from \"#lib/api\";",
       "\timport { DataTable, createShadTable } from \"@kayord/ui\";",
       "\timport { type ColumnDef } from \"@tanstack/svelte-table\";",
       "",
