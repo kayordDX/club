@@ -27,7 +27,17 @@ public class Endpoint(IKeycloakSessionService sessionService) : EndpointWithoutR
             return;
         }
 
-        var response = sessions.Select(session => new AccountSessionResponse(session)).OrderByDescending(s => s.LastAccess).ToList();
+        var response = sessions
+            .Select(session => new AccountSessionResponse
+            {
+                Id = session.Id,
+                IpAddress = session.IpAddress,
+                Start = session.Start,
+                LastAccess = session.LastAccess,
+                Username = session.Username,
+            })
+            .OrderByDescending(s => s.LastAccess)
+            .ToList();
 
         await Send.OkAsync(response, ct);
     }

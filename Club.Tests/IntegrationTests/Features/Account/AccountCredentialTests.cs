@@ -12,7 +12,7 @@ public class AccountCredentialTests(AppFixture app)
     private CancellationToken Ct => app.Context.CancellationToken;
 
     [Fact]
-    public async Task Get_ReturnsCredentialSummaryFromKeycloakService()
+    public async Task Get_ReturnsCredentialSummary()
     {
         var userId = Guid.NewGuid();
         await using var scope = app.Server.Services.CreateAsyncScope();

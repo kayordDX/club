@@ -9,6 +9,7 @@ public sealed record KeycloakOfflineSession(string? Id, string? IpAddress, long?
 
 public interface IKeycloakSessionService
 {
+    // Returns null when the configured public client cannot be found (callers map this to 404).
     Task<List<KeycloakOfflineSession>?> GetOfflineSessionsAsync(Guid userId, CancellationToken ct);
 
     Task<bool> RevokeOfflineSessionAsync(Guid userId, string sessionId, CancellationToken ct);
