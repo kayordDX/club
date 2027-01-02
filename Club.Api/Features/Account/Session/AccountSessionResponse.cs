@@ -1,4 +1,4 @@
-using Keycloak.AuthServices.Sdk.Kiota.Admin.Models;
+using Club.Services;
 
 namespace Club.Features.Account.Session;
 
@@ -12,7 +12,7 @@ public class AccountSessionResponse
     public long? Start { get; set; }
     public string? Username { get; set; }
 
-    public AccountSessionResponse(UserSessionRepresentation session)
+    public AccountSessionResponse(KeycloakOfflineSession session)
     {
         Id = session.Id;
         IpAddress = session.IpAddress;

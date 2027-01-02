@@ -16,6 +16,9 @@ import { APP_URL, IDENTITY_URL } from "$app/env/private";
 import { createHash, randomBytes } from "node:crypto";
 
 const CLIENT_ID = "public-client";
+// offline_access is intentional: it lets long-lived browser sessions survive the
+// normal SSO idle timeout. Keep the resulting offline session lifetime aligned with
+// SESSION_MAX_AGE (30 days) in session.ts.
 const SCOPE = "openid profile email phone offline_access";
 /** e.g. http://localhost:8088/realms/kayord */
 const ISSUER = IDENTITY_URL;

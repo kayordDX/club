@@ -5,7 +5,7 @@ import { consumePendingLogin, readSession, setPendingLogin, writeSession, clearS
 import type { SessionPayload } from "./session";
 
 /** Minimal in-memory Cookies double. */
-function fakeCookies(): Cookies {
+function fakeCookies(capturedOptions?: Map<string, Parameters<Cookies["set"]>[2]>): Cookies {
 	const store = new Map<string, string>();
 	const cookie: Cookies = {
 		get(name) {
@@ -14,8 +14,9 @@ function fakeCookies(): Cookies {
 		getAll() {
 			return [...store.entries()].map(([name, value]) => ({ name, value }));
 		},
-		set(name, value) {
+		set(name, value, options) {
 			store.set(name, value);
+			capturedOptions?.set(name, options);
 		},
 		delete(name) {
 			store.delete(name);
@@ -48,6 +49,13 @@ describe("session cookie", () => {
 		writeSession(cookies, payload("abc"), false);
 		expect(readSession(cookies)?.tokens.accessToken).toBe("abc");
 		expect(readSession(cookies)?.user.username).toBe("alice");
+	});
+
+	it("sets a 30-day session cookie maxAge matching the offline session idle timeout", () => {
+		const options = new Map<string, Parameters<Cookies["set"]>[2]>();
+		const cookies = fakeCookies(options);
+		writeSession(cookies, payload(), false);
+		expect(options.get("sid")?.maxAge).toBe(60 * 60 * 24 * 30);
 	});
 
 	it("survives chunking for large token payloads", () => {
