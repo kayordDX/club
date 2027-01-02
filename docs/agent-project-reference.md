@@ -14,6 +14,7 @@ Load this when the task needs project layout, commands, or domain-specific conve
 
 - Fresh frontend checkout: run `pnpm install` in `client/` before checks or package-export verification.
 - Before starting/restarting Aspire, inspect `aspire describe --non-interactive`; reuse an existing stack and rebuild only changed resources. Use `--isolated` for a new worktree stack. Discover API ports from Aspire rather than assuming port 5000.
+- Scaffold a new endpoint slice and integration test skeleton with `mise run new:endpoint -- <Feature> <Action>` (PascalCase names; refuses to overwrite existing slices/files). See [the cross-layer feature skill](../.agents/skills/feature/SKILL.md).
 - API client generation requires a running API. From the repository root, run `mise run api:generate` (or `pnpm api` from `client/`). It resolves the API base URL from `API_BASE_URL`, then the running `api` resource discovered by `aspire describe api --format Json --non-interactive`, then `http://localhost:5000`; validates the OpenAPI document before atomically replacing `client/swagger.json`; and then runs orval, the remote generator, and formatting. A failed fetch leaves the existing `swagger.json` untouched. Never accept an empty `swagger.json`; see `.agents/skills/api/SKILL.md#api-client-generation`.
 - Integration tests use Testcontainers and require Docker to execute; without Docker they can compile only.
 

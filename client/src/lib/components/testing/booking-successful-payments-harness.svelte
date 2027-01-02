@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { QueryClient, QueryClientProvider } from "@tanstack/svelte-query";
+	import { QueryClientProvider } from "@tanstack/svelte-query";
 	import BookingSuccessfulPayments from "../booking/booking-successful-payments.svelte";
+	import { createTestQueryClient } from "./query-client.js";
 
 	let { bookingId }: { bookingId: number } = $props();
-	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	const client = createTestQueryClient();
 </script>
 
 <QueryClientProvider {client}><BookingSuccessfulPayments {bookingId} /></QueryClientProvider>

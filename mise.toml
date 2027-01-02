@@ -26,6 +26,14 @@ fi
 dotnet ef migrations add $usage_name --project Club.Api/Club.Api.csproj -c ${usage_context?} -o Data/Migrations
 """
 
+[tasks."new:endpoint"]
+description = "Scaffold a FastEndpoints slice and integration test skeleton"
+usage = '''
+arg "<feature>" help="Feature folder name (PascalCase)"
+arg "<action>" help="Action folder name (PascalCase)"
+'''
+run = "node tools/new-endpoint.mjs \"$usage_feature\" \"$usage_action\""
+
 [tasks.efrm]
 description = "Remove EF Core migration"
 usage = '''

@@ -16,6 +16,12 @@ Club.Tests/IntegrationTests/
 
 Tests are named `<Behavior>Tests.cs` and live under `Features/<Feature>/` (or `Data/`/`Jobs/`). Put shared helpers in `Fixtures/`.
 
+## Test data builders
+
+Use [`Fixtures/TestData.cs`](./Fixtures/TestData.cs) for common entity graphs instead of hand-copying required fields: `TestData.User`, `Outlet`, `Facility`, `Slot`, `Contract`, `SlotContract`, `Extra`, `Voucher`, `VoucherFacility`, `Wallet`, `WalletGrant`, plus async helpers `CreateFacilityAsync`, `CreateVoucherAsync`, `GetOrCreateWalletAsync`, and `AssignManagerRoleAsync`. Defaults generate unique names, slugs, and ids; async helpers take the test cancellation token. Add small builders to `TestData` when a new graph repeats across tests rather than introducing a generic framework.
+
+Create a new endpoint slice/test skeleton with `mise run new:endpoint -- <Feature> <Action>` (see the feature skill).
+
 ## Fixture and test seams
 
 - `[Collection("AppFixture collection")]` shares one `AppFixture` instance across a test class; inject it with `public class MyTests(AppFixture app)`. `AppFixture` extends `FastEndpoints.Testing.AppFixture<Program>` and implements `IAsyncLifetime`.
@@ -50,3 +56,4 @@ dotnet test Club.Tests/IntegrationTests/IntegrationTests.csproj --no-build --nol
 - Migration chain with `CreateDatabaseAsync`: [`Features/Contracts/UserCreatedMigrationTests.cs`](./Features/Contracts/UserCreatedMigrationTests.cs)
 - Fake Keycloak and auth headers: [`Features/Account/AccountCredentialTests.cs`](./Features/Account/AccountCredentialTests.cs)
 - Payment and voucher flows: [`Features/Payment/VoucherPaymentTests.cs`](./Features/Payment/VoucherPaymentTests.cs), [`Features/Payment/PaymentResultValidationTests.cs`](./Features/Payment/PaymentResultValidationTests.cs)
+- Test data builders in use: [`Features/Wallet/WalletVouchersTests.cs`](./Features/Wallet/WalletVouchersTests.cs), [`Features/Voucher/AdminVoucherManagementTests.cs`](./Features/Voucher/AdminVoucherManagementTests.cs)

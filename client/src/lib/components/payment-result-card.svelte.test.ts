@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { page } from "vitest/browser";
 import PaymentResultCard from "./testing/payment-result-harness.svelte";
+import { remoteQuery } from "./testing/test-utils.js";
 import { rememberPaymentReturn } from "#lib/booking/payment-return-context.js";
 import { formatCurrency } from "#lib/booking/format.js";
 
@@ -10,7 +11,7 @@ vi.mock("#lib/api/remote/admin.remote.js", () => ({ adminBookingGetPayments: api
 vi.mock("#lib/api/remote/payment.remote.js", () => ({ paymentGetBooking: api.customer }));
 vi.mock("#lib/api/remote/booking.remote.js", () => ({ bookingGet: api.booking, bookingGetPath: api.path }));
 function remote<T>(value: T) {
-	return Object.assign(Promise.resolve(value), { refresh: () => Promise.resolve() });
+	return remoteQuery(value);
 }
 const balance = { bookingId: 1, amountPaid: 50, amountOutstanding: 150, amountAvailable: 150, isPaid: false, payments: [] };
 const associated = {
@@ -77,8 +78,7 @@ it("keeps customer history and customer payment navigation", async () => {
 
 it.each(["missing transaction", "different booking", "denied"] as const)("does not expose admin balance or navigation for %s", async (reason) => {
 	rememberPaymentReturn("tx", 1, { facilityId: 1, returnUrl: "/outlet/test/1/admin/bookings/1" });
-	if (reason === "denied")
-		api.admin.mockImplementation(() => Object.assign(Promise.resolve(associated), { refresh: () => Promise.reject(new Error("Forbidden")) }));
+	if (reason === "denied") api.admin.mockImplementation(() => remoteQuery(associated, () => Promise.reject(new Error("Forbidden"))));
 	else api.admin.mockImplementation(() => remote(reason === "different booking" ? { ...associated, bookingId: 2 } : balance));
 	render(PaymentResultCard, { transactionId: "tx", lookup: true });
 	await expect.poll(() => page.getByRole("alert").element().textContent?.replaceAll("\u00a0", " ")).toContain("Unable to verify this payment and booking");

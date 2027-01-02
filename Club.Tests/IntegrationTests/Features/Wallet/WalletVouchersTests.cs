@@ -21,36 +21,12 @@ public class WalletVouchersTests(AppFixture app)
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var user = await db.Users.SingleAsync(x => x.Id == TestClaims.UserIdGuid, ct);
         var wallet = await db.Wallet.SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
-        wallet ??= new Club.Entities.Wallet { Id = Guid.NewGuid(), User = user };
-        var otherWallet = new Club.Entities.Wallet
-        {
-            Id = Guid.NewGuid(),
-            User = new User
-            {
-                Id = Guid.NewGuid(),
-                UserName = $"wallet-other-{Guid.NewGuid()}",
-                FirstName = "Other",
-                LastName = "Owner",
-            },
-        };
+        wallet ??= TestData.Wallet(user);
+        var otherWallet = TestData.Wallet(TestData.User(firstName: "Other", lastName: "Owner"));
         var now = DateTime.UtcNow;
-        var voucher = new Voucher
-        {
-            Name = $"Rounds-{Guid.NewGuid()}",
-            Description = "Issued rounds",
-            RedemptionKind = VoucherRedemptionKind.Entitlement,
-        };
+        var voucher = TestData.Voucher(name: $"Rounds-{Guid.NewGuid()}", description: "Issued rounds");
         WalletVoucherGrant Grant(Club.Entities.Wallet owner, Voucher definition, decimal remaining, DateTime from, DateTime expiry) =>
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Wallet = owner,
-                Voucher = definition,
-                AmountGranted = 5,
-                AmountRemaining = remaining,
-                GrantedAt = from,
-                ExpiryDate = expiry,
-            };
+            TestData.WalletGrant(owner, definition, amountGranted: 5, amountRemaining: remaining, grantedAt: from, expiryDate: expiry);
         var own = new[]
         {
             Grant(wallet, voucher, 3, now.AddDays(-1), now.AddDays(10)),
@@ -58,79 +34,40 @@ public class WalletVouchersTests(AppFixture app)
             Grant(wallet, voucher, 1, now.AddDays(-10), now.AddDays(-1)),
             Grant(wallet, voucher, 0, now.AddDays(-1), now.AddDays(10)),
             Grant(wallet, voucher, 5, now.AddDays(1), now.AddDays(10)),
-            Grant(wallet, new Voucher { Name = "Credit", RedemptionKind = VoucherRedemptionKind.Credit }, 4.5m, now.AddDays(-1), now.AddDays(10)),
+            Grant(wallet, TestData.Voucher(name: "Credit", redemptionKind: VoucherRedemptionKind.Credit), 4.5m, now.AddDays(-1), now.AddDays(10)),
             Grant(
                 wallet,
-                new Voucher
-                {
-                    Name = "Discount",
-                    RedemptionKind = VoucherRedemptionKind.Discount,
-                    DiscountMode = VoucherDiscountMode.Percentage,
-                    DiscountValue = 20,
-                    MaxDiscountAmount = 50,
-                    IsExtra = true,
-                },
+                TestData.Voucher(
+                    name: "Discount",
+                    redemptionKind: VoucherRedemptionKind.Discount,
+                    discountMode: VoucherDiscountMode.Percentage,
+                    discountValue: 20,
+                    maxDiscountAmount: 50,
+                    isExtra: true
+                ),
                 1,
                 now.AddDays(-1),
                 now.AddDays(10)
             ),
         };
-        var outlet = new Outlet
-        {
-            Name = "Wallet voucher test",
-            Slug = $"wallet-voucher-{Guid.NewGuid()}",
-            DisplayName = "Test",
-            VatNumber = "0",
-            Business = new Business { Name = "Test" },
-            OutletType = new OutletType { Name = "Test" },
-        };
-        var golf = new FacilityType { Name = "Golf Course" };
-        Facility Facility(string name) =>
-            new()
-            {
-                Name = name,
-                Outlet = outlet,
-                FacilityType = golf,
-            };
-        var north = Facility("North Golf Course");
-        var south = Facility("South Golf Course");
-        var unrelated = Facility("Unrelated Golf Course");
+        var outlet = TestData.Outlet(name: "Wallet voucher test", displayName: "Test");
+        var golf = TestData.FacilityType("Golf Course");
+        var north = TestData.Facility(outlet, golf, name: "North Golf Course");
+        var south = TestData.Facility(outlet, golf, name: "South Golf Course");
+        var unrelated = TestData.Facility(outlet, golf, name: "Unrelated Golf Course");
         foreach (var definition in new[] { voucher, own[^1].Voucher })
         {
-            db.VoucherFacility.AddRange(
-                new VoucherFacility { Voucher = definition, Facility = north },
-                new VoucherFacility { Voucher = definition, Facility = south }
-            );
+            db.VoucherFacility.AddRange(TestData.VoucherFacility(definition, north), TestData.VoucherFacility(definition, south));
         }
         await db.SaveChangesAsync(ct);
         db.Extra.AddRange(
-            new Extra
-            {
-                Name = "Golf Cart",
-                Facility = north,
-                OutletId = outlet.Id,
-            },
-            new Extra
-            {
-                Name = "Golf Cart",
-                Facility = south,
-                OutletId = outlet.Id,
-            },
-            new Extra
-            {
-                Name = "Club Hire",
-                Facility = south,
-                OutletId = outlet.Id,
-            },
-            new Extra
-            {
-                Name = "Unrelated Extra",
-                Facility = unrelated,
-                OutletId = outlet.Id,
-            }
+            TestData.Extra(north, name: "Golf Cart"),
+            TestData.Extra(south, name: "Golf Cart"),
+            TestData.Extra(south, name: "Club Hire"),
+            TestData.Extra(unrelated, name: "Unrelated Extra")
         );
-        var other = Grant(otherWallet, voucher, 5, now.AddDays(-1), now.AddDays(10));
-        db.WalletVoucherGrant.AddRange(own.Append(other));
+        var otherGrant = Grant(otherWallet, voucher, 5, now.AddDays(-1), now.AddDays(10));
+        db.WalletVoucherGrant.AddRange(own.Append(otherGrant));
         await db.SaveChangesAsync(ct);
 
         var response = await app.Client.GetAsync("/wallet/vouchers", ct);
@@ -138,7 +75,7 @@ public class WalletVouchersTests(AppFixture app)
         var result = (await response.Content.ReadFromJsonAsync<List<WalletVoucherDTO>>(ct))!;
         var expectedIds = await db.WalletVoucherGrant.Where(x => x.Wallet.UserId == user.Id).Select(x => x.Id).ToListAsync(ct);
         result.Select(x => x.GrantId).Order().ShouldBe(expectedIds.Order());
-        result.ShouldNotContain(x => x.GrantId == other.Id);
+        result.ShouldNotContain(x => x.GrantId == otherGrant.Id);
         result.Select(x => x.ExpiryDate).ShouldBe(result.Select(x => x.ExpiryDate).Order());
         foreach (var grant in own)
         {

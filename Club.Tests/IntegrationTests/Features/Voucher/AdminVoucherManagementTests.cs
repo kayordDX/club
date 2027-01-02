@@ -24,9 +24,18 @@ public class AdminVoucherManagementTests(AppFixture app)
         var ct = app.Context.CancellationToken;
         await using var scope = app.Server.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var facilityId = await CreateFacility(db);
-        await AssignManagerRole(db, facilityId);
-        var voucher = await CreateVoucher(db, facilityId);
+        var facility = await TestData.CreateFacilityAsync(db, ct, name: "Voucher facility");
+        var facilityId = facility.Id;
+        await TestData.AssignManagerRoleAsync(db, facilityId, ct);
+        var voucher = await TestData.CreateVoucherAsync(
+            db,
+            facility,
+            ct,
+            name: $"Voucher {Guid.NewGuid()}",
+            redemptionKind: VoucherRedemptionKind.Discount,
+            discountMode: VoucherDiscountMode.Percentage,
+            discountValue: 25
+        );
         var response = await app.Client.PUTAsync<UpdateEndpoint, AdminVoucherUpdateRequest>(Request(facilityId, voucher.Id, "Updated", true));
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         var saved = await db.Voucher.SingleAsync(x => x.Id == voucher.Id, ct);
@@ -36,18 +45,16 @@ public class AdminVoucherManagementTests(AppFixture app)
         saved.DiscountValue.ShouldBe(25m);
 
         var user = await db.Users.SingleAsync(x => x.Id == TestClaims.UserIdGuid, ct);
-        var wallet = await GetWallet(db, user);
+        var wallet = await TestData.GetOrCreateWalletAsync(db, user, ct);
         db.WalletVoucherGrant.Add(
-            new WalletVoucherGrant
-            {
-                Id = Guid.NewGuid(),
-                Wallet = wallet,
-                Voucher = saved,
-                AmountGranted = 1,
-                AmountRemaining = 0,
-                GrantedAt = DateTime.UtcNow.AddDays(-10),
-                ExpiryDate = DateTime.UtcNow.AddDays(-1),
-            }
+            TestData.WalletGrant(
+                wallet,
+                saved,
+                amountGranted: 1,
+                amountRemaining: 0,
+                grantedAt: DateTime.UtcNow.AddDays(-10),
+                expiryDate: DateTime.UtcNow.AddDays(-1)
+            )
         );
         await db.SaveChangesAsync(ct);
         var metadata = await app.Client.PUTAsync<UpdateEndpoint, AdminVoucherUpdateRequest>(Request(facilityId, voucher.Id, "Metadata", true));
@@ -65,41 +72,58 @@ public class AdminVoucherManagementTests(AppFixture app)
         var ct = app.Context.CancellationToken;
         await using var scope = app.Server.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var facilityId = await CreateFacility(db);
-        await AssignManagerRole(db, facilityId);
-        var removable = await CreateVoucher(db, facilityId);
+        var facility = await TestData.CreateFacilityAsync(db, ct, name: "Voucher facility");
+        var facilityId = facility.Id;
+        await TestData.AssignManagerRoleAsync(db, facilityId, ct);
+        var removable = await TestData.CreateVoucherAsync(
+            db,
+            facility,
+            ct,
+            name: $"Voucher {Guid.NewGuid()}",
+            redemptionKind: VoucherRedemptionKind.Discount,
+            discountMode: VoucherDiscountMode.Percentage,
+            discountValue: 25
+        );
         var delete = await app.Client.DELETEAsync<DeleteEndpoint, AdminVoucherDeleteRequest>(new() { FacilityId = facilityId, Id = removable.Id });
         delete.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await db.Voucher.AnyAsync(x => x.Id == removable.Id, ct)).ShouldBeFalse();
         (await db.VoucherFacility.AnyAsync(x => x.VoucherId == removable.Id, ct)).ShouldBeFalse();
 
-        var issued = await CreateVoucher(db, facilityId);
+        var issued = await TestData.CreateVoucherAsync(
+            db,
+            facility,
+            ct,
+            name: $"Voucher {Guid.NewGuid()}",
+            redemptionKind: VoucherRedemptionKind.Discount,
+            discountMode: VoucherDiscountMode.Percentage,
+            discountValue: 25
+        );
         var user = await db.Users.SingleAsync(x => x.Id == TestClaims.UserIdGuid, ct);
         db.WalletVoucherGrant.Add(
-            new WalletVoucherGrant
-            {
-                Id = Guid.NewGuid(),
-                Wallet = await GetWallet(db, user),
-                Voucher = issued,
-                AmountGranted = 1,
-                AmountRemaining = 0,
-                GrantedAt = DateTime.UtcNow.AddDays(-10),
-                ExpiryDate = DateTime.UtcNow.AddDays(-1),
-            }
+            TestData.WalletGrant(
+                await TestData.GetOrCreateWalletAsync(db, user, ct),
+                issued,
+                amountGranted: 1,
+                amountRemaining: 0,
+                grantedAt: DateTime.UtcNow.AddDays(-10),
+                expiryDate: DateTime.UtcNow.AddDays(-1)
+            )
         );
         await db.SaveChangesAsync(ct);
         var issuedDelete = await app.Client.DELETEAsync<DeleteEndpoint, AdminVoucherDeleteRequest>(new() { FacilityId = facilityId, Id = issued.Id });
         issuedDelete.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await db.Voucher.AnyAsync(x => x.Id == issued.Id, ct)).ShouldBeTrue();
 
-        var contracted = await CreateVoucher(db, facilityId);
-        var contract = new Contract
-        {
-            Name = $"Voucher contract {Guid.NewGuid()}",
-            Price = 1,
-            StartDate = DateTime.UtcNow,
-            EndDate = DateTime.UtcNow.AddDays(1),
-        };
+        var contracted = await TestData.CreateVoucherAsync(
+            db,
+            facility,
+            ct,
+            name: $"Voucher {Guid.NewGuid()}",
+            redemptionKind: VoucherRedemptionKind.Discount,
+            discountMode: VoucherDiscountMode.Percentage,
+            discountValue: 25
+        );
+        var contract = TestData.Contract(name: $"Voucher contract {Guid.NewGuid()}", price: 1, startDate: DateTime.UtcNow, endDate: DateTime.UtcNow.AddDays(1));
         db.ContractVoucher.Add(
             new ContractVoucher
             {
@@ -132,15 +156,25 @@ public class AdminVoucherManagementTests(AppFixture app)
         var ct = app.Context.CancellationToken;
         await using var scope = app.Server.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var facilityId = await CreateFacility(db);
-        var otherId = await CreateFacility(db);
-        await AssignManagerRole(db, facilityId);
-        var voucher = await CreateVoucher(db, facilityId);
+        var facility = await TestData.CreateFacilityAsync(db, ct, name: "Voucher facility");
+        var other = await TestData.CreateFacilityAsync(db, ct, name: "Voucher facility");
+        var facilityId = facility.Id;
+        var otherId = other.Id;
+        await TestData.AssignManagerRoleAsync(db, facilityId, ct);
+        var voucher = await TestData.CreateVoucherAsync(
+            db,
+            facility,
+            ct,
+            name: $"Voucher {Guid.NewGuid()}",
+            redemptionKind: VoucherRedemptionKind.Discount,
+            discountMode: VoucherDiscountMode.Percentage,
+            discountValue: 25
+        );
         var unauthorized = await app.Client.PUTAsync<UpdateEndpoint, AdminVoucherUpdateRequest>(Request(otherId, voucher.Id, "Denied"));
         unauthorized.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         var unauthorizedDelete = await app.Client.DELETEAsync<DeleteEndpoint, AdminVoucherDeleteRequest>(new() { FacilityId = otherId, Id = voucher.Id });
         unauthorizedDelete.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        await AssignManagerRole(db, otherId);
+        await TestData.AssignManagerRoleAsync(db, otherId, ct);
         var wrongScopeUpdate = await app.Client.PUTAsync<UpdateEndpoint, AdminVoucherUpdateRequest>(Request(otherId, voucher.Id, "Wrong scope"));
         wrongScopeUpdate.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         var wrongScopeDelete = await app.Client.DELETEAsync<DeleteEndpoint, AdminVoucherDeleteRequest>(new() { FacilityId = otherId, Id = voucher.Id });
@@ -148,8 +182,16 @@ public class AdminVoucherManagementTests(AppFixture app)
         var notFound = await app.Client.PUTAsync<UpdateEndpoint, AdminVoucherUpdateRequest>(Request(facilityId, int.MaxValue, "Missing"));
         notFound.StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
-        var shared = await CreateVoucher(db, facilityId);
-        db.VoucherFacility.Add(new VoucherFacility { Voucher = shared, Facility = await db.Facility.SingleAsync(x => x.Id == otherId, ct) });
+        var shared = await TestData.CreateVoucherAsync(
+            db,
+            facility,
+            ct,
+            name: $"Voucher {Guid.NewGuid()}",
+            redemptionKind: VoucherRedemptionKind.Discount,
+            discountMode: VoucherDiscountMode.Percentage,
+            discountValue: 25
+        );
+        db.VoucherFacility.Add(TestData.VoucherFacility(shared, other));
         await db.SaveChangesAsync(ct);
         var sharedUpdate = await app.Client.PUTAsync<UpdateEndpoint, AdminVoucherUpdateRequest>(Request(facilityId, shared.Id, "Nope"));
         sharedUpdate.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -176,80 +218,4 @@ public class AdminVoucherManagementTests(AppFixture app)
             DiscountMode = VoucherDiscountMode.Percentage,
             DiscountValue = discount,
         };
-
-    private static async Task<Voucher> CreateVoucher(AppDbContext db, int facilityId)
-    {
-        var voucher = new Voucher
-        {
-            Name = $"Voucher {Guid.NewGuid()}",
-            RedemptionKind = VoucherRedemptionKind.Discount,
-            DiscountMode = VoucherDiscountMode.Percentage,
-            DiscountValue = 25,
-        };
-        db.Voucher.Add(voucher);
-        db.VoucherFacility.Add(new VoucherFacility { Voucher = voucher, Facility = await db.Facility.SingleAsync(x => x.Id == facilityId) });
-        await db.SaveChangesAsync();
-        return voucher;
-    }
-
-    private static async Task<Wallet> GetWallet(AppDbContext db, User user)
-    {
-        var wallet = await db.Wallet.SingleOrDefaultAsync(x => x.UserId == user.Id);
-        if (wallet is not null)
-            return wallet;
-        wallet = new Wallet { Id = Guid.NewGuid(), User = user };
-        db.Wallet.Add(wallet);
-        await db.SaveChangesAsync();
-        return wallet;
-    }
-
-    private static async Task AssignManagerRole(AppDbContext db, int facilityId)
-    {
-        var role = await db.Roles.FirstOrDefaultAsync(x => x.NormalizedName == "MANAGER");
-        if (role is null)
-        {
-            role = new Role { Name = Club.Constants.Policy.Manager, NormalizedName = "MANAGER" };
-            db.Roles.Add(role);
-            await db.SaveChangesAsync();
-        }
-        if (!await db.UserRoles.AnyAsync(x => x.UserId == TestClaims.UserIdGuid && x.RoleId == role.Id && x.FacilityId == facilityId))
-        {
-            db.UserRoles.Add(
-                new UserRole
-                {
-                    UserId = TestClaims.UserIdGuid,
-                    RoleId = role.Id,
-                    FacilityId = facilityId,
-                }
-            );
-            await db.SaveChangesAsync();
-        }
-    }
-
-    private static async Task<int> CreateFacility(AppDbContext db)
-    {
-        var business = new Business { Name = $"Business_{Guid.NewGuid()}" };
-        var outletType = new OutletType { Name = $"OutletType_{Guid.NewGuid()}" };
-        var outlet = new Outlet
-        {
-            Name = $"Outlet_{Guid.NewGuid()}",
-            Slug = $"outlet-{Guid.NewGuid()}",
-            Business = business,
-            DisplayName = "Test",
-            VatNumber = "0",
-            OutletType = outletType,
-        };
-        await db.Database.ExecuteSqlRawAsync("INSERT INTO facility_type (name) VALUES ({0}) ON CONFLICT DO NOTHING", $"FacilityType_{Guid.NewGuid()}");
-        var type = await db.Database.SqlQueryRaw<FacilityType>("SELECT id, name FROM facility_type ORDER BY id DESC LIMIT 1").FirstAsync();
-        var facility = new Facility
-        {
-            Name = "Voucher facility",
-            Outlet = outlet,
-            FacilityTypeId = type.Id,
-            IsActive = true,
-        };
-        db.Facility.Add(facility);
-        await db.SaveChangesAsync();
-        return facility.Id;
-    }
 }

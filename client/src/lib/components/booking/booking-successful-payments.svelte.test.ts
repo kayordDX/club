@@ -4,6 +4,7 @@ import { page } from "vitest/browser";
 import type { BookingPaymentDTO, PaymentDTO } from "#lib/api/index.js";
 import { formatCurrency, formatDateTime } from "#lib/booking/format.js";
 import Harness from "../testing/booking-successful-payments-harness.svelte";
+import { remoteQuery } from "../testing/test-utils.js";
 
 const api = vi.hoisted(() => ({ history: vi.fn() }));
 vi.mock("$app/env", () => ({ browser: true, dev: true, building: false, version: "test" }));
@@ -31,7 +32,7 @@ const balance: BookingPaymentDTO = {
 	payments: [payment(1, 2, 100), payment(2, 5, 50), payment(3, 1, 20), payment(4, 3, 30), payment(5, 4, 40)],
 };
 function remote(value: BookingPaymentDTO) {
-	return Object.assign(Promise.resolve(value), { refresh: () => Promise.resolve() });
+	return remoteQuery(value);
 }
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -60,7 +61,7 @@ it("shows an empty state when no payments have succeeded", async () => {
 });
 
 it("allows retrying a failed payment history request", async () => {
-	api.history.mockImplementationOnce(() => Object.assign(Promise.resolve(balance), { refresh: () => Promise.reject(new Error("Offline")) }));
+	api.history.mockImplementationOnce(() => remoteQuery(balance, () => Promise.reject(new Error("Offline"))));
 	render(Harness, { bookingId: 42 });
 	await expect.element(page.getByRole("alert")).toHaveTextContent("Unable to load successful payments.");
 	await page.getByRole("button", { name: "Retry" }).click();

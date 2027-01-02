@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { page } from "vitest/browser";
 import Harness from "./testing/wallet-vouchers-harness.svelte";
+import { pendingRemoteQuery, remoteQuery } from "./testing/test-utils.js";
 import { VoucherDiscountMode, VoucherRedemptionKind, type WalletVoucherDTO } from "#lib/api/generated/index.js";
 
 const api = vi.hoisted(() => ({ vouchers: vi.fn(), transfer: vi.fn() }));
@@ -25,8 +26,8 @@ const grant: WalletVoucherDTO = {
 	isWalletActive: true,
 	canTransfer: true,
 };
-function respond(grants: WalletVoucherDTO[]) {
-	api.vouchers.mockImplementation(() => Object.assign(Promise.resolve(grants), { refresh: vi.fn().mockResolvedValue(undefined) }));
+function respond(grants: WalletVoucherDTO[], refresh: () => Promise<void> | void = () => undefined) {
+	api.vouchers.mockImplementation(() => remoteQuery(grants, refresh));
 }
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -155,13 +156,13 @@ it("shows an empty state instead of mock balances or transactions", async () => 
 });
 
 it("shows loading while fetching vouchers", async () => {
-	api.vouchers.mockReturnValue(Object.assign(new Promise(() => {}), { refresh: vi.fn().mockResolvedValue(undefined) }));
+	api.vouchers.mockReturnValue(pendingRemoteQuery<WalletVoucherDTO[]>());
 	render(Harness);
 	await expect.element(page.getByRole("status")).toHaveTextContent("Loading your vouchers...");
 });
 
 it("shows a recoverable error and refreshes the data on retry", async () => {
-	api.vouchers.mockImplementation(() => Object.assign(Promise.resolve([]), { refresh: vi.fn().mockRejectedValue(new Error("Offline")) }));
+	api.vouchers.mockImplementation(() => remoteQuery([], () => Promise.reject(new Error("Offline"))));
 	render(Harness);
 	await expect.element(page.getByText("Unable to load vouchers")).toBeVisible();
 	respond([grant]);

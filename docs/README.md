@@ -7,6 +7,7 @@ Start with [AGENTS.md](../AGENTS.md) for agent rules and [agent-project-referenc
 | Document | Load when |
 | --- | --- |
 | [agent-project-reference.md](./agent-project-reference.md) | You need layout, commands, quality gates, or core domain facts. |
+| [.agents/skills/feature/SKILL.md](../.agents/skills/feature/SKILL.md) | Adding or changing a feature across the API and client; routes to layer skills. |
 | [agents/agent-workflow.md](./agents/agent-workflow.md) | Delivering an agent change: issue, branch, PR, CI, proof, review, human merge. |
 | [agents/issue-tracker.md](./agents/issue-tracker.md) | Creating, reading, claiming, or triaging GitHub issues. |
 | [agents/triage-labels.md](./agents/triage-labels.md) | Applying the default triage labels. |

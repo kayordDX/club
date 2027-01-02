@@ -42,24 +42,14 @@ public class AdminVoucherTests(AppFixture app)
         createdResponse.IsSuccessStatusCode.ShouldBeTrue();
         created.ShouldNotBeNull();
 
-        var shared = new Club.Entities.Voucher
-        {
-            Name = $"Shared {Guid.NewGuid()}",
-            Description = "Shared",
-            RedemptionKind = VoucherRedemptionKind.Credit,
-        };
+        var shared = TestData.Voucher(name: $"Shared {Guid.NewGuid()}", description: "Shared", redemptionKind: VoucherRedemptionKind.Credit);
         db.Voucher.Add(shared);
         db.VoucherFacility.AddRange(
-            new VoucherFacility
-            {
-                Voucher = shared,
-                Facility = await db.Facility.FirstAsync(x => x.Id == facilityId, cancellationToken: TestContext.Current.CancellationToken),
-            },
-            new VoucherFacility
-            {
-                Voucher = shared,
-                Facility = await db.Facility.FirstAsync(x => x.Id == otherFacilityId, cancellationToken: TestContext.Current.CancellationToken),
-            }
+            TestData.VoucherFacility(shared, await db.Facility.FirstAsync(x => x.Id == facilityId, cancellationToken: TestContext.Current.CancellationToken)),
+            TestData.VoucherFacility(
+                shared,
+                await db.Facility.FirstAsync(x => x.Id == otherFacilityId, cancellationToken: TestContext.Current.CancellationToken)
+            )
         );
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -253,63 +243,12 @@ public class AdminVoucherTests(AppFixture app)
 
     internal static async Task AssignManagerRole(AppDbContext db, int facilityId)
     {
-        const string normalizedName = "MANAGER";
-        var role = await db.Roles.FirstOrDefaultAsync(x => x.NormalizedName == normalizedName);
-        if (role is null)
-        {
-            role = new Role { Name = Club.Constants.Policy.Manager, NormalizedName = normalizedName };
-            db.Roles.Add(role);
-            await db.SaveChangesAsync();
-        }
-
-        if (!await db.UserRoles.AnyAsync(x => x.UserId == TestClaims.UserIdGuid && x.RoleId == role.Id && x.FacilityId == facilityId))
-        {
-            db.UserRoles.Add(
-                new UserRole
-                {
-                    UserId = TestClaims.UserIdGuid,
-                    RoleId = role.Id,
-                    FacilityId = facilityId,
-                }
-            );
-            await db.SaveChangesAsync();
-        }
+        await TestData.AssignManagerRoleAsync(db, facilityId, TestContext.Current.CancellationToken);
     }
 
     internal static async Task<int> CreateFacility(AppDbContext db)
     {
-        var business = new Business { Name = $"Business_{Guid.NewGuid()}" };
-        db.Business.Add(business);
-        await db.SaveChangesAsync();
-        var outletType = new OutletType { Name = $"OutletType_{Guid.NewGuid()}" };
-        db.OutletType.Add(outletType);
-        await db.SaveChangesAsync();
-        var outlet = new Outlet
-        {
-            Name = $"Outlet_{Guid.NewGuid()}",
-            Slug = $"outlet-{Guid.NewGuid()}",
-            Business = business,
-            BusinessId = business.Id,
-            VatNumber = "00000000",
-            DisplayName = "Test Outlet",
-            OutletType = outletType,
-            OutletTypeId = outletType.Id,
-            IsActive = true,
-        };
-        db.Outlet.Add(outlet);
-        await db.SaveChangesAsync();
-        await db.Database.ExecuteSqlRawAsync("INSERT INTO facility_type (name) VALUES ({0}) ON CONFLICT DO NOTHING", $"FacilityType_{Guid.NewGuid()}");
-        var facilityType = await db.Database.SqlQueryRaw<FacilityType>("SELECT id, name FROM facility_type ORDER BY id DESC LIMIT 1").FirstAsync();
-        var facility = new Facility
-        {
-            Name = "Admin Voucher Facility",
-            Outlet = outlet,
-            OutletId = outlet.Id,
-            FacilityTypeId = facilityType.Id,
-            IsActive = true,
-        };
-        db.Facility.Add(facility);
-        await db.SaveChangesAsync();
+        var facility = await TestData.CreateFacilityAsync(db, TestContext.Current.CancellationToken, name: "Admin Voucher Facility");
         return facility.Id;
     }
 }

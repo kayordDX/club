@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { QueryClient, QueryClientProvider } from "@tanstack/svelte-query";
+	import { QueryClientProvider } from "@tanstack/svelte-query";
 	import WalletVouchers from "../wallet-vouchers.svelte";
-	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	import { createTestQueryClient } from "./query-client.js";
+	const client = createTestQueryClient();
 </script>
 
 <QueryClientProvider {client}><WalletVouchers /></QueryClientProvider>

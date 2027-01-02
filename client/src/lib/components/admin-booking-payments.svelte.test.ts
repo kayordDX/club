@@ -3,6 +3,7 @@ import { render } from "vitest-browser-svelte";
 import { page } from "vitest/browser";
 import { BookingStatusEnum, type BookingPaymentDTO } from "#lib/api/index.js";
 import Harness from "./testing/admin-booking-payments-harness.svelte";
+import { createDeferred, remoteQuery } from "./testing/test-utils.js";
 
 const api = vi.hoisted(() => ({
 	history: vi.fn(),
@@ -23,7 +24,7 @@ let balance: BookingPaymentDTO;
 let failHistory: boolean;
 let failMethods: boolean;
 function remote<T>(value: T, failed = false) {
-	return Object.assign(Promise.resolve(value), { refresh: () => (failed ? Promise.reject(new Error("Offline")) : Promise.resolve()) });
+	return remoteQuery(value, () => (failed ? Promise.reject(new Error("Offline")) : Promise.resolve()));
 }
 function mount(status: BookingStatusEnum = BookingStatusEnum.Confirmed, expiresAt = "2026-01-01", disabled = false) {
 	const onrefresh = vi.fn().mockResolvedValue(undefined);
@@ -153,20 +154,15 @@ it("allows active Pending checkout and blocks it while another booking mutation 
 });
 
 it("does not duplicate a pending initiation and refreshes reservations after failure", async () => {
-	let reject!: (_error: Error) => void;
-	api.initiate.mockImplementation(
-		() =>
-			new Promise((_resolve, rejectPromise) => {
-				reject = rejectPromise;
-			})
-	);
+	const pending = createDeferred<typeof balance>();
+	api.initiate.mockImplementation(() => pending.promise);
 	const { onbusy } = mount();
 	await page.getByRole("button", { name: "Accept payment" }).click();
 	await expect.element(page.getByRole("button", { name: "Processing..." })).toBeDisabled();
 	await expect.element(page.getByRole("button", { name: "Refresh payments" })).toBeDisabled();
 	expect(api.initiate).toHaveBeenCalledTimes(1);
 	balance = { ...balance, amountAvailable: 75 };
-	reject(new Error("Connection lost"));
+	pending.reject(new Error("Connection lost"));
 	await expect.element(page.getByText(/Check the payment history and refresh before trying again/)).toBeVisible();
 	await expect.element(page.getByLabelText("Payment amount")).toHaveValue("75.00");
 	await expect.element(page.getByLabelText("Payment amount")).toBeDisabled();

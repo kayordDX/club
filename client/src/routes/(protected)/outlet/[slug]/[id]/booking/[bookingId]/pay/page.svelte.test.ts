@@ -3,6 +3,7 @@ import { render } from "vitest-browser-svelte";
 import { page } from "vitest/browser";
 import { BookingStatusEnum, type BookingDTO, type BookingPathDTO, type BookingPaymentDTO } from "#lib/api/index.js";
 import PaymentPage from "./page-harness.svelte";
+import { remoteQuery } from "#lib/components/testing/test-utils.js";
 
 const mocks = vi.hoisted(() => ({
 	booking: undefined as BookingDTO | undefined,
@@ -24,7 +25,7 @@ const path: BookingPathDTO = {
 };
 
 function remote<T>(value: T) {
-	return Object.assign(Promise.resolve(value), { refresh: () => Promise.resolve() });
+	return remoteQuery(value);
 }
 
 vi.mock("$app/env", () => ({ browser: true, dev: true, building: false, version: "test" }));

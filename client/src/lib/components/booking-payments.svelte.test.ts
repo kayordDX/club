@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { page } from "vitest/browser";
 import Harness from "./testing/booking-payments-harness.svelte";
+import { createDeferred, remoteQuery } from "./testing/test-utils.js";
 import { BookingStatusEnum, VoucherRedemptionKind, type BookingPaymentDTO, type BookingVoucherDTO } from "#lib/api/index.js";
 
 const api = vi.hoisted(() => ({ history: vi.fn(), vouchers: vi.fn(), redeem: vi.fn(), initiate: vi.fn() }));
@@ -31,7 +32,7 @@ let balance: BookingPaymentDTO;
 let grants: BookingVoucherDTO[];
 let failRefresh: boolean;
 function remote<T>(value: T) {
-	return Object.assign(Promise.resolve(value), { refresh: () => (failRefresh ? Promise.reject(new Error("Offline")) : Promise.resolve()) });
+	return remoteQuery(value, () => (failRefresh ? Promise.reject(new Error("Offline")) : Promise.resolve()));
 }
 function mount(status: BookingStatusEnum = BookingStatusEnum.Confirmed, expiresAt = "2026-01-01") {
 	const onrefresh = vi.fn().mockResolvedValue(undefined);
@@ -149,20 +150,15 @@ it("keeps payment methods visible after a partial payment with an abandoned pend
 });
 
 it("does not retry or duplicate a pending voucher submission", async () => {
-	let complete!: (_value: { isPaid: boolean; amountOutstanding: number }) => void;
-	api.redeem.mockImplementation(
-		() =>
-			new Promise((resolve) => {
-				complete = resolve;
-			})
-	);
+	const complete = createDeferred<{ isPaid: boolean; amountOutstanding: number }>();
+	api.redeem.mockImplementation(() => complete.promise);
 	mount();
 	await page.getByLabelText("Choose an eligible round").selectOptions("9");
 	await page.getByRole("button", { name: "Redeem voucher" }).click();
 	await expect.element(page.getByRole("button", { name: "Redeeming..." })).toBeDisabled();
 	await expect.element(page.getByRole("button", { name: "Processing..." })).toBeDisabled();
 	expect(api.redeem).toHaveBeenCalledTimes(1);
-	complete({ isPaid: false, amountOutstanding: 100 });
+	complete.resolve({ isPaid: false, amountOutstanding: 100 });
 	await expect.element(page.getByText(/Payment received. Remaining balance/)).toBeVisible();
 });
 

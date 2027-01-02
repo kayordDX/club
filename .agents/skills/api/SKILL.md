@@ -5,7 +5,7 @@ description: Use this skill for API and backend work in the Club project. Apply 
 
 # API Skill
 
-Use this skill for Club API and backend work.
+Use this skill for Club API and backend work. For changes spanning API and client, start with [`feature`](../feature/SKILL.md).
 
 Reach for it when the task mentions any of the following:
 
@@ -24,6 +24,7 @@ Reach for it when the task mentions any of the following:
 - API code location: `Club.Api/Features/`
 - Shared DTO location: `Club.Api/DTO/`
 - Entities: `Club.Api/Entities/`
+- EF configuration: `Club.Api/Data/Config/`
 - Service registration: `Club.Api/Common/Extensions/`
 - Dev API docs: `<API URL from aspire describe>/scalar/v1` (port 5000 is not guaranteed, especially with `--isolated`)
 
@@ -33,30 +34,43 @@ Reach for it when the task mentions any of the following:
 - Use file-scoped namespaces (`Club.Features.[Feature].[Action]`)
 - Name endpoint files `Endpoint.cs`
 - Put request models next to the endpoint in the same action folder
-- Keep DTOs in `Club.Api/DTO/` unless there is a clear local-only reason not to
+- Keep shared DTOs in `Club.Api/DTO/` unless there is a clear local-only reason not to
 - Pass `CancellationToken` through async database and service calls
 - Add `Description(x => x.WithName("FeatureAction"))` in `Configure()`
 - Use SvelteKit remote functions for browser data access; they wrap generated server transports. Regenerate transports, shared types, Zod schemas, and remote functions after API changes.
 
 For booking DTO and facility/outlet lookup facts, see [the project reference](../../../docs/agent-project-reference.md#conventions-and-domain-facts).
 
+## Scaffolding a New Endpoint
+
+From the repository root:
+
+```bash
+mise run new:endpoint -- <Feature> <Action>
+```
+
+Feature and Action must be PascalCase identifiers. The task refuses to overwrite existing endpoint folders or test files and creates:
+
+```text
+Club.Api/Features/<Feature>/<Action>/Endpoint.cs
+Club.Api/Features/<Feature>/<Action>/<Feature><Action>Request.cs
+Club.Tests/IntegrationTests/Features/<Feature>/<Feature><Action>Tests.cs
+```
+
+The generated endpoint compiles with a placeholder `Get("/<feature-kebab>/<action-kebab>")` route, `WithName("<Feature><Action>")`, default authentication, and clear TODOs for route/verb/auth/handler/response. The generated test is a compiling placeholder smoke test in namespace `IntegrationTests.Features.<Feature>` (pluralized, e.g. `Vouchers`, when `<Feature>` matches an entity name to avoid shadowing `Club.Entities.<Feature>`). Replace the placeholders and add a `Validator<TRequest>` only when request-shape validation is needed.
+
 ## Adding a New Endpoint (Quick Start)
 
 One feature/action = one folder. Copy this end-to-end workflow:
 
-1. **Create the folder structure:**
-
-```bash
-mkdir -p Club.Api/Features/{FeatureName}/{ActionName}
-```
-
-2. **Add `Endpoint.cs`** (template below)
-3. **Add a request DTO** if the action takes input: `[Feature][Action]Request.cs`
-4. **Reuse or add a response DTO** under `Club.Api/DTO/`
-5. **Register services** if needed in `Club.Api/Common/Extensions/`
-6. **Build:** `dotnet build Club.Api/Club.Api.csproj`
-7. **Regenerate the frontend clients** (needs the API running): follow [API Client Generation](#api-client-generation)
-8. **Update frontend usage**: types from `#lib/api/generated/`, browser calls via `#lib/api/remote/*.remote.ts`
+1. **Scaffold or create the folder structure:** run `mise run new:endpoint -- <Feature> <Action>` (or `mkdir -p Club.Api/Features/{FeatureName}/{ActionName}`).
+2. **Complete `Endpoint.cs`** using the template below.
+3. **Add request properties** to `<Feature><Action>Request.cs`; add a `<Feature><Action>Validator.cs` (or inline `Validator`) when request-shape validation is needed.
+4. **Reuse or add a response DTO** under `Club.Api/DTO/` (or a clear endpoint-local response type).
+5. **Register services** if needed in `Club.Api/Common/Extensions/`.
+6. **Build:** `dotnet build Club.Api/Club.Api.csproj` (or `mise run check:api`).
+7. **Regenerate the frontend clients** (needs the API running): follow [API Client Generation](#api-client-generation).
+8. **Update frontend usage**: types from `#lib/api/generated/`, browser calls via `#lib/api/remote/*.remote.ts`.
 
 > Integration tests live in `Club.Tests/IntegrationTests/Features/` (xUnit + FastEndpoints.Testing). Target a single class: `mise run test:api:integration --filter-class <FullyQualifiedClassName>`
 
@@ -69,7 +83,8 @@ Club.Api/Features/
 └── FeatureName/
     └── ActionName/
         ├── Endpoint.cs
-        └── FeatureActionRequest.cs
+        ├── FeatureActionRequest.cs
+        └── FeatureActionValidator.cs   # only when request-shape validation is needed
 ```
 
 Examples:
@@ -107,16 +122,14 @@ Choose the smallest FastEndpoints base type that fits:
 ## Minimum Endpoint Template
 
 ```csharp
-using Microsoft.EntityFrameworkCore;
 using Club.Data;
 using Club.DTO;
+using Microsoft.EntityFrameworkCore;
 
 namespace Club.Features.Outlet.Get;
 
-public class Endpoint(AppDbContext dbContext) : Endpoint<OutletGetRequest, OutletDTO>
+public class Endpoint(AppDbContext db) : Endpoint<OutletGetRequest, OutletDTO>
 {
-    private readonly AppDbContext _dbContext = dbContext;
-
     public override void Configure()
     {
         Get("/outlet/{slug}");
@@ -126,9 +139,7 @@ public class Endpoint(AppDbContext dbContext) : Endpoint<OutletGetRequest, Outle
 
     public override async Task HandleAsync(OutletGetRequest req, CancellationToken ct)
     {
-        var result = await _dbContext.Outlet
-            .ProjectToDto()
-            .FirstOrDefaultAsync(x => x.Slug == req.Slug, ct);
+        var result = await db.Outlet.ProjectToDto().FirstOrDefaultAsync(x => x.Slug == req.Slug, ct);
 
         if (result == null)
         {
@@ -152,13 +163,48 @@ public class OutletGetRequest
 }
 ```
 
+## Validation
+
+Use validation for **request shape** and reserve handler errors for **domain/business rules** that depend on loaded state or database queries.
+
+- **Request shape (`Validator<TRequest>`):** add `public class <Feature><Action>Validator : Validator<TRequest>` next to the request (or a short inline `Validator : Validator<TRequest>` in the request file, as in `Slot/GetAll`). FastEndpoints runs it automatically before `HandleAsync`, returns a consistent 400 validation response, and includes the rules in OpenAPI. Use it for required fields, lengths, ranges, enum validity, and child collections.
+- **Domain/business errors:** inside `HandleAsync`, use `AddError("...")` or `AddError(r => r.Field, "...")` followed by `await Send.ErrorsAsync(statusCode, ct)` (400/404/409/etc.), returning immediately. Do not use a validator for checks that need EF queries, clash checks, or authorization-scoped lookups.
+- **Conditional validation caveat:** OpenAPI generation can infer conditional FluentValidation property rules (`NotNull`, percentage bounds, etc.) as unconditional requirements. Use `RuleFor(x => x).Custom(...)` with field-specific `AddFailure(...)` for cross-field conditions (see `AdminVoucherCreateValidator`), keep unconditional property rules for schema generation, and verify nullable/alternative variants remain accepted. Check generated body schemas before implementing forms.
+
+## Auth, Current User, and Facility Scope
+
+- **Private endpoints are authenticated by default.** Do not add auth overrides for normal authenticated endpoints. Add `AllowAnonymous()` only when the endpoint must be public (for example public outlet/slot browsing or provider callbacks).
+- **Facility-manager endpoints:** declare `Policies(Constants.Policy.Manager)` in `Configure()` (`Constants` is `Club.Constants`, not `Club.Common.Constants`) and include the facility in the route (`{FacilityId}`, e.g. `/admin/facility/{FacilityId}/...`). The facility role authorization handler resolves the facility from the route facility id or the `X-Facility-Id` header via `CurrentFacilityAccessor`; mismatched route/header values fail authorization. Handler queries must still scope to the route-bound `req.FacilityId`. Do not let a body field override the authorized route facility.
+- **Current user id:** in handlers, use the nullable `Helpers.GetCurrentUserId(HttpContext)` and guard explicitly:
+
+  ```csharp
+  var userId = Helpers.GetCurrentUserId(HttpContext);
+  if (!userId.HasValue)
+  {
+      await Send.UnauthorizedAsync(ct);
+      return;
+  }
+  ```
+
+  Use the same nullable check for optional-auth endpoints (e.g. anonymous browsing with extra behavior when signed in). `Helpers.GetUserId(HttpContext)` throws `ValidationFailureException`, so prefer the nullable helper plus an explicit 401 in handlers rather than letting authentication failures become validation errors.
+- **Facility checks outside the manager policy:** if a non-policy endpoint needs to know manager status for a facility, query `db.UserRoles` for the current user, facility id, and `Constants.Policy.Manager.ToUpperInvariant()` normalized role name (see `Slot/GetContracts`), or inject `ICurrentFacilityAccessor` for header/route resolution. Keep these checks facility-scoped.
+
+## DTOs and Projections
+
+- **Requests** live beside the endpoint as `<Feature><Action>Request.cs` and use namespace `Club.Features.<Feature>.<Action>`.
+- **Shared response DTOs** live in `Club.Api/DTO/` under namespace `Club.DTO`, named `<Thing>DTO` (`OutletDTO`, `AdminVoucherDTO`, `BookingPaymentDTO`). Reuse or extend an existing DTO before creating a near duplicate.
+- **Endpoint-local response shapes** are acceptable when a response is genuinely specific to one slice (for example `Club.Api/Features/Slot/GetAll/SlotGetAllResponse.cs` or `AdminSlotGetAllResponse.cs`); keep them next to the endpoint in the slice namespace. Responses that only add a couple of fields can use records/classes like `BookingCreateResponse`, `CheckoutResponse`, or `FacilityPaymentMethodsResponse`.
+- **Never return EF entities** from endpoints. Use a reusable Mapperly projection (`ProjectToDto()` in `Club.Api/DTO/Mapper.cs`) for frequently reused query shapes (Outlet, Booking, Facility), or project manually with `.Select(x => new ...)` / construct a DTO when the shape is slice-specific.
+- Keep DTOs free of EF navigation cycles and sensitive fields; expose only what the client needs.
+
 ## Configure Checklist
 
 Every endpoint should make these decisions explicitly:
 
 - HTTP verb and route (`Get`, `Post`, `Put`, `Patch`, `Delete`)
 - OpenAPI name with `Description(...WithName(...))`
-- Auth mode: default auth, `AllowAnonymous()`, or `RequireAuthorization(...)`
+- Auth mode: default auth (private), `AllowAnonymous()` (public), or `Policies(Constants.Policy.Manager)` (facility manager)
+- Facility scope/route parameter when manager-authorized
 - File upload support if needed
 
 Example:
@@ -166,9 +212,9 @@ Example:
 ```csharp
 public override void Configure()
 {
-    Post("/outlets");
-    Description(x => x.WithName("OutletAdd"));
-    RequireAuthorization("Admin");
+    Post("/admin/facility/{FacilityId}/voucher");
+    Description(x => x.WithName("AdminVoucherCreate"));
+    Policies(Constants.Policy.Manager);
 }
 ```
 
@@ -184,6 +230,8 @@ await Send.BadRequestAsync(ct);                    // 400
 await Send.NotFoundAsync(ct);                      // 404
 await Send.ConflictAsync(ct);                      // 409
 ```
+
+For validation/domain failures use `AddError(...)` + `await Send.ErrorsAsync(status, ct)` so clients receive structured errors.
 
 ## API Client Generation
 
@@ -213,25 +261,31 @@ API_BASE_URL="<api HTTP URL from aspire describe>" mise run api:generate
 
 Check generated body schemas before implementing forms: conditional FluentValidation property rules (`NotNull`, percentage bounds, etc.) can be inferred as **unconditional** OpenAPI requirements. Use `RuleFor(x => x).Custom(...)` with field-specific `AddFailure(...)` for cross-field conditions, retain unconditional property rules for schema generation, and verify nullable fields and alternative variants remain accepted.
 
-## Recommended Workflow
-
-For a new endpoint, follow [Adding a New Endpoint (Quick Start)](#adding-a-new-endpoint-quick-start) — it is the single source of truth for the end-to-end flow.
-
 ## Testing and Verification
 
 Use one or more of these checks:
 
 - Build backend project
-- Run backend tests
+- Run focused backend integration test(s)
 - Open Scalar at the discovered API URL + `/scalar/v1`
 - Regenerate frontend client and verify it succeeds cleanly
+
+Integration test conventions:
+
+- Use `[Collection("AppFixture collection")]` and primary constructor `(AppFixture app)`.
+- Pass `app.Context.CancellationToken` (or `TestContext.Current.CancellationToken`) to async DB/HTTP/test-helper calls to avoid `xUnit1051` warnings.
+- Use `IntegrationTests.Fixtures.TestData` builders for common entity graphs (`User`, `Outlet`, `Facility`, `Slot`, `Contract`, `Voucher`, `WalletGrant`, `CreateFacilityAsync`, `AssignManagerRoleAsync`, etc.) so names/slugs/ids stay unique; add small builders instead of copy-pasting graphs.
+- Avoid naming a test namespace after a singular entity (`IntegrationTests.Features.Voucher` shadows `Club.Entities.Voucher` in sibling namespaces); use plural names like `Features.Vouchers`. The scaffold pluralizes matching entity names automatically.
 
 Useful commands:
 
 ```bash
+mise run new:endpoint -- <Feature> <Action>
+mise run efadd -- <Name>
 mise run check:api
 mise run test:api:integration --filter-class <FullyQualifiedClassName>
 mise run test:api:integration
+mise run api:generate
 ```
 
 ## Common Pitfalls
@@ -242,7 +296,9 @@ mise run test:api:integration
 - Returning entities when a DTO should be returned
 - Skipping `CancellationToken`
 - Changing the API without regenerating the frontend client
-- Packing too much business logic into the endpoint instead of a service
+- Packing too much business logic into the endpoint instead of a service (or shared feature helper)
+- Adding `AllowAnonymous()` to a private endpoint, or forgetting `Policies(Constants.Policy.Manager)` on an admin facility endpoint
+- Trusting a body `FacilityId` instead of the route-bound facility id for manager-scoped actions
 - Naming a test namespace after an entity (`IntegrationTests.Features.Voucher` shadows `Club.Entities.Voucher` in sibling namespaces); use `Features.Vouchers` instead
 - Supplying numeric `InlineData` to nullable `decimal` parameters; use typed `MemberData`/`TheoryData` to avoid reflection conversion failures
 
@@ -259,26 +315,33 @@ public override void Configure()
 }
 ```
 
-Authorized endpoint:
+Manager-only facility endpoint:
 
 ```csharp
-public override void Configure()
+using Club.Data;
+
+namespace Club.Features.Admin.Voucher.GetAll;
+
+public class Endpoint(AppDbContext db) : Endpoint<AdminVoucherGetAllRequest, List<AdminVoucherDTO>>
 {
-    Post("/admin-only");
-    Description(x => x.WithName("AdminAction"));
-    RequireAuthorization("Admin");
+    public override void Configure()
+    {
+        Get("/admin/facility/{FacilityId}/voucher");
+        Description(x => x.WithName("AdminVoucherGetAll"));
+        Policies(Constants.Policy.Manager);
+    }
+
+    // HandleAsync queries are scoped to req.FacilityId.
 }
 ```
 
-No-request endpoint:
+No-request authenticated endpoint:
 
 ```csharp
 namespace Club.Features.Account.Me;
 
-public class Endpoint(AppDbContext dbContext) : EndpointWithoutRequest<UserModel?>
+public class Endpoint(AppDbContext db) : EndpointWithoutRequest<UserDTO?>
 {
-    private readonly AppDbContext _dbContext = dbContext;
-
     public override void Configure()
     {
         Get("/account/me");
@@ -288,8 +351,13 @@ public class Endpoint(AppDbContext dbContext) : EndpointWithoutRequest<UserModel
     public override async Task HandleAsync(CancellationToken ct)
     {
         var userId = Helpers.GetCurrentUserId(HttpContext);
-        var user = await Data.Get(userId, _dbContext, ct);
-        await Send.OkAsync(user, ct);
+        if (!userId.HasValue)
+        {
+            await Send.UnauthorizedAsync(ct);
+            return;
+        }
+
+        await Send.OkAsync(await Data.Get(userId.Value, db, ct), ct);
     }
 }
 ```
@@ -306,3 +374,4 @@ If a task changes routes, contracts, auth, DTO shapes, or serialization behavior
 
 - FastEndpoints docs: `https://fast-endpoints.com/`
 - Repo API docs in dev: discovered API URL + `/scalar/v1`
+- Cross-layer workflow: [`feature`](../feature/SKILL.md)

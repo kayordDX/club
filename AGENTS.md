@@ -8,6 +8,7 @@ Before working in an area with a repository skill, read the matching `.agents/sk
 
 | Work | Skill |
 | --- | --- |
+| Cross-layer feature (backend + client) | `feature` |
 | FastEndpoints, API, EF, backend | `api` |
 | Aspire lifecycle, diagnostics, or AppHost | `aspire` and the relevant Aspire sub-skill |
 | `.svelte`, `.svelte.ts`, `.svelte.js` | `svelte-core-bestpractices`, `svelte-code-writer` |
