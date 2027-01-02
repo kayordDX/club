@@ -19,6 +19,7 @@ services:
       TickerQBasicAuth__Username: ${TICKERQ_USERNAME:?Set TICKERQ_USERNAME}
       TickerQBasicAuth__Password: ${TICKERQ_PASSWORD:?Set TICKERQ_PASSWORD}
       Payment__FrontendBaseUrl: ${APP_URL}
+      Payment__PublicBaseUrl: ${APP_URL}
       Email__Host: ${SMTP_HOST:-}
       Email__Port: ${SMTP_PORT:-587}
       Email__Email: ${SMTP_EMAIL:-}
@@ -35,6 +36,14 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${DOCKER_NETWORK:-kayord_default}
+      traefik.http.routers.club-api.rule: Host(`${CLUB_HOST:?Set CLUB_HOST}`) && (PathPrefix(`/payment/result`) || PathPrefix(`/payment/form`))
+      traefik.http.routers.club-api.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.club-api.tls: "true"
+      traefik.http.routers.club-api.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      traefik.http.services.club-api.loadbalancer.server.port: "5000"
     networks: [kayord]
 
   club:

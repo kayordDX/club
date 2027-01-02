@@ -55,9 +55,19 @@ Buyer: `sbtu01@payfast.io` / `clientpass`
 - API Reference: https://developers.payfast.co.za/api
 - ITN Validation: https://www.payfast.co.za/eng/query/validate
 
+## Public payment URLs
+
+Payment form, shopper-return and callback URLs use `Payment:PublicBaseUrl` (set to `APP_URL` in
+production) rather than the API request host, because production serves the API behind the internal
+SvelteKit BFF hostname. The public proxy routes `/payment/form/*` and `/payment/result/*` to the API;
+provider-issued callback URLs must use the same public origin.
+
 ## Peach Payments (API — Onsite/Redirect Flow)
 
 Peach uses a server-to-server API call to create a checkout session, then returns a redirect URL for the frontend.
+Callback requests (both shopper redirect GET and provider webhook POST) are only hints: the API always fetches
+the authoritative payment status from Peach by payment id and verifies the provider, amount and currency against
+the stored payment before settling it.
 
 ### Configuration
 

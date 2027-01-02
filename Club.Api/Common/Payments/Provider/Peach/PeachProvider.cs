@@ -1,18 +1,21 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using Club.Common.Config;
 using Club.Common.Payments;
 using Club.Services;
-using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Options;
 
 namespace Club.Common.Payments.Provider.Peach;
 
-public class PeachProvider(IPaymentOptionsAccessor<PeachOptions> optionsAccessor, HttpClient httpClient, IHttpContextAccessor httpContextAccessor)
+public class PeachProvider(IPaymentOptionsAccessor<PeachOptions> optionsAccessor, HttpClient httpClient, IOptions<PaymentConfig> paymentConfig)
     : IPaymentProvider
 {
+    private const string ProviderNameValue = "peach";
     private readonly HttpClient _httpClient = httpClient;
-    private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
+    private readonly PaymentConfig _paymentConfig = paymentConfig.Value;
 
-    public string ProviderName => "peach";
+    public string ProviderName => ProviderNameValue;
 
     public bool SupportsRecurring => false;
 
@@ -21,7 +24,7 @@ public class PeachProvider(IPaymentOptionsAccessor<PeachOptions> optionsAccessor
         try
         {
             var options = await RequireOptionsAsync(ct);
-            var shopperResultUrl = BuildShopperResultUrl();
+            var shopperResultUrl = _paymentConfig.PublicUrl($"/payment/result/{ProviderName}");
 
             var payload = new
             {
@@ -81,92 +84,103 @@ public class PeachProvider(IPaymentOptionsAccessor<PeachOptions> optionsAccessor
         try
         {
             var options = await RequireOptionsAsync(context.RequestAborted);
+            var paymentId = await ExtractPaymentIdAsync(context.Request, context.RequestAborted);
+            if (string.IsNullOrWhiteSpace(paymentId))
+                return FailedResult("Peach callback did not include a payment id.");
 
-            PeachPaymentPayload? payload;
-
-            if (HasRedirectQuery(context.Request))
-            {
-                payload = await QueryPaymentStatusAsync(context.Request, options, context.RequestAborted);
-            }
-            else
-            {
-                payload = await System.Text.Json.JsonSerializer.DeserializeAsync<PeachPaymentPayload>(
-                    context.Request.Body,
-                    cancellationToken: context.RequestAborted
-                );
-
-                // Ensure stream can be re-read if needed downstream
-                context.Request.Body.Position = 0;
-            }
-
-            if (payload is null)
-            {
-                return new PaymentResult
-                {
-                    Success = false,
-                    TransactionId = "unknown",
-                    EventType = "unknown",
-                    Status = "failed",
-                    Metadata = new Dictionary<string, string> { ["error"] = "Empty or unparseable Peach payment response received." },
-                };
-            }
-
+            // Both the shopper redirect and provider webhook are treated only as hints. The payment
+            // state is always fetched from Peach server-to-server so an unsigned or replayed callback
+            // body cannot settle a payment.
+            var payload = await QueryPaymentStatusAsync(paymentId, options, context.RequestAborted);
             var isSuccess = IsSuccessResultCode(payload.Result?.Code);
             var errorMessage = isSuccess ? null : payload.Result?.Description;
+
+            if (isSuccess && payload.Amount is null)
+                return FailedResult("Peach payment status was missing the payment amount.");
+
+            var transactionId = payload.MerchantTransactionId;
+            if (isSuccess && string.IsNullOrWhiteSpace(transactionId))
+                return FailedResult("Peach payment status was missing the merchant transaction id.");
 
             return new PaymentResult
             {
                 Success = isSuccess,
-                TransactionId = payload.MerchantTransactionId ?? payload.Id ?? "unknown",
-                EventType = payload.PaymentType,
+                TransactionId = transactionId ?? payload.Id ?? "unknown",
+                EventType = payload.PaymentType ?? "webhook",
                 Status = payload.Result?.Code,
+                Amount = payload.Amount,
+                Currency = payload.Currency,
                 Metadata = new Dictionary<string, string>
                 {
                     ["provider"] = ProviderName,
+                    ["paymentId"] = paymentId,
                     ["providerReference"] = payload.Id ?? string.Empty,
                     ["resultDescription"] = payload.Result?.Description ?? string.Empty,
                     ["redirectUrl"] = payload.Redirect?.Url ?? string.Empty,
                     ["paymentBrand"] = payload.PaymentBrand ?? string.Empty,
-                    ["resourcePath"] = context.Request.Query["resourcePath"].ToString(),
                     ["error"] = errorMessage ?? string.Empty,
                 },
             };
         }
         catch (Exception ex)
         {
-            return new PaymentResult
-            {
-                Success = false,
-                TransactionId = "unknown",
-                EventType = "webhook.error",
-                Status = "failed",
-                Metadata = new Dictionary<string, string> { ["error"] = $"Failed to process Peach Payments response: {ex.Message}" },
-            };
+            return FailedResult($"Failed to process Peach Payments response: {ex.Message}");
         }
     }
 
-    private static bool HasRedirectQuery(HttpRequest request)
+    private static async Task<string?> ExtractPaymentIdAsync(HttpRequest request, CancellationToken ct)
     {
-        return request.Query.ContainsKey("resourcePath") || request.Query.ContainsKey("id");
-    }
+        var queryId = request.Query["id"].ToString();
+        if (!string.IsNullOrWhiteSpace(queryId))
+            return queryId;
 
-    private async Task<PeachPaymentPayload?> QueryPaymentStatusAsync(HttpRequest request, PeachOptions options, CancellationToken ct)
-    {
         var resourcePath = request.Query["resourcePath"].ToString();
-        var id = request.Query["id"].ToString();
+        if (!string.IsNullOrWhiteSpace(resourcePath))
+            return ParsePaymentIdFromResourcePath(resourcePath);
 
-        if (string.IsNullOrWhiteSpace(resourcePath))
+        if (!HttpMethods.IsPost(request.Method))
+            return null;
+
+        request.Body.Position = 0;
+        try
         {
-            if (string.IsNullOrWhiteSpace(id))
-            {
-                return null;
-            }
+            using var document = await JsonDocument.ParseAsync(request.Body, cancellationToken: ct);
+            request.Body.Position = 0;
 
-            resourcePath = $"/payments/{id}";
+            if (
+                document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("id", out var idProperty)
+                && idProperty.ValueKind == JsonValueKind.String
+            )
+                return idProperty.GetString();
+        }
+        catch (JsonException)
+        {
+            request.Body.Position = 0;
         }
 
+        return null;
+    }
+
+    private static string? ParsePaymentIdFromResourcePath(string resourcePath)
+    {
+        var path = resourcePath.TrimEnd('/');
+        var lastSlash = path.LastIndexOf('/');
+        if (lastSlash < 0)
+            return null;
+
+        var prefix = path[..lastSlash];
+        if (prefix is not ("/payments" or "/v1/payments"))
+            return null;
+
+        var id = path[(lastSlash + 1)..];
+        return string.IsNullOrWhiteSpace(id) || id.Contains('?') ? null : id;
+    }
+
+    private async Task<PeachPaymentPayload> QueryPaymentStatusAsync(string paymentId, PeachOptions options, CancellationToken ct)
+    {
         var uri = QueryHelpers.AddQueryString(
-            $"{options.BaseUrl.TrimEnd('/')}{resourcePath}",
+            $"{options.BaseUrl.TrimEnd('/')}/payments/{Uri.EscapeDataString(paymentId)}",
             new Dictionary<string, string?>
             {
                 ["authentication.entityId"] = options.EntityId,
@@ -180,18 +194,10 @@ public class PeachProvider(IPaymentOptionsAccessor<PeachOptions> optionsAccessor
 
         if (payload is null || !response.IsSuccessStatusCode)
         {
-            throw new InvalidOperationException(payload?.Result?.Description ?? "Failed to query Peach payment status from shopper result callback.");
+            throw new InvalidOperationException(payload?.Result?.Description ?? "Failed to query Peach payment status from callback.");
         }
 
         return payload;
-    }
-
-    private string BuildShopperResultUrl()
-    {
-        var request = _httpContextAccessor.HttpContext?.Request
-            ?? throw new InvalidOperationException("Unable to build Peach shopperResultUrl because there is no active HTTP request.");
-
-        return UriHelper.BuildAbsolute(request.Scheme, request.Host, request.PathBase, $"/payment/result/{ProviderName}");
     }
 
     private async Task<PeachOptions> RequireOptionsAsync(CancellationToken ct)
@@ -200,6 +206,18 @@ public class PeachProvider(IPaymentOptionsAccessor<PeachOptions> optionsAccessor
             ?? throw new InvalidOperationException(
                 "No enabled Peach provider configuration was found. " + "Seed or configure payment provider settings before processing payments."
             );
+    }
+
+    private static PaymentResult FailedResult(string error)
+    {
+        return new PaymentResult
+        {
+            Success = false,
+            TransactionId = "unknown",
+            EventType = "webhook.error",
+            Status = "failed",
+            Metadata = new Dictionary<string, string> { ["provider"] = ProviderNameValue, ["error"] = error },
+        };
     }
 
     private sealed class PeachCheckoutResponse
@@ -212,18 +230,6 @@ public class PeachProvider(IPaymentOptionsAccessor<PeachOptions> optionsAccessor
 
         [JsonPropertyName("redirect")]
         public PeachRedirectPayload? Redirect { get; set; }
-    }
-
-    private sealed class PeachRefundResponse
-    {
-        [JsonPropertyName("id")]
-        public string? Id { get; set; }
-
-        [JsonPropertyName("resultCode")]
-        public string? ResultCode { get; set; }
-
-        [JsonPropertyName("resultDescription")]
-        public string? ResultDescription { get; set; }
     }
 
     private sealed class PeachPaymentPayload
@@ -239,6 +245,13 @@ public class PeachProvider(IPaymentOptionsAccessor<PeachOptions> optionsAccessor
 
         [JsonPropertyName("paymentBrand")]
         public string? PaymentBrand { get; set; }
+
+        [JsonPropertyName("amount")]
+        [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+        public decimal? Amount { get; set; }
+
+        [JsonPropertyName("currency")]
+        public string? Currency { get; set; }
 
         [JsonPropertyName("result")]
         public PeachResultPayload? Result { get; set; }

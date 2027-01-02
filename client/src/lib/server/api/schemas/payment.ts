@@ -144,25 +144,3 @@ export const PaymentFormParams = zod.object({
 });
 
 export const PaymentFormResponse = zod.void();
-
-export const PaymentCheckoutParams = zod.object({
-	provider: zod.string(),
-});
-
-export const PaymentCheckoutBody = zod.object({
-	amount: zod.number(),
-	currency: zod.string(),
-	transactionId: zod.string(),
-	description: zod.string().nullish(),
-});
-
-export const PaymentCheckoutResponse = zod.object({
-	success: zod.boolean(),
-	transactionId: zod.string(),
-	providerReference: zod.string().nullish(),
-	redirectUrl: zod.string().nullish(),
-	formActionUrl: zod.string().nullish(),
-	formFields: zod.record(zod.string(), zod.string()).nullish(),
-	status: zod.string().nullish(),
-	errorMessage: zod.string().nullish(),
-});

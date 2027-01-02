@@ -9,8 +9,6 @@ import type {
 	BookingVoucherDTO,
 	ErrorResponse,
 	InternalErrorResponse,
-	PaymentCheckoutRequest,
-	PaymentCheckoutResponse,
 	PaymentInitiateRequest,
 	PaymentInitiateResponse,
 	PaymentVoucherRequest,
@@ -313,57 +311,4 @@ export const paymentForm = async (provider: string, transactionId: string, optio
 
 	const data: paymentFormResponse["data"] = body ? JSON.parse(body) : undefined;
 	return { data, status: res.status, headers: res.headers } as paymentFormResponse;
-};
-
-export type paymentCheckoutResponse200 = {
-	data: PaymentCheckoutResponse;
-	status: 200;
-};
-
-export type paymentCheckoutResponse500 = {
-	data: InternalErrorResponse;
-	status: 500;
-};
-
-export type paymentCheckoutResponseSuccess = paymentCheckoutResponse200 & {
-	headers: Headers;
-};
-export type paymentCheckoutResponseError = paymentCheckoutResponse500 & {
-	headers: Headers;
-};
-
-export type paymentCheckoutResponse = paymentCheckoutResponseSuccess | paymentCheckoutResponseError;
-
-export const getPaymentCheckoutUrl = (provider: string) => {
-	return `/payment/checkout/${provider}`;
-};
-
-export const paymentCheckout = async (
-	provider: string,
-	paymentCheckoutRequest: PaymentCheckoutRequest,
-	options?: RequestInit
-): Promise<paymentCheckoutResponse> => {
-	const getHeaders = (h?: NonNullable<RequestInit["headers"]>): Record<string, string | readonly string[]> => {
-		if (!h) return {};
-		if (h instanceof Headers) return Object.fromEntries(h.entries());
-		if (Symbol.iterator in h) {
-			return Object.fromEntries(Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]));
-		}
-		const headers: Record<string, string | readonly string[]> = {};
-		for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-			if (value !== undefined) headers[name] = value;
-		}
-		return headers;
-	};
-	const res = await fetch(getPaymentCheckoutUrl(provider), {
-		...options,
-		method: "POST",
-		headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-		body: JSON.stringify(paymentCheckoutRequest),
-	});
-
-	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-	const data: paymentCheckoutResponse["data"] = body ? JSON.parse(body) : {};
-	return { data, status: res.status, headers: res.headers } as paymentCheckoutResponse;
 };

@@ -1,5 +1,8 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Club.Common.Enums;
 using Club.Common.Payments.Provider.Payfast;
@@ -232,6 +235,178 @@ public class PaymentResultValidationTests(AppFixture app)
         (await db.Booking.AsNoTracking().SingleAsync(x => x.Id == booking.Id, cancellationToken: TestContext.Current.CancellationToken)).AmountPaid.ShouldBe(
             0m
         );
+    }
+
+    [Fact]
+    public async Task GetResult_ProviderMismatch_DoesNotSettlePayment()
+    {
+        // Arrange - a signed PayFast return must not settle a payment stored against another provider.
+        await using var scope = app.Server.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await CreateFacilityWithProviderConfig(db, scope.ServiceProvider.GetRequiredService<EncryptionService>());
+        var (booking, payment) = await CreatePendingPaymentAsync(db, "peach", 100m, TestContext.Current.CancellationToken);
+        var redirectClient = app.CreateClient(new FastEndpoints.Testing.ClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+
+        // Act
+        var response = await redirectClient.GetAsync(SignedPayFastReturnUrl(payment.TransactionId, 100m), TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location!.ToString().ShouldStartWith("http://localhost:5173/payment/failure");
+        (await db.Payment.AsNoTracking().SingleAsync(p => p.Id == payment.Id, TestContext.Current.CancellationToken)).PaymentStatusId.ShouldBe(
+            (int)PaymentStatusEnum.Pending
+        );
+        var bookingAfter = await db.Booking.AsNoTracking().SingleAsync(b => b.Id == booking.Id, TestContext.Current.CancellationToken);
+        bookingAfter.AmountPaid.ShouldBe(0m);
+        bookingAfter.AmountOutstanding.ShouldBe(100m);
+    }
+
+    [Fact]
+    public async Task GetResult_AmountMismatch_DoesNotSettlePayment()
+    {
+        // Arrange - the stored payment is for R100, but the provider return reports R50.
+        await using var scope = app.Server.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await CreateFacilityWithProviderConfig(db, scope.ServiceProvider.GetRequiredService<EncryptionService>());
+        var (booking, payment) = await CreatePendingPaymentAsync(db, "payfast", 100m, TestContext.Current.CancellationToken);
+        var redirectClient = app.CreateClient(new FastEndpoints.Testing.ClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+
+        // Act
+        var response = await redirectClient.GetAsync(SignedPayFastReturnUrl(payment.TransactionId, 50m), TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location!.ToString().ShouldStartWith("http://localhost:5173/payment/failure");
+        (await db.Payment.AsNoTracking().SingleAsync(p => p.Id == payment.Id, TestContext.Current.CancellationToken)).PaymentStatusId.ShouldBe(
+            (int)PaymentStatusEnum.Pending
+        );
+        var bookingAfter = await db.Booking.AsNoTracking().SingleAsync(b => b.Id == booking.Id, TestContext.Current.CancellationToken);
+        bookingAfter.AmountPaid.ShouldBe(0m);
+        bookingAfter.AmountOutstanding.ShouldBe(100m);
+    }
+
+    [Fact]
+    public async Task GetResult_UnsupportedCurrency_DoesNotSettlePayment()
+    {
+        // Arrange
+        await using var scope = app.Server.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await CreateFacilityWithProviderConfig(db, scope.ServiceProvider.GetRequiredService<EncryptionService>());
+        var (booking, payment) = await CreatePendingPaymentAsync(db, "payfast", 100m, TestContext.Current.CancellationToken);
+        var redirectClient = app.CreateClient(new FastEndpoints.Testing.ClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+
+        // Act
+        var response = await redirectClient.GetAsync(
+            SignedPayFastReturnUrl(payment.TransactionId, 100m, currency: "USD"),
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location!.ToString().ShouldStartWith("http://localhost:5173/payment/failure");
+        (await db.Payment.AsNoTracking().SingleAsync(p => p.Id == payment.Id, TestContext.Current.CancellationToken)).PaymentStatusId.ShouldBe(
+            (int)PaymentStatusEnum.Pending
+        );
+        (await db.Booking.AsNoTracking().SingleAsync(b => b.Id == booking.Id, TestContext.Current.CancellationToken)).AmountPaid.ShouldBe(0m);
+    }
+
+    [Fact]
+    public async Task GetResult_SignedReturnWithMatchingAmount_SettlesPayment()
+    {
+        // Arrange
+        await using var scope = app.Server.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await CreateFacilityWithProviderConfig(db, scope.ServiceProvider.GetRequiredService<EncryptionService>());
+        var (booking, payment) = await CreatePendingPaymentAsync(db, "payfast", 100m, TestContext.Current.CancellationToken);
+        var redirectClient = app.CreateClient(new FastEndpoints.Testing.ClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+
+        // Act
+        var response = await redirectClient.GetAsync(SignedPayFastReturnUrl(payment.TransactionId, 100m), TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location!.ToString().ShouldStartWith("http://localhost:5173/payment/success");
+        (await db.Payment.AsNoTracking().SingleAsync(p => p.Id == payment.Id, TestContext.Current.CancellationToken)).PaymentStatusId.ShouldBe(
+            (int)PaymentStatusEnum.Completed
+        );
+        var bookingAfter = await db.Booking.AsNoTracking().SingleAsync(b => b.Id == booking.Id, TestContext.Current.CancellationToken);
+        bookingAfter.IsPaid.ShouldBeTrue();
+        bookingAfter.AmountPaid.ShouldBe(100m);
+        bookingAfter.AmountOutstanding.ShouldBe(0m);
+        bookingAfter.BookingStatusId.ShouldBe((int)BookingStatusEnum.Confirmed);
+    }
+
+    [Fact]
+    public async Task PostLegacyCheckoutEndpoint_ReturnsNotFound()
+    {
+        // Act - the anonymous arbitrary-amount checkout endpoint has been removed.
+        var response = await app.Client.PostAsJsonAsync(
+            "/payment/checkout/payfast",
+            new
+            {
+                amount = 1m,
+                currency = "ZAR",
+                transactionId = "txn-legacy",
+            },
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    private static async Task<(BookingEntity Booking, PaymentEntity Payment)> CreatePendingPaymentAsync(
+        AppDbContext db,
+        string providerName,
+        decimal amount,
+        CancellationToken ct
+    )
+    {
+        var booking = new BookingEntity
+        {
+            BookingStatusId = (int)BookingStatusEnum.Pending,
+            BookingStatusDate = DateTime.UtcNow,
+            UserId = TestClaims.UserIdGuid,
+            IsPaid = false,
+            AmountOutstanding = amount,
+            AmountPaid = 0m,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(30),
+        };
+        db.Booking.Add(booking);
+
+        var payment = new PaymentEntity
+        {
+            PaymentStatusId = (int)PaymentStatusEnum.Pending,
+            PaymentStatus = await db.PaymentStatus.SingleAsync(s => s.Id == (int)PaymentStatusEnum.Pending, ct),
+            PaymentStatusDate = DateTime.UtcNow,
+            PaymentType = await db.PaymentType.FirstAsync(ct),
+            TransactionId = Guid.NewGuid().ToString(),
+            ProviderName = providerName,
+            Amount = amount,
+        };
+        db.Payment.Add(payment);
+        await db.SaveChangesAsync(ct);
+
+        db.PaymentBooking.Add(new PaymentBooking { PaymentId = payment.Id, BookingId = booking.Id });
+        await db.SaveChangesAsync(ct);
+        return (booking, payment);
+    }
+
+    private static string SignedPayFastReturnUrl(string transactionId, decimal amount, string status = "COMPLETE", string? currency = null)
+    {
+        var fields = new Dictionary<string, string>
+        {
+            ["m_payment_id"] = transactionId,
+            ["pf_payment_id"] = "pf-456",
+            ["payment_status"] = status,
+            ["amount_gross"] = amount.ToString("0.00", CultureInfo.InvariantCulture),
+        };
+        if (currency is not null)
+            fields["currency"] = currency;
+
+        var query = string.Join("&", fields.Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"));
+        var signature = Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes($"{query}&passphrase=jt7NOE43FZPn")));
+        return $"/payment/result/payfast?{query}&signature={signature}";
     }
 
     private async Task<Facility> CreateFacilityWithProviderConfig(AppDbContext db, EncryptionService encryption)
