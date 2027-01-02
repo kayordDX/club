@@ -5,6 +5,9 @@ on:
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: test-e2e-${{ github.ref }}
   cancel-in-progress: true

@@ -79,6 +79,8 @@ export const PaymentResultPostParams = zod.object({
 
 export const PaymentResultPostResponse = zod.void();
 
+export const paymentInitiateBodyProviderNameMin = 1;
+
 export const paymentInitiateBodyRecurringOneCyclesMin = 0;
 
 export const paymentInitiateBodyRecurringOneRecurringAmountExclusiveMin = 0;
@@ -86,7 +88,7 @@ export const paymentInitiateBodyRecurringOneRecurringAmountExclusiveMin = 0;
 export const paymentInitiateBodyBookingIdExclusiveMin = 0;
 
 export const PaymentInitiateBody = zod.object({
-	providerName: zod.string().min(1),
+	providerName: zod.string().min(paymentInitiateBodyProviderNameMin),
 	amount: zod.number().nullish(),
 	recurring: zod
 		.union([

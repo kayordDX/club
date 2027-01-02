@@ -26,7 +26,8 @@
 		"api:generate": "node scripts/generate-api.mjs",
 		"api:swagger": "node scripts/generate-api.mjs --swagger-only",
 		"api:orval": "orval",
-		"api:remote": "node scripts/gen-remote.mjs"
+		"api:remote": "node scripts/gen-remote.mjs",
+		"api:check": "node scripts/check-api-drift.mjs"
 	},
 	"devDependencies": {
 		"@fontsource-variable/inter": "^6.0.2",

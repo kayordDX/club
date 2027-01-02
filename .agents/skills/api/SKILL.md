@@ -257,7 +257,7 @@ For an explicit API URL:
 API_BASE_URL="<api HTTP URL from aspire describe>" mise run api:generate
 ```
 
-`pnpm api:swagger` fetches and validates only `swagger.json`; `pnpm api:orval` and `pnpm api:remote` remain available as individual steps. Do not regenerate from an empty/failed fetch. Orval emits shared types in `src/lib/api/generated/` (`#lib/api/generated/`), server transports in `src/lib/server/api/generated/`, and server-only Zod schemas in `src/lib/server/api/schemas/`; `api:remote` emits the browser-facing SvelteKit remote functions in `src/lib/api/remote/*.remote.ts`.
+`pnpm api:swagger` fetches and validates only `swagger.json`; `pnpm api:orval`, `pnpm api:remote`, and `pnpm api:check` remain available as individual steps. `pnpm api:check` (also `mise run api:check`) regenerates from the checked-in `swagger.json` and compares the outputs without leaving worktree changes; CI runs it to catch generated-client drift. Do not regenerate from an empty/failed fetch. Orval emits shared types in `src/lib/api/generated/` (`#lib/api/generated/`), server transports in `src/lib/server/api/generated/`, and server-only Zod schemas in `src/lib/server/api/schemas/`; `api:remote` emits the browser-facing SvelteKit remote functions in `src/lib/api/remote/*.remote.ts`.
 
 Check generated body schemas before implementing forms: conditional FluentValidation property rules (`NotNull`, percentage bounds, etc.) can be inferred as **unconditional** OpenAPI requirements. Use `RuleFor(x => x).Custom(...)` with field-specific `AddFailure(...)` for cross-field conditions, retain unconditional property rules for schema generation, and verify nullable fields and alternative variants remain accepted.
 
@@ -286,6 +286,7 @@ mise run check:api
 mise run test:api:integration --filter-class <FullyQualifiedClassName>
 mise run test:api:integration
 mise run api:generate
+mise run api:check
 ```
 
 ## Common Pitfalls

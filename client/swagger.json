@@ -5,6 +5,11 @@
 		"title": "Club.Api",
 		"version": "v1"
 	},
+	"servers": [
+		{
+			"url": "http://localhost:5000"
+		}
+	],
 	"paths": {
 		"/wallet/vouchers": {
 			"get": {
@@ -3966,6 +3971,35 @@
 					}
 				}
 			},
+			"ErrorResponse": {
+				"type": "object",
+				"description": "the dto used to send an error response to the client",
+				"additionalProperties": false,
+				"required": ["statusCode", "message", "errors"],
+				"properties": {
+					"statusCode": {
+						"type": "integer",
+						"description": "the http status code sent to the client. default is 400.",
+						"format": "int32",
+						"default": 400
+					},
+					"message": {
+						"type": "string",
+						"description": "the message for the error response",
+						"default": "One or more errors occurred!"
+					},
+					"errors": {
+						"type": "object",
+						"description": "the collection of errors for the current context",
+						"additionalProperties": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						}
+					}
+				}
+			},
 			"SlotGetContractsResponse": {
 				"type": "object",
 				"additionalProperties": false,
@@ -4001,35 +4035,6 @@
 					"description": {
 						"type": "string",
 						"nullable": true
-					}
-				}
-			},
-			"ErrorResponse": {
-				"type": "object",
-				"description": "the dto used to send an error response to the client",
-				"additionalProperties": false,
-				"required": ["statusCode", "message", "errors"],
-				"properties": {
-					"statusCode": {
-						"type": "integer",
-						"description": "the http status code sent to the client. default is 400.",
-						"format": "int32",
-						"default": 400
-					},
-					"message": {
-						"type": "string",
-						"description": "the message for the error response",
-						"default": "One or more errors occurred!"
-					},
-					"errors": {
-						"type": "object",
-						"description": "the collection of errors for the current context",
-						"additionalProperties": {
-							"type": "array",
-							"items": {
-								"type": "string"
-							}
-						}
 					}
 				}
 			},
@@ -4960,7 +4965,7 @@
 			"Slot": {
 				"type": "object",
 				"additionalProperties": false,
-				"required": ["startDatetime", "created", "id", "maxBookings", "slotContracts", "extraBookings"],
+				"required": ["startDatetime", "created", "id", "resourceId", "resource", "facilityId", "facility", "maxBookings", "slotContracts", "extraBookings"],
 				"properties": {
 					"created": {
 						"type": "string",
@@ -4987,27 +4992,28 @@
 					},
 					"resourceId": {
 						"type": "integer",
-						"format": "int32",
-						"nullable": true
+						"format": "int32"
 					},
 					"resource": {
-						"nullable": true,
-						"oneOf": [
-							{
-								"$ref": "#/components/schemas/Resource"
-							}
-						]
+						"$ref": "#/components/schemas/Resource"
 					},
 					"facilityId": {
+						"type": "integer",
+						"format": "int32"
+					},
+					"facility": {
+						"$ref": "#/components/schemas/Facility"
+					},
+					"eventId": {
 						"type": "integer",
 						"format": "int32",
 						"nullable": true
 					},
-					"facility": {
+					"event": {
 						"nullable": true,
 						"oneOf": [
 							{
-								"$ref": "#/components/schemas/Facility"
+								"$ref": "#/components/schemas/Event"
 							}
 						]
 					},
@@ -5034,6 +5040,59 @@
 						"type": "array",
 						"items": {
 							"$ref": "#/components/schemas/ExtraBooking"
+						}
+					}
+				}
+			},
+			"Event": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["name", "created", "id", "facilityId", "facility", "isActive", "slots"],
+				"properties": {
+					"created": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"createdBy": {
+						"type": "string",
+						"format": "guid",
+						"nullable": true
+					},
+					"lastModified": {
+						"type": "string",
+						"format": "date-time",
+						"nullable": true
+					},
+					"lastModifiedBy": {
+						"type": "string",
+						"format": "guid",
+						"nullable": true
+					},
+					"id": {
+						"type": "integer",
+						"format": "int32"
+					},
+					"facilityId": {
+						"type": "integer",
+						"format": "int32"
+					},
+					"facility": {
+						"$ref": "#/components/schemas/Facility"
+					},
+					"name": {
+						"type": "string"
+					},
+					"description": {
+						"type": "string",
+						"nullable": true
+					},
+					"isActive": {
+						"type": "boolean"
+					},
+					"slots": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/Slot"
 						}
 					}
 				}
@@ -5079,6 +5138,19 @@
 					},
 					"contract": {
 						"$ref": "#/components/schemas/Contract"
+					},
+					"contractRateId": {
+						"type": "integer",
+						"format": "int32",
+						"nullable": true
+					},
+					"contractRate": {
+						"nullable": true,
+						"oneOf": [
+							{
+								"$ref": "#/components/schemas/ContractRate"
+							}
+						]
 					},
 					"price": {
 						"type": "number",
@@ -5188,6 +5260,79 @@
 					}
 				}
 			},
+			"ContractRate": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["description", "created", "id", "facilityId", "contractId", "contractFacility", "defaultPrice", "canPayLater", "isActive", "rules"],
+				"properties": {
+					"created": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"createdBy": {
+						"type": "string",
+						"format": "guid",
+						"nullable": true
+					},
+					"lastModified": {
+						"type": "string",
+						"format": "date-time",
+						"nullable": true
+					},
+					"lastModifiedBy": {
+						"type": "string",
+						"format": "guid",
+						"nullable": true
+					},
+					"id": {
+						"type": "integer",
+						"format": "int32"
+					},
+					"facilityId": {
+						"type": "integer",
+						"format": "int32"
+					},
+					"contractId": {
+						"type": "integer",
+						"format": "int32"
+					},
+					"contractFacility": {
+						"$ref": "#/components/schemas/ContractFacility"
+					},
+					"description": {
+						"type": "string"
+					},
+					"defaultPrice": {
+						"type": "number",
+						"format": "decimal"
+					},
+					"validationId": {
+						"type": "integer",
+						"format": "int32",
+						"nullable": true
+					},
+					"validation": {
+						"nullable": true,
+						"oneOf": [
+							{
+								"$ref": "#/components/schemas/Validation"
+							}
+						]
+					},
+					"canPayLater": {
+						"type": "boolean"
+					},
+					"isActive": {
+						"type": "boolean"
+					},
+					"rules": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/ContractRateRule"
+						}
+					}
+				}
+			},
 			"Validation": {
 				"type": "object",
 				"additionalProperties": false,
@@ -5201,6 +5346,75 @@
 						"type": "string"
 					}
 				}
+			},
+			"ContractRateRule": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["created", "id", "contractRateId", "contractRate", "priority", "price"],
+				"properties": {
+					"created": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"createdBy": {
+						"type": "string",
+						"format": "guid",
+						"nullable": true
+					},
+					"lastModified": {
+						"type": "string",
+						"format": "date-time",
+						"nullable": true
+					},
+					"lastModifiedBy": {
+						"type": "string",
+						"format": "guid",
+						"nullable": true
+					},
+					"id": {
+						"type": "integer",
+						"format": "int32"
+					},
+					"contractRateId": {
+						"type": "integer",
+						"format": "int32"
+					},
+					"contractRate": {
+						"$ref": "#/components/schemas/ContractRate"
+					},
+					"priority": {
+						"type": "integer",
+						"format": "int32"
+					},
+					"price": {
+						"type": "number",
+						"format": "decimal"
+					},
+					"weekday": {
+						"nullable": true,
+						"oneOf": [
+							{
+								"$ref": "#/components/schemas/DayOfWeek"
+							}
+						]
+					},
+					"startTimeFrom": {
+						"type": "string",
+						"format": "time",
+						"nullable": true
+					},
+					"startTimeBefore": {
+						"type": "string",
+						"format": "time",
+						"nullable": true
+					}
+				}
+			},
+			"DayOfWeek": {
+				"type": "integer",
+				"description": "",
+				"x-enumNames": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+				"enum": [0, 1, 2, 3, 4, 5, 6]
 			},
 			"ExtraBooking": {
 				"type": "object",
@@ -5416,74 +5630,59 @@
 				"properties": {
 					"id": {
 						"type": "string",
-						"description": "Gets or sets the primary key for this user.",
 						"format": "guid"
 					},
 					"userName": {
 						"type": "string",
-						"description": "Gets or sets the user name for this user.",
 						"nullable": true
 					},
 					"normalizedUserName": {
 						"type": "string",
-						"description": "Gets or sets the normalized user name for this user.",
 						"nullable": true
 					},
 					"email": {
 						"type": "string",
-						"description": "Gets or sets the email address for this user.",
 						"nullable": true
 					},
 					"normalizedEmail": {
 						"type": "string",
-						"description": "Gets or sets the normalized email address for this user.",
 						"nullable": true
 					},
 					"emailConfirmed": {
-						"type": "boolean",
-						"description": "Gets or sets a flag indicating if a user has confirmed their email address."
+						"type": "boolean"
 					},
 					"passwordHash": {
 						"type": "string",
-						"description": "Gets or sets a salted and hashed representation of the password for this user.",
 						"nullable": true
 					},
 					"securityStamp": {
 						"type": "string",
-						"description": "A random value that must change whenever a users credentials change (password changed, login removed)",
 						"nullable": true
 					},
 					"concurrencyStamp": {
 						"type": "string",
-						"description": "A random value that must change whenever a user is persisted to the store",
 						"nullable": true
 					},
 					"phoneNumber": {
 						"type": "string",
-						"description": "Gets or sets a telephone number for the user.",
 						"nullable": true
 					},
 					"phoneNumberConfirmed": {
-						"type": "boolean",
-						"description": "Gets or sets a flag indicating if a user has confirmed their telephone address."
+						"type": "boolean"
 					},
 					"twoFactorEnabled": {
-						"type": "boolean",
-						"description": "Gets or sets a flag indicating if two factor authentication is enabled for this user."
+						"type": "boolean"
 					},
 					"lockoutEnd": {
 						"type": "string",
-						"description": "Gets or sets the date and time, in UTC, when any user lockout ends.",
 						"format": "date-time",
 						"nullable": true
 					},
 					"lockoutEnabled": {
-						"type": "boolean",
-						"description": "Gets or sets a flag indicating if the user could be locked out."
+						"type": "boolean"
 					},
 					"accessFailedCount": {
 						"type": "integer",
-						"description": "Gets or sets the number of failed login attempts for the current user.",
 						"format": "int32"
 					},
 					"firstName": {
@@ -5494,6 +5693,11 @@
 					},
 					"picture": {
 						"type": "string",
+						"nullable": true
+					},
+					"created": {
+						"type": "string",
+						"format": "date-time",
 						"nullable": true
 					},
 					"userContracts": {
@@ -5589,12 +5793,10 @@
 				"properties": {
 					"userId": {
 						"type": "string",
-						"description": "Gets or sets the primary key of the user that is linked to a role.",
 						"format": "guid"
 					},
 					"roleId": {
 						"type": "string",
-						"description": "Gets or sets the primary key of the role that is linked to the user.",
 						"format": "guid"
 					},
 					"id": {
@@ -5626,22 +5828,18 @@
 				"properties": {
 					"id": {
 						"type": "string",
-						"description": "Gets or sets the primary key for this role.",
 						"format": "guid"
 					},
 					"name": {
 						"type": "string",
-						"description": "Gets or sets the name for this role.",
 						"nullable": true
 					},
 					"normalizedName": {
 						"type": "string",
-						"description": "Gets or sets the normalized name for this role.",
 						"nullable": true
 					},
 					"concurrencyStamp": {
 						"type": "string",
-						"description": "A random value that should change whenever a role is persisted to the store",
 						"nullable": true
 					}
 				}
@@ -6298,12 +6496,26 @@
 						"type": "string",
 						"nullable": true
 					},
+					"outletSlug": {
+						"type": "string",
+						"nullable": true
+					},
+					"facilityId": {
+						"type": "integer",
+						"format": "int32",
+						"nullable": true
+					},
 					"facilityName": {
 						"type": "string",
 						"nullable": true
 					},
 					"resourceName": {
 						"type": "string",
+						"nullable": true
+					},
+					"slotId": {
+						"type": "string",
+						"format": "guid",
 						"nullable": true
 					},
 					"playerNames": {
@@ -7415,6 +7627,18 @@
 						"type": "string",
 						"nullable": true
 					},
+					"customerEmail": {
+						"type": "string",
+						"nullable": true
+					},
+					"customerPhone": {
+						"type": "string",
+						"nullable": true
+					},
+					"resourceName": {
+						"type": "string",
+						"nullable": true
+					},
 					"facilityName": {
 						"type": "string",
 						"nullable": true
@@ -7599,7 +7823,7 @@
 				"type": "oauth2",
 				"flows": {
 					"implicit": {
-						"authorizationUrl": "http://localhost:8080/realms/test-realm/protocol/openid-connect/auth",
+						"authorizationUrl": "http://localhost:8088/realms/kayord/protocol/openid-connect/auth",
 						"scopes": {
 							"openid": "OpenID Connect scope",
 							"profile": "Profile scope",
@@ -7609,10 +7833,5 @@
 				}
 			}
 		}
-	},
-	"servers": [
-		{
-			"url": "http://localhost:5000"
-		}
-	]
+	}
 }

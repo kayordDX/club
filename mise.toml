@@ -6,6 +6,10 @@ run = "dotnet run --project Club.Api/Club.Api.csproj --no-restore"
 description = "Fetch OpenAPI spec and regenerate the client API layer"
 run = "pnpm --dir client run api:generate"
 
+[tasks."api:check"]
+description = "Verify generated client files match client/swagger.json without leaving changes"
+run = "pnpm --dir client run api:check"
+
 [tasks.efadd]
 description = "Add EF Core migration"
 usage = '''
@@ -65,6 +69,11 @@ set -euo pipefail
 dirs=(Club.Api Club.Tests Club.ServiceDefaults Club.AppHost)
 if [ "${MISE_AFFECTED:-}" = 1 ]; then
     base="${MISE_AFFECTED_BASE:-origin/main}"
+    if git rev-parse --verify --quiet "$base" >/dev/null; then
+        base=$(git merge-base HEAD "$base" 2>/dev/null || echo HEAD)
+    else
+        base="HEAD"
+    fi
     if git diff --name-only --diff-filter=ACMR "$base" -- .csharpierrc.yaml | grep -q .; then
         exec csharpier check "${dirs[@]}"
     fi
@@ -192,6 +201,11 @@ set -euo pipefail
 cd client
 if [ "${MISE_AFFECTED:-}" = 1 ]; then
     base="${MISE_AFFECTED_BASE:-origin/main}"
+    if git rev-parse --verify --quiet "$base" >/dev/null; then
+        base=$(git merge-base HEAD "$base" 2>/dev/null || echo HEAD)
+    else
+        base="HEAD"
+    fi
     files=()
     while IFS= read -r file; do
         files+=("$file")
@@ -265,6 +279,22 @@ sources = [
 outputs = []
 output = "summary"
 
+[tasks."check:docs"]
+description = "Check relative links in first-party documentation and skills"
+run = "node tools/check-docs.mjs"
+sources = [
+    "AGENTS.md",
+    "README.md",
+    "GLOSSARY.md",
+    "docs/**/*.md",
+    ".agents/skills/**/*.md",
+    "client/README.md",
+    "client/e2e/README.md",
+    "Club.Tests/IntegrationTests/README.md",
+    "tools/check-docs.mjs",
+]
+output = "summary"
+
 [tasks."check:api"]
 description = "Run all backend checks"
 depends = ["check:api:format", "check:api:unit"]
@@ -279,10 +309,13 @@ run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 base="${MISE_AFFECTED_BASE:-origin/main}"
-if ! git rev-parse --verify --quiet "$base" >/dev/null; then
+if git rev-parse --verify --quiet "$base" >/dev/null; then
+    base=$(git merge-base HEAD "$base" 2>/dev/null || echo HEAD)
+else
     base="HEAD"
 fi
-exec mise run --affected --affected-base "$base" 'check:{api,client}:**'
+export MISE_AFFECTED_BASE="$base"
+exec mise run --affected --affected-base "$base" 'check:{api,client}:**' ::: check:docs
 '''
 
 [tasks."test:api:integration"]
@@ -325,7 +358,7 @@ run = [
 
 [tasks."check:full"]
 description = "Run all local checks including backend integration and isolated client browser tests"
-depends = ["check:api", "check:client", "test:api:integration", "test:client:isolated"]
+depends = ["check:docs", "check:api", "check:client", "test:api:integration", "test:client:isolated"]
 
 [tools]
 "dotnet:csharpier" = "1.4.1"

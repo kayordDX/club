@@ -38,7 +38,7 @@ Use the default five labels; read `docs/agents/triage-labels.md` before triaging
 ## General
 
 - Iterate with `mise run check` (changed-scoped via task `sources`). Use focused suites from the Project Reference (`mise run test:api:integration --filter-class <FullyQualifiedClassName>`, `mise run test:client:isolated`) and `mise run check:full` only for full local CI-equivalent checks; broad E2E runs in GitHub Actions. Watch loop: `pnpm check:watch` and `pnpm exec vitest watch <test-file>`.
-- If summary output hides a passing task, rerun it with `mise run <task> --output interleave`. Before handoff, run `mise run check` plus focused tests; report failures, skipped checks, and pending CI rather than claiming success.
+- If summary output hides a passing task, rerun it with `mise run --output interleave <task>`. Before handoff, run `mise run check` plus focused tests; report failures, skipped checks, and pending CI rather than claiming success.
 - Docs-only changes: verify referenced paths and run `git diff --check`. Keep verbose output outside the repo; never commit proof artifacts (attach them to the PR or link CI artifacts). Add comments only when valuable. Never commit secrets.
 
 ## Frontend

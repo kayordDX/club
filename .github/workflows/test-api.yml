@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: test-api-${{ github.ref }}
   cancel-in-progress: true
@@ -13,6 +16,7 @@ concurrency:
 jobs:
   test-api:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -34,5 +38,11 @@ jobs:
       - name: Check formatting
         run: csharpier check Club.Api Club.Tests Club.ServiceDefaults Club.AppHost
 
-      - name: dotnet test
-        run: dotnet test
+      - name: Build solution
+        run: dotnet build club.slnx --nologo -v:q
+
+      - name: Unit tests
+        run: dotnet test Club.Tests/UnitTests/UnitTests.csproj --no-build --nologo
+
+      - name: Integration tests
+        run: dotnet test Club.Tests/IntegrationTests/IntegrationTests.csproj --no-build --nologo

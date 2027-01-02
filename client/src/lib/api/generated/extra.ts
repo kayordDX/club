@@ -4,7 +4,7 @@
  * Club.Api
  * OpenAPI spec version: v1
  */
-import type { Extra, InternalErrorResponse } from "./api.schemas";
+import type { Extra, InternalErrorResponse } from "./api.schemas.ts";
 
 export type extraGetFacilityResponse200 = {
 	data: Extra[];

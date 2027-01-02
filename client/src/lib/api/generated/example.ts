@@ -4,7 +4,7 @@
  * Club.Api
  * OpenAPI spec version: v1
  */
-import type { ExampleVerifyParams, InternalErrorResponse } from "./api.schemas";
+import type { ExampleVerifyParams, InternalErrorResponse } from "./api.schemas.ts";
 
 export type exampleResponse200 = {
 	data: string;

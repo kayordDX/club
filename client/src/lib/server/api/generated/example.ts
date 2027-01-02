@@ -4,9 +4,9 @@
  * Club.Api
  * OpenAPI spec version: v1
  */
-import type { ExampleVerifyParams } from "./server.schemas";
+import type { ExampleVerifyParams } from "./server.schemas.ts";
 
-import { customServerInstance } from "../client";
+import { customServerInstance } from "../client.ts";
 
 export const getExampleUrl = () => {
 	return `/example`;

@@ -15,7 +15,7 @@ Load this when the task needs project layout, commands, or domain-specific conve
 - Fresh frontend checkout: run `pnpm install` in `client/` before checks or package-export verification.
 - Before starting/restarting Aspire, inspect `aspire describe --non-interactive`; reuse an existing stack and rebuild only changed resources. Use `--isolated` for a new worktree stack. Discover API ports from Aspire rather than assuming port 5000.
 - Scaffold a new endpoint slice and integration test skeleton with `mise run new:endpoint -- <Feature> <Action>` (PascalCase names; refuses to overwrite existing slices/files). See [the cross-layer feature skill](../.agents/skills/feature/SKILL.md).
-- API client generation requires a running API. From the repository root, run `mise run api:generate` (or `pnpm api` from `client/`). It resolves the API base URL from `API_BASE_URL`, then the running `api` resource discovered by `aspire describe api --format Json --non-interactive`, then `http://localhost:5000`; validates the OpenAPI document before atomically replacing `client/swagger.json`; and then runs orval, the remote generator, and formatting. A failed fetch leaves the existing `swagger.json` untouched. Never accept an empty `swagger.json`; see `.agents/skills/api/SKILL.md#api-client-generation`.
+- API client generation requires a running API. From the repository root, run `mise run api:generate` (or `pnpm api` from `client/`). It resolves the API base URL from `API_BASE_URL`, then the running `api` resource discovered by `aspire describe api --format Json --non-interactive`, then `http://localhost:5000`; validates the OpenAPI document before atomically replacing `client/swagger.json`; and then runs orval, the remote generator, and formatting. A failed fetch leaves the existing `swagger.json` untouched. Never accept an empty `swagger.json`; see `.agents/skills/api/SKILL.md#api-client-generation`. Verify the checked-in generated outputs match `client/swagger.json` offline with `mise run api:check` (also run in CI); it restores the worktree even when drift is found.
 - Integration tests use Testcontainers and require Docker to execute; without Docker they can compile only.
 
 ## Quality Gates
@@ -26,13 +26,15 @@ Fast local check (default; mise runs only tasks whose declared `sources` changed
 mise run check
 ```
 
-It runs backend CSharpier format check, solution build, unit tests, and frontend rsvelte format and lint check (`pnpm lint`), type-check, and related Vitest tests (the server project for TypeScript-only changes, and the browser project when Svelte files change; package/config changes run the full unit suite). Tasks cache on their declared `sources` and show one summary line per task; rerun with `mise run <task> --output interleave` when you need full output. Backend integration tests and isolated browser tests are skipped unless requested; GitHub Actions runs the full suites.
+It runs backend CSharpier format check, solution build, unit tests, frontend rsvelte format and lint check (`pnpm lint`), type-check, related Vitest tests (the server project for TypeScript-only changes, and the browser project when Svelte files change; package/config changes run the full unit suite), and the relative-link docs check (`check:docs`) when docs or skills change. Affected selection uses the merge-base of `HEAD` and `origin/main` (falling back to `HEAD` when unavailable) and includes untracked files, so main-only changes do not trigger tasks and new files are checked. Tasks cache on their declared `sources` and show one summary line per task; rerun with `mise run --output interleave <task>` when you need full output. Backend integration tests and isolated browser tests are skipped unless requested; GitHub Actions runs the full suites.
 
 Side-only checks and focused suites:
 
 ```sh
 mise run check:api
 mise run check:client
+mise run check:docs
+mise run api:check
 mise run test:api:integration --filter-class <FullyQualifiedClassName>
 mise run test:client:isolated
 ```

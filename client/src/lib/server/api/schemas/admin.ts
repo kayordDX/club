@@ -184,8 +184,10 @@ export const AdminContractUpdateMemberParams = zod.object({
 	memberId: zod.int(),
 });
 
+export const adminContractUpdateMemberBodyEndDateMin = 1;
+
 export const AdminContractUpdateMemberBody = zod.object({
-	endDate: zod.iso.datetime({ offset: true }).min(1),
+	endDate: zod.iso.datetime({ offset: true }).min(adminContractUpdateMemberBodyEndDateMin),
 });
 
 export const AdminContractUpdateMemberResponse = zod.void();
@@ -387,14 +389,21 @@ export const AdminContractCreateMemberParams = zod.object({
 	id: zod.int(),
 });
 
+export const adminContractCreateMemberBodyEmailMin = 1;
+
 export const adminContractCreateMemberBodyEmailRegExp = new RegExp("^[^@]+@[^@]+$");
+export const adminContractCreateMemberBodyFirstNameMin = 1;
+
+export const adminContractCreateMemberBodyLastNameMin = 1;
+
+export const adminContractCreateMemberBodyEndDateMin = 1;
 
 export const AdminContractCreateMemberBody = zod.object({
-	email: zod.email().min(1).regex(adminContractCreateMemberBodyEmailRegExp),
-	firstName: zod.string().min(1),
-	lastName: zod.string().min(1),
+	email: zod.email().min(adminContractCreateMemberBodyEmailMin).regex(adminContractCreateMemberBodyEmailRegExp),
+	firstName: zod.string().min(adminContractCreateMemberBodyFirstNameMin),
+	lastName: zod.string().min(adminContractCreateMemberBodyLastNameMin),
 	phoneNumber: zod.string().nullish(),
-	endDate: zod.iso.datetime({ offset: true }).min(1),
+	endDate: zod.iso.datetime({ offset: true }).min(adminContractCreateMemberBodyEndDateMin),
 });
 
 export const AdminContractCreateMemberResponse = zod.void();
@@ -404,9 +413,11 @@ export const AdminContractAddMemberParams = zod.object({
 	id: zod.int(),
 });
 
+export const adminContractAddMemberBodyEndDateMin = 1;
+
 export const AdminContractAddMemberBody = zod.object({
 	userId: zod.string(),
-	endDate: zod.iso.datetime({ offset: true }).min(1),
+	endDate: zod.iso.datetime({ offset: true }).min(adminContractAddMemberBodyEndDateMin),
 });
 
 export const AdminContractAddMemberResponse = zod.void();
@@ -551,12 +562,14 @@ export const AdminBookingInitiatePaymentParams = zod.object({
 	id: zod.int(),
 });
 
+export const adminBookingInitiatePaymentBodyProviderNameMin = 1;
+
 export const adminBookingInitiatePaymentBodyRecurringOneCyclesMin = 0;
 
 export const adminBookingInitiatePaymentBodyRecurringOneRecurringAmountExclusiveMin = 0;
 
 export const AdminBookingInitiatePaymentBody = zod.object({
-	providerName: zod.string().min(1),
+	providerName: zod.string().min(adminBookingInitiatePaymentBodyProviderNameMin),
 	amount: zod.number().nullish(),
 	recurring: zod
 		.union([
@@ -701,6 +714,8 @@ export const AdminBookingCreateParams = zod.object({
 	facilityId: zod.int(),
 });
 
+export const adminBookingCreateBodyBookingsMin = 1;
+
 export const adminBookingCreateBodyGuestNameMin = 0;
 export const adminBookingCreateBodyGuestNameMax = 200;
 
@@ -723,7 +738,7 @@ export const AdminBookingCreateBody = zod.object({
 				cellphone: zod.string().nullish(),
 			})
 		)
-		.min(1),
+		.min(adminBookingCreateBodyBookingsMin),
 	extras: zod.array(
 		zod.object({
 			extraId: zod.int(),

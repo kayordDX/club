@@ -9,7 +9,7 @@ Use this for agent-implemented changes. It keeps the loop small: one owner per i
 3. **Open a pull request** — link the issue, summarize the change, list the proof and how to reproduce it. Use the PR template.
 4. **CI** — required checks must pass:
    - `test-api` (formatting, build, backend tests)
-   - `test-client` (check, lint, unit tests, isolated browser tests)
+   - `test-client` (check, lint, generated API drift, docs links, unit tests, isolated browser tests)
    - `test-e2e` when the `e2e` label is added for stack-level changes
 5. **Proof** — attach reproducible evidence tied to the PR head:
    - Backend behaviour: focused test name/output, or an API request/response against the seeded Aspire stack.

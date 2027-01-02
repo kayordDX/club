@@ -4,9 +4,9 @@
  * Club.Api
  * OpenAPI spec version: v1
  */
-import type { TestParams, TestResponse } from "./server.schemas";
+import type { TestParams, TestResponse } from "./server.schemas.ts";
 
-import { customServerInstance } from "../client";
+import { customServerInstance } from "../client.ts";
 
 export const getTestAnotherUrl = () => {
 	return `/test/another`;

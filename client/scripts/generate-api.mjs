@@ -72,8 +72,9 @@ const findAspireEndpointUrl = (value) => {
 			continue;
 		}
 
-		if (Array.isArray(node.endpoints)) {
-			for (const endpoint of node.endpoints) {
+		for (const field of ["endpoints", "urls"]) {
+			if (!Array.isArray(node[field])) continue;
+			for (const endpoint of node[field]) {
 				if (!endpoint || typeof endpoint !== "object" || typeof endpoint.url !== "string") continue;
 				const url = normalizeBaseUrl(endpoint.url);
 				if (url) urls.push({ url, name: typeof endpoint.name === "string" ? endpoint.name.toLowerCase() : "" });

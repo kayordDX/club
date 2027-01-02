@@ -4,7 +4,7 @@
  * Club.Api
  * OpenAPI spec version: v1
  */
-import type { FacilityDTO, FacilityPaymentMethodsResponse, InternalErrorResponse } from "./api.schemas";
+import type { FacilityDTO, FacilityPaymentMethodsResponse, InternalErrorResponse } from "./api.schemas.ts";
 
 export type facilityPaymentMethodsResponse200 = {
 	data: FacilityPaymentMethodsResponse[];

@@ -4,7 +4,7 @@
  * Club.Api
  * OpenAPI spec version: v1
  */
-import type { InternalErrorResponse, OutletBasicDTO, OutletDTO, OutletGetAllParams, PaginatedListOfOutlet } from "./api.schemas";
+import type { InternalErrorResponse, OutletBasicDTO, OutletDTO, OutletGetAllParams, PaginatedListOfOutlet } from "./api.schemas.ts";
 
 export type outletGetBasicResponse200 = {
 	data: OutletBasicDTO;

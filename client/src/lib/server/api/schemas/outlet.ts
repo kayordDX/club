@@ -120,10 +120,29 @@ export const OutletGetAllResponse = zod.object({
 									lastModified: zod.iso.datetime({ offset: true }).nullish(),
 									lastModifiedBy: zod.string().nullish(),
 									id: zod.string(),
-									resourceId: zod.int().nullish(),
-									resource: zod.union([zod.unknown(), zod.null()]).optional(),
-									facilityId: zod.int().nullish(),
-									facility: zod.union([zod.unknown(), zod.null()]).optional(),
+									resourceId: zod.int(),
+									resource: zod.unknown(),
+									facilityId: zod.int(),
+									facility: zod.unknown(),
+									eventId: zod.int().nullish(),
+									event: zod
+										.union([
+											zod.object({
+												created: zod.iso.datetime({ offset: true }),
+												createdBy: zod.string().nullish(),
+												lastModified: zod.iso.datetime({ offset: true }).nullish(),
+												lastModifiedBy: zod.string().nullish(),
+												id: zod.int(),
+												facilityId: zod.int(),
+												facility: zod.unknown(),
+												name: zod.string(),
+												description: zod.string().nullish(),
+												isActive: zod.boolean(),
+												slots: zod.array(zod.unknown()),
+											}),
+											zod.null(),
+										])
+										.optional(),
 									startDatetime: zod.iso.datetime({ offset: true }),
 									endDatetime: zod.iso.datetime({ offset: true }).nullish(),
 									maxBookings: zod.int(),
@@ -159,6 +178,84 @@ export const OutletGetAllResponse = zod.object({
 													})
 												),
 											}),
+											contractRateId: zod.int().nullish(),
+											contractRate: zod
+												.union([
+													zod.object({
+														created: zod.iso.datetime({ offset: true }),
+														createdBy: zod.string().nullish(),
+														lastModified: zod.iso.datetime({ offset: true }).nullish(),
+														lastModifiedBy: zod.string().nullish(),
+														id: zod.int(),
+														facilityId: zod.int(),
+														contractId: zod.int(),
+														contractFacility: zod.object({
+															contractId: zod.int(),
+															contract: zod.object({
+																created: zod.iso.datetime({ offset: true }),
+																createdBy: zod.string().nullish(),
+																lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																lastModifiedBy: zod.string().nullish(),
+																id: zod.int(),
+																name: zod.string(),
+																price: zod.number(),
+																frequency: zod.int(),
+																startDate: zod.iso.datetime({ offset: true }),
+																endDate: zod.iso.datetime({ offset: true }),
+																isActive: zod.boolean(),
+																isPublic: zod.boolean(),
+																contractFacilities: zod.array(zod.unknown()),
+															}),
+															facilityId: zod.int(),
+															facility: zod.unknown(),
+														}),
+														description: zod.string(),
+														defaultPrice: zod.number(),
+														validationId: zod.int().nullish(),
+														validation: zod
+															.union([
+																zod.object({
+																	id: zod.int(),
+																	name: zod.string(),
+																}),
+																zod.null(),
+															])
+															.optional(),
+														canPayLater: zod.boolean(),
+														isActive: zod.boolean(),
+														rules: zod.array(
+															zod.object({
+																created: zod.iso.datetime({ offset: true }),
+																createdBy: zod.string().nullish(),
+																lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																lastModifiedBy: zod.string().nullish(),
+																id: zod.int(),
+																contractRateId: zod.int(),
+																contractRate: zod.unknown(),
+																priority: zod.int(),
+																price: zod.number(),
+																weekday: zod
+																	.union([
+																		zod.enum({
+																			Sunday: 0,
+																			Monday: 1,
+																			Tuesday: 2,
+																			Wednesday: 3,
+																			Thursday: 4,
+																			Friday: 5,
+																			Saturday: 6,
+																		}),
+																		zod.null(),
+																	])
+																	.optional(),
+																startTimeFrom: zod.iso.time({}).nullish(),
+																startTimeBefore: zod.iso.time({}).nullish(),
+															})
+														),
+													}),
+													zod.null(),
+												])
+												.optional(),
 											price: zod.number(),
 											validationId: zod.int().nullish(),
 											validation: zod
@@ -207,30 +304,25 @@ export const OutletGetAllResponse = zod.object({
 												user: zod
 													.union([
 														zod.object({
-															id: zod.string().describe("Gets or sets the primary key for this user."),
-															userName: zod.string().nullish().describe("Gets or sets the user name for this user."),
-															normalizedUserName: zod.string().nullish().describe("Gets or sets the normalized user name for this user."),
-															email: zod.string().nullish().describe("Gets or sets the email address for this user."),
-															normalizedEmail: zod.string().nullish().describe("Gets or sets the normalized email address for this user."),
-															emailConfirmed: zod.boolean().describe("Gets or sets a flag indicating if a user has confirmed their email address."),
-															passwordHash: zod.string().nullish().describe("Gets or sets a salted and hashed representation of the password for this user."),
-															securityStamp: zod
-																.string()
-																.nullish()
-																.describe("A random value that must change whenever a users credentials change (password changed, login removed)"),
-															concurrencyStamp: zod.string().nullish().describe("A random value that must change whenever a user is persisted to the store"),
-															phoneNumber: zod.string().nullish().describe("Gets or sets a telephone number for the user."),
-															phoneNumberConfirmed: zod.boolean().describe("Gets or sets a flag indicating if a user has confirmed their telephone address."),
-															twoFactorEnabled: zod.boolean().describe("Gets or sets a flag indicating if two factor authentication is enabled for this user."),
-															lockoutEnd: zod.iso
-																.datetime({ offset: true })
-																.nullish()
-																.describe("Gets or sets the date and time, in UTC, when any user lockout ends."),
-															lockoutEnabled: zod.boolean().describe("Gets or sets a flag indicating if the user could be locked out."),
-															accessFailedCount: zod.int().describe("Gets or sets the number of failed login attempts for the current user."),
+															id: zod.string(),
+															userName: zod.string().nullish(),
+															normalizedUserName: zod.string().nullish(),
+															email: zod.string().nullish(),
+															normalizedEmail: zod.string().nullish(),
+															emailConfirmed: zod.boolean(),
+															passwordHash: zod.string().nullish(),
+															securityStamp: zod.string().nullish(),
+															concurrencyStamp: zod.string().nullish(),
+															phoneNumber: zod.string().nullish(),
+															phoneNumberConfirmed: zod.boolean(),
+															twoFactorEnabled: zod.boolean(),
+															lockoutEnd: zod.iso.datetime({ offset: true }).nullish(),
+															lockoutEnabled: zod.boolean(),
+															accessFailedCount: zod.int(),
 															firstName: zod.string(),
 															lastName: zod.string(),
 															picture: zod.string().nullish(),
+															created: zod.iso.datetime({ offset: true }).nullish(),
 															userContracts: zod.array(
 																zod.object({
 																	created: zod.iso.datetime({ offset: true }),
@@ -271,19 +363,16 @@ export const OutletGetAllResponse = zod.object({
 															),
 															userRoles: zod.array(
 																zod.object({
-																	userId: zod.string().describe("Gets or sets the primary key of the user that is linked to a role."),
-																	roleId: zod.string().describe("Gets or sets the primary key of the role that is linked to the user."),
+																	userId: zod.string(),
+																	roleId: zod.string(),
 																	id: zod.int(),
 																	facilityId: zod.int().nullish(),
 																	facility: zod.union([zod.unknown(), zod.null()]).optional(),
 																	role: zod.object({
-																		id: zod.string().describe("Gets or sets the primary key for this role."),
-																		name: zod.string().nullish().describe("Gets or sets the name for this role."),
-																		normalizedName: zod.string().nullish().describe("Gets or sets the normalized name for this role."),
-																		concurrencyStamp: zod
-																			.string()
-																			.nullish()
-																			.describe("A random value that should change whenever a role is persisted to the store"),
+																		id: zod.string(),
+																		name: zod.string().nullish(),
+																		normalizedName: zod.string().nullish(),
+																		concurrencyStamp: zod.string().nullish(),
 																	}),
 																})
 															),
@@ -411,6 +500,84 @@ export const OutletGetAllResponse = zod.object({
 																	})
 																),
 															}),
+															contractRateId: zod.int().nullish(),
+															contractRate: zod
+																.union([
+																	zod.object({
+																		created: zod.iso.datetime({ offset: true }),
+																		createdBy: zod.string().nullish(),
+																		lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																		lastModifiedBy: zod.string().nullish(),
+																		id: zod.int(),
+																		facilityId: zod.int(),
+																		contractId: zod.int(),
+																		contractFacility: zod.object({
+																			contractId: zod.int(),
+																			contract: zod.object({
+																				created: zod.iso.datetime({ offset: true }),
+																				createdBy: zod.string().nullish(),
+																				lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																				lastModifiedBy: zod.string().nullish(),
+																				id: zod.int(),
+																				name: zod.string(),
+																				price: zod.number(),
+																				frequency: zod.int(),
+																				startDate: zod.iso.datetime({ offset: true }),
+																				endDate: zod.iso.datetime({ offset: true }),
+																				isActive: zod.boolean(),
+																				isPublic: zod.boolean(),
+																				contractFacilities: zod.array(zod.unknown()),
+																			}),
+																			facilityId: zod.int(),
+																			facility: zod.unknown(),
+																		}),
+																		description: zod.string(),
+																		defaultPrice: zod.number(),
+																		validationId: zod.int().nullish(),
+																		validation: zod
+																			.union([
+																				zod.object({
+																					id: zod.int(),
+																					name: zod.string(),
+																				}),
+																				zod.null(),
+																			])
+																			.optional(),
+																		canPayLater: zod.boolean(),
+																		isActive: zod.boolean(),
+																		rules: zod.array(
+																			zod.object({
+																				created: zod.iso.datetime({ offset: true }),
+																				createdBy: zod.string().nullish(),
+																				lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																				lastModifiedBy: zod.string().nullish(),
+																				id: zod.int(),
+																				contractRateId: zod.int(),
+																				contractRate: zod.unknown(),
+																				priority: zod.int(),
+																				price: zod.number(),
+																				weekday: zod
+																					.union([
+																						zod.enum({
+																							Sunday: 0,
+																							Monday: 1,
+																							Tuesday: 2,
+																							Wednesday: 3,
+																							Thursday: 4,
+																							Friday: 5,
+																							Saturday: 6,
+																						}),
+																						zod.null(),
+																					])
+																					.optional(),
+																				startTimeFrom: zod.iso.time({}).nullish(),
+																				startTimeBefore: zod.iso.time({}).nullish(),
+																			})
+																		),
+																	}),
+																	zod.null(),
+																])
+																.optional(),
 															price: zod.number(),
 															validationId: zod.int().nullish(),
 															validation: zod
@@ -449,8 +616,23 @@ export const OutletGetAllResponse = zod.object({
 							lastModified: zod.iso.datetime({ offset: true }).nullish(),
 							lastModifiedBy: zod.string().nullish(),
 							id: zod.string(),
-							resourceId: zod.int().nullish(),
-							resource: zod
+							resourceId: zod.int(),
+							resource: zod.object({
+								created: zod.iso.datetime({ offset: true }),
+								createdBy: zod.string().nullish(),
+								lastModified: zod.iso.datetime({ offset: true }).nullish(),
+								lastModifiedBy: zod.string().nullish(),
+								id: zod.int(),
+								name: zod.string(),
+								facilityId: zod.int(),
+								facility: zod.unknown(),
+								isActive: zod.boolean(),
+								slots: zod.array(zod.unknown()),
+							}),
+							facilityId: zod.int(),
+							facility: zod.unknown(),
+							eventId: zod.int().nullish(),
+							event: zod
 								.union([
 									zod.object({
 										created: zod.iso.datetime({ offset: true }),
@@ -458,17 +640,16 @@ export const OutletGetAllResponse = zod.object({
 										lastModified: zod.iso.datetime({ offset: true }).nullish(),
 										lastModifiedBy: zod.string().nullish(),
 										id: zod.int(),
-										name: zod.string(),
 										facilityId: zod.int(),
 										facility: zod.unknown(),
+										name: zod.string(),
+										description: zod.string().nullish(),
 										isActive: zod.boolean(),
 										slots: zod.array(zod.unknown()),
 									}),
 									zod.null(),
 								])
 								.optional(),
-							facilityId: zod.int().nullish(),
-							facility: zod.union([zod.unknown(), zod.null()]).optional(),
 							startDatetime: zod.iso.datetime({ offset: true }),
 							endDatetime: zod.iso.datetime({ offset: true }).nullish(),
 							maxBookings: zod.int(),
@@ -504,6 +685,84 @@ export const OutletGetAllResponse = zod.object({
 											})
 										),
 									}),
+									contractRateId: zod.int().nullish(),
+									contractRate: zod
+										.union([
+											zod.object({
+												created: zod.iso.datetime({ offset: true }),
+												createdBy: zod.string().nullish(),
+												lastModified: zod.iso.datetime({ offset: true }).nullish(),
+												lastModifiedBy: zod.string().nullish(),
+												id: zod.int(),
+												facilityId: zod.int(),
+												contractId: zod.int(),
+												contractFacility: zod.object({
+													contractId: zod.int(),
+													contract: zod.object({
+														created: zod.iso.datetime({ offset: true }),
+														createdBy: zod.string().nullish(),
+														lastModified: zod.iso.datetime({ offset: true }).nullish(),
+														lastModifiedBy: zod.string().nullish(),
+														id: zod.int(),
+														name: zod.string(),
+														price: zod.number(),
+														frequency: zod.int(),
+														startDate: zod.iso.datetime({ offset: true }),
+														endDate: zod.iso.datetime({ offset: true }),
+														isActive: zod.boolean(),
+														isPublic: zod.boolean(),
+														contractFacilities: zod.array(zod.unknown()),
+													}),
+													facilityId: zod.int(),
+													facility: zod.unknown(),
+												}),
+												description: zod.string(),
+												defaultPrice: zod.number(),
+												validationId: zod.int().nullish(),
+												validation: zod
+													.union([
+														zod.object({
+															id: zod.int(),
+															name: zod.string(),
+														}),
+														zod.null(),
+													])
+													.optional(),
+												canPayLater: zod.boolean(),
+												isActive: zod.boolean(),
+												rules: zod.array(
+													zod.object({
+														created: zod.iso.datetime({ offset: true }),
+														createdBy: zod.string().nullish(),
+														lastModified: zod.iso.datetime({ offset: true }).nullish(),
+														lastModifiedBy: zod.string().nullish(),
+														id: zod.int(),
+														contractRateId: zod.int(),
+														contractRate: zod.unknown(),
+														priority: zod.int(),
+														price: zod.number(),
+														weekday: zod
+															.union([
+																zod.enum({
+																	Sunday: 0,
+																	Monday: 1,
+																	Tuesday: 2,
+																	Wednesday: 3,
+																	Thursday: 4,
+																	Friday: 5,
+																	Saturday: 6,
+																}),
+																zod.null(),
+															])
+															.optional(),
+														startTimeFrom: zod.iso.time({}).nullish(),
+														startTimeBefore: zod.iso.time({}).nullish(),
+													})
+												),
+											}),
+											zod.null(),
+										])
+										.optional(),
 									price: zod.number(),
 									validationId: zod.int().nullish(),
 									validation: zod
@@ -552,30 +811,25 @@ export const OutletGetAllResponse = zod.object({
 										user: zod
 											.union([
 												zod.object({
-													id: zod.string().describe("Gets or sets the primary key for this user."),
-													userName: zod.string().nullish().describe("Gets or sets the user name for this user."),
-													normalizedUserName: zod.string().nullish().describe("Gets or sets the normalized user name for this user."),
-													email: zod.string().nullish().describe("Gets or sets the email address for this user."),
-													normalizedEmail: zod.string().nullish().describe("Gets or sets the normalized email address for this user."),
-													emailConfirmed: zod.boolean().describe("Gets or sets a flag indicating if a user has confirmed their email address."),
-													passwordHash: zod.string().nullish().describe("Gets or sets a salted and hashed representation of the password for this user."),
-													securityStamp: zod
-														.string()
-														.nullish()
-														.describe("A random value that must change whenever a users credentials change (password changed, login removed)"),
-													concurrencyStamp: zod.string().nullish().describe("A random value that must change whenever a user is persisted to the store"),
-													phoneNumber: zod.string().nullish().describe("Gets or sets a telephone number for the user."),
-													phoneNumberConfirmed: zod.boolean().describe("Gets or sets a flag indicating if a user has confirmed their telephone address."),
-													twoFactorEnabled: zod.boolean().describe("Gets or sets a flag indicating if two factor authentication is enabled for this user."),
-													lockoutEnd: zod.iso
-														.datetime({ offset: true })
-														.nullish()
-														.describe("Gets or sets the date and time, in UTC, when any user lockout ends."),
-													lockoutEnabled: zod.boolean().describe("Gets or sets a flag indicating if the user could be locked out."),
-													accessFailedCount: zod.int().describe("Gets or sets the number of failed login attempts for the current user."),
+													id: zod.string(),
+													userName: zod.string().nullish(),
+													normalizedUserName: zod.string().nullish(),
+													email: zod.string().nullish(),
+													normalizedEmail: zod.string().nullish(),
+													emailConfirmed: zod.boolean(),
+													passwordHash: zod.string().nullish(),
+													securityStamp: zod.string().nullish(),
+													concurrencyStamp: zod.string().nullish(),
+													phoneNumber: zod.string().nullish(),
+													phoneNumberConfirmed: zod.boolean(),
+													twoFactorEnabled: zod.boolean(),
+													lockoutEnd: zod.iso.datetime({ offset: true }).nullish(),
+													lockoutEnabled: zod.boolean(),
+													accessFailedCount: zod.int(),
 													firstName: zod.string(),
 													lastName: zod.string(),
 													picture: zod.string().nullish(),
+													created: zod.iso.datetime({ offset: true }).nullish(),
 													userContracts: zod.array(
 														zod.object({
 															created: zod.iso.datetime({ offset: true }),
@@ -616,19 +870,16 @@ export const OutletGetAllResponse = zod.object({
 													),
 													userRoles: zod.array(
 														zod.object({
-															userId: zod.string().describe("Gets or sets the primary key of the user that is linked to a role."),
-															roleId: zod.string().describe("Gets or sets the primary key of the role that is linked to the user."),
+															userId: zod.string(),
+															roleId: zod.string(),
 															id: zod.int(),
 															facilityId: zod.int().nullish(),
 															facility: zod.union([zod.unknown(), zod.null()]).optional(),
 															role: zod.object({
-																id: zod.string().describe("Gets or sets the primary key for this role."),
-																name: zod.string().nullish().describe("Gets or sets the name for this role."),
-																normalizedName: zod.string().nullish().describe("Gets or sets the normalized name for this role."),
-																concurrencyStamp: zod
-																	.string()
-																	.nullish()
-																	.describe("A random value that should change whenever a role is persisted to the store"),
+																id: zod.string(),
+																name: zod.string().nullish(),
+																normalizedName: zod.string().nullish(),
+																concurrencyStamp: zod.string().nullish(),
 															}),
 														})
 													),
@@ -756,6 +1007,84 @@ export const OutletGetAllResponse = zod.object({
 															})
 														),
 													}),
+													contractRateId: zod.int().nullish(),
+													contractRate: zod
+														.union([
+															zod.object({
+																created: zod.iso.datetime({ offset: true }),
+																createdBy: zod.string().nullish(),
+																lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																lastModifiedBy: zod.string().nullish(),
+																id: zod.int(),
+																facilityId: zod.int(),
+																contractId: zod.int(),
+																contractFacility: zod.object({
+																	contractId: zod.int(),
+																	contract: zod.object({
+																		created: zod.iso.datetime({ offset: true }),
+																		createdBy: zod.string().nullish(),
+																		lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																		lastModifiedBy: zod.string().nullish(),
+																		id: zod.int(),
+																		name: zod.string(),
+																		price: zod.number(),
+																		frequency: zod.int(),
+																		startDate: zod.iso.datetime({ offset: true }),
+																		endDate: zod.iso.datetime({ offset: true }),
+																		isActive: zod.boolean(),
+																		isPublic: zod.boolean(),
+																		contractFacilities: zod.array(zod.unknown()),
+																	}),
+																	facilityId: zod.int(),
+																	facility: zod.unknown(),
+																}),
+																description: zod.string(),
+																defaultPrice: zod.number(),
+																validationId: zod.int().nullish(),
+																validation: zod
+																	.union([
+																		zod.object({
+																			id: zod.int(),
+																			name: zod.string(),
+																		}),
+																		zod.null(),
+																	])
+																	.optional(),
+																canPayLater: zod.boolean(),
+																isActive: zod.boolean(),
+																rules: zod.array(
+																	zod.object({
+																		created: zod.iso.datetime({ offset: true }),
+																		createdBy: zod.string().nullish(),
+																		lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																		lastModifiedBy: zod.string().nullish(),
+																		id: zod.int(),
+																		contractRateId: zod.int(),
+																		contractRate: zod.unknown(),
+																		priority: zod.int(),
+																		price: zod.number(),
+																		weekday: zod
+																			.union([
+																				zod.enum({
+																					Sunday: 0,
+																					Monday: 1,
+																					Tuesday: 2,
+																					Wednesday: 3,
+																					Thursday: 4,
+																					Friday: 5,
+																					Saturday: 6,
+																				}),
+																				zod.null(),
+																			])
+																			.optional(),
+																		startTimeFrom: zod.iso.time({}).nullish(),
+																		startTimeBefore: zod.iso.time({}).nullish(),
+																	})
+																),
+															}),
+															zod.null(),
+														])
+														.optional(),
 													price: zod.number(),
 													validationId: zod.int().nullish(),
 													validation: zod
@@ -871,10 +1200,29 @@ export const OutletGetAllResponse = zod.object({
 										lastModified: zod.iso.datetime({ offset: true }).nullish(),
 										lastModifiedBy: zod.string().nullish(),
 										id: zod.string(),
-										resourceId: zod.int().nullish(),
-										resource: zod.union([zod.unknown(), zod.null()]).optional(),
-										facilityId: zod.int().nullish(),
-										facility: zod.union([zod.unknown(), zod.null()]).optional(),
+										resourceId: zod.int(),
+										resource: zod.unknown(),
+										facilityId: zod.int(),
+										facility: zod.unknown(),
+										eventId: zod.int().nullish(),
+										event: zod
+											.union([
+												zod.object({
+													created: zod.iso.datetime({ offset: true }),
+													createdBy: zod.string().nullish(),
+													lastModified: zod.iso.datetime({ offset: true }).nullish(),
+													lastModifiedBy: zod.string().nullish(),
+													id: zod.int(),
+													facilityId: zod.int(),
+													facility: zod.unknown(),
+													name: zod.string(),
+													description: zod.string().nullish(),
+													isActive: zod.boolean(),
+													slots: zod.array(zod.unknown()),
+												}),
+												zod.null(),
+											])
+											.optional(),
 										startDatetime: zod.iso.datetime({ offset: true }),
 										endDatetime: zod.iso.datetime({ offset: true }).nullish(),
 										maxBookings: zod.int(),
@@ -910,6 +1258,84 @@ export const OutletGetAllResponse = zod.object({
 														})
 													),
 												}),
+												contractRateId: zod.int().nullish(),
+												contractRate: zod
+													.union([
+														zod.object({
+															created: zod.iso.datetime({ offset: true }),
+															createdBy: zod.string().nullish(),
+															lastModified: zod.iso.datetime({ offset: true }).nullish(),
+															lastModifiedBy: zod.string().nullish(),
+															id: zod.int(),
+															facilityId: zod.int(),
+															contractId: zod.int(),
+															contractFacility: zod.object({
+																contractId: zod.int(),
+																contract: zod.object({
+																	created: zod.iso.datetime({ offset: true }),
+																	createdBy: zod.string().nullish(),
+																	lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																	lastModifiedBy: zod.string().nullish(),
+																	id: zod.int(),
+																	name: zod.string(),
+																	price: zod.number(),
+																	frequency: zod.int(),
+																	startDate: zod.iso.datetime({ offset: true }),
+																	endDate: zod.iso.datetime({ offset: true }),
+																	isActive: zod.boolean(),
+																	isPublic: zod.boolean(),
+																	contractFacilities: zod.array(zod.unknown()),
+																}),
+																facilityId: zod.int(),
+																facility: zod.unknown(),
+															}),
+															description: zod.string(),
+															defaultPrice: zod.number(),
+															validationId: zod.int().nullish(),
+															validation: zod
+																.union([
+																	zod.object({
+																		id: zod.int(),
+																		name: zod.string(),
+																	}),
+																	zod.null(),
+																])
+																.optional(),
+															canPayLater: zod.boolean(),
+															isActive: zod.boolean(),
+															rules: zod.array(
+																zod.object({
+																	created: zod.iso.datetime({ offset: true }),
+																	createdBy: zod.string().nullish(),
+																	lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																	lastModifiedBy: zod.string().nullish(),
+																	id: zod.int(),
+																	contractRateId: zod.int(),
+																	contractRate: zod.unknown(),
+																	priority: zod.int(),
+																	price: zod.number(),
+																	weekday: zod
+																		.union([
+																			zod.enum({
+																				Sunday: 0,
+																				Monday: 1,
+																				Tuesday: 2,
+																				Wednesday: 3,
+																				Thursday: 4,
+																				Friday: 5,
+																				Saturday: 6,
+																			}),
+																			zod.null(),
+																		])
+																		.optional(),
+																	startTimeFrom: zod.iso.time({}).nullish(),
+																	startTimeBefore: zod.iso.time({}).nullish(),
+																})
+															),
+														}),
+														zod.null(),
+													])
+													.optional(),
 												price: zod.number(),
 												validationId: zod.int().nullish(),
 												validation: zod
@@ -948,32 +1374,25 @@ export const OutletGetAllResponse = zod.object({
 													user: zod
 														.union([
 															zod.object({
-																id: zod.string().describe("Gets or sets the primary key for this user."),
-																userName: zod.string().nullish().describe("Gets or sets the user name for this user."),
-																normalizedUserName: zod.string().nullish().describe("Gets or sets the normalized user name for this user."),
-																email: zod.string().nullish().describe("Gets or sets the email address for this user."),
-																normalizedEmail: zod.string().nullish().describe("Gets or sets the normalized email address for this user."),
-																emailConfirmed: zod.boolean().describe("Gets or sets a flag indicating if a user has confirmed their email address."),
-																passwordHash: zod.string().nullish().describe("Gets or sets a salted and hashed representation of the password for this user."),
-																securityStamp: zod
-																	.string()
-																	.nullish()
-																	.describe("A random value that must change whenever a users credentials change (password changed, login removed)"),
-																concurrencyStamp: zod.string().nullish().describe("A random value that must change whenever a user is persisted to the store"),
-																phoneNumber: zod.string().nullish().describe("Gets or sets a telephone number for the user."),
-																phoneNumberConfirmed: zod.boolean().describe("Gets or sets a flag indicating if a user has confirmed their telephone address."),
-																twoFactorEnabled: zod
-																	.boolean()
-																	.describe("Gets or sets a flag indicating if two factor authentication is enabled for this user."),
-																lockoutEnd: zod.iso
-																	.datetime({ offset: true })
-																	.nullish()
-																	.describe("Gets or sets the date and time, in UTC, when any user lockout ends."),
-																lockoutEnabled: zod.boolean().describe("Gets or sets a flag indicating if the user could be locked out."),
-																accessFailedCount: zod.int().describe("Gets or sets the number of failed login attempts for the current user."),
+																id: zod.string(),
+																userName: zod.string().nullish(),
+																normalizedUserName: zod.string().nullish(),
+																email: zod.string().nullish(),
+																normalizedEmail: zod.string().nullish(),
+																emailConfirmed: zod.boolean(),
+																passwordHash: zod.string().nullish(),
+																securityStamp: zod.string().nullish(),
+																concurrencyStamp: zod.string().nullish(),
+																phoneNumber: zod.string().nullish(),
+																phoneNumberConfirmed: zod.boolean(),
+																twoFactorEnabled: zod.boolean(),
+																lockoutEnd: zod.iso.datetime({ offset: true }).nullish(),
+																lockoutEnabled: zod.boolean(),
+																accessFailedCount: zod.int(),
 																firstName: zod.string(),
 																lastName: zod.string(),
 																picture: zod.string().nullish(),
+																created: zod.iso.datetime({ offset: true }).nullish(),
 																userContracts: zod.array(
 																	zod.object({
 																		created: zod.iso.datetime({ offset: true }),
@@ -1014,19 +1433,16 @@ export const OutletGetAllResponse = zod.object({
 																),
 																userRoles: zod.array(
 																	zod.object({
-																		userId: zod.string().describe("Gets or sets the primary key of the user that is linked to a role."),
-																		roleId: zod.string().describe("Gets or sets the primary key of the role that is linked to the user."),
+																		userId: zod.string(),
+																		roleId: zod.string(),
 																		id: zod.int(),
 																		facilityId: zod.int().nullish(),
 																		facility: zod.union([zod.unknown(), zod.null()]).optional(),
 																		role: zod.object({
-																			id: zod.string().describe("Gets or sets the primary key for this role."),
-																			name: zod.string().nullish().describe("Gets or sets the name for this role."),
-																			normalizedName: zod.string().nullish().describe("Gets or sets the normalized name for this role."),
-																			concurrencyStamp: zod
-																				.string()
-																				.nullish()
-																				.describe("A random value that should change whenever a role is persisted to the store"),
+																			id: zod.string(),
+																			name: zod.string().nullish(),
+																			normalizedName: zod.string().nullish(),
+																			concurrencyStamp: zod.string().nullish(),
 																		}),
 																	})
 																),
@@ -1154,6 +1570,84 @@ export const OutletGetAllResponse = zod.object({
 																		})
 																	),
 																}),
+																contractRateId: zod.int().nullish(),
+																contractRate: zod
+																	.union([
+																		zod.object({
+																			created: zod.iso.datetime({ offset: true }),
+																			createdBy: zod.string().nullish(),
+																			lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																			lastModifiedBy: zod.string().nullish(),
+																			id: zod.int(),
+																			facilityId: zod.int(),
+																			contractId: zod.int(),
+																			contractFacility: zod.object({
+																				contractId: zod.int(),
+																				contract: zod.object({
+																					created: zod.iso.datetime({ offset: true }),
+																					createdBy: zod.string().nullish(),
+																					lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																					lastModifiedBy: zod.string().nullish(),
+																					id: zod.int(),
+																					name: zod.string(),
+																					price: zod.number(),
+																					frequency: zod.int(),
+																					startDate: zod.iso.datetime({ offset: true }),
+																					endDate: zod.iso.datetime({ offset: true }),
+																					isActive: zod.boolean(),
+																					isPublic: zod.boolean(),
+																					contractFacilities: zod.array(zod.unknown()),
+																				}),
+																				facilityId: zod.int(),
+																				facility: zod.unknown(),
+																			}),
+																			description: zod.string(),
+																			defaultPrice: zod.number(),
+																			validationId: zod.int().nullish(),
+																			validation: zod
+																				.union([
+																					zod.object({
+																						id: zod.int(),
+																						name: zod.string(),
+																					}),
+																					zod.null(),
+																				])
+																				.optional(),
+																			canPayLater: zod.boolean(),
+																			isActive: zod.boolean(),
+																			rules: zod.array(
+																				zod.object({
+																					created: zod.iso.datetime({ offset: true }),
+																					createdBy: zod.string().nullish(),
+																					lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																					lastModifiedBy: zod.string().nullish(),
+																					id: zod.int(),
+																					contractRateId: zod.int(),
+																					contractRate: zod.unknown(),
+																					priority: zod.int(),
+																					price: zod.number(),
+																					weekday: zod
+																						.union([
+																							zod.enum({
+																								Sunday: 0,
+																								Monday: 1,
+																								Tuesday: 2,
+																								Wednesday: 3,
+																								Thursday: 4,
+																								Friday: 5,
+																								Saturday: 6,
+																							}),
+																							zod.null(),
+																						])
+																						.optional(),
+																					startTimeFrom: zod.iso.time({}).nullish(),
+																					startTimeBefore: zod.iso.time({}).nullish(),
+																				})
+																			),
+																		}),
+																		zod.null(),
+																	])
+																	.optional(),
 																price: zod.number(),
 																validationId: zod.int().nullish(),
 																validation: zod
@@ -1192,8 +1686,23 @@ export const OutletGetAllResponse = zod.object({
 								lastModified: zod.iso.datetime({ offset: true }).nullish(),
 								lastModifiedBy: zod.string().nullish(),
 								id: zod.string(),
-								resourceId: zod.int().nullish(),
-								resource: zod
+								resourceId: zod.int(),
+								resource: zod.object({
+									created: zod.iso.datetime({ offset: true }),
+									createdBy: zod.string().nullish(),
+									lastModified: zod.iso.datetime({ offset: true }).nullish(),
+									lastModifiedBy: zod.string().nullish(),
+									id: zod.int(),
+									name: zod.string(),
+									facilityId: zod.int(),
+									facility: zod.unknown(),
+									isActive: zod.boolean(),
+									slots: zod.array(zod.unknown()),
+								}),
+								facilityId: zod.int(),
+								facility: zod.unknown(),
+								eventId: zod.int().nullish(),
+								event: zod
 									.union([
 										zod.object({
 											created: zod.iso.datetime({ offset: true }),
@@ -1201,17 +1710,16 @@ export const OutletGetAllResponse = zod.object({
 											lastModified: zod.iso.datetime({ offset: true }).nullish(),
 											lastModifiedBy: zod.string().nullish(),
 											id: zod.int(),
-											name: zod.string(),
 											facilityId: zod.int(),
 											facility: zod.unknown(),
+											name: zod.string(),
+											description: zod.string().nullish(),
 											isActive: zod.boolean(),
 											slots: zod.array(zod.unknown()),
 										}),
 										zod.null(),
 									])
 									.optional(),
-								facilityId: zod.int().nullish(),
-								facility: zod.union([zod.unknown(), zod.null()]).optional(),
 								startDatetime: zod.iso.datetime({ offset: true }),
 								endDatetime: zod.iso.datetime({ offset: true }).nullish(),
 								maxBookings: zod.int(),
@@ -1247,6 +1755,84 @@ export const OutletGetAllResponse = zod.object({
 												})
 											),
 										}),
+										contractRateId: zod.int().nullish(),
+										contractRate: zod
+											.union([
+												zod.object({
+													created: zod.iso.datetime({ offset: true }),
+													createdBy: zod.string().nullish(),
+													lastModified: zod.iso.datetime({ offset: true }).nullish(),
+													lastModifiedBy: zod.string().nullish(),
+													id: zod.int(),
+													facilityId: zod.int(),
+													contractId: zod.int(),
+													contractFacility: zod.object({
+														contractId: zod.int(),
+														contract: zod.object({
+															created: zod.iso.datetime({ offset: true }),
+															createdBy: zod.string().nullish(),
+															lastModified: zod.iso.datetime({ offset: true }).nullish(),
+															lastModifiedBy: zod.string().nullish(),
+															id: zod.int(),
+															name: zod.string(),
+															price: zod.number(),
+															frequency: zod.int(),
+															startDate: zod.iso.datetime({ offset: true }),
+															endDate: zod.iso.datetime({ offset: true }),
+															isActive: zod.boolean(),
+															isPublic: zod.boolean(),
+															contractFacilities: zod.array(zod.unknown()),
+														}),
+														facilityId: zod.int(),
+														facility: zod.unknown(),
+													}),
+													description: zod.string(),
+													defaultPrice: zod.number(),
+													validationId: zod.int().nullish(),
+													validation: zod
+														.union([
+															zod.object({
+																id: zod.int(),
+																name: zod.string(),
+															}),
+															zod.null(),
+														])
+														.optional(),
+													canPayLater: zod.boolean(),
+													isActive: zod.boolean(),
+													rules: zod.array(
+														zod.object({
+															created: zod.iso.datetime({ offset: true }),
+															createdBy: zod.string().nullish(),
+															lastModified: zod.iso.datetime({ offset: true }).nullish(),
+															lastModifiedBy: zod.string().nullish(),
+															id: zod.int(),
+															contractRateId: zod.int(),
+															contractRate: zod.unknown(),
+															priority: zod.int(),
+															price: zod.number(),
+															weekday: zod
+																.union([
+																	zod.enum({
+																		Sunday: 0,
+																		Monday: 1,
+																		Tuesday: 2,
+																		Wednesday: 3,
+																		Thursday: 4,
+																		Friday: 5,
+																		Saturday: 6,
+																	}),
+																	zod.null(),
+																])
+																.optional(),
+															startTimeFrom: zod.iso.time({}).nullish(),
+															startTimeBefore: zod.iso.time({}).nullish(),
+														})
+													),
+												}),
+												zod.null(),
+											])
+											.optional(),
 										price: zod.number(),
 										validationId: zod.int().nullish(),
 										validation: zod
@@ -1285,30 +1871,25 @@ export const OutletGetAllResponse = zod.object({
 											user: zod
 												.union([
 													zod.object({
-														id: zod.string().describe("Gets or sets the primary key for this user."),
-														userName: zod.string().nullish().describe("Gets or sets the user name for this user."),
-														normalizedUserName: zod.string().nullish().describe("Gets or sets the normalized user name for this user."),
-														email: zod.string().nullish().describe("Gets or sets the email address for this user."),
-														normalizedEmail: zod.string().nullish().describe("Gets or sets the normalized email address for this user."),
-														emailConfirmed: zod.boolean().describe("Gets or sets a flag indicating if a user has confirmed their email address."),
-														passwordHash: zod.string().nullish().describe("Gets or sets a salted and hashed representation of the password for this user."),
-														securityStamp: zod
-															.string()
-															.nullish()
-															.describe("A random value that must change whenever a users credentials change (password changed, login removed)"),
-														concurrencyStamp: zod.string().nullish().describe("A random value that must change whenever a user is persisted to the store"),
-														phoneNumber: zod.string().nullish().describe("Gets or sets a telephone number for the user."),
-														phoneNumberConfirmed: zod.boolean().describe("Gets or sets a flag indicating if a user has confirmed their telephone address."),
-														twoFactorEnabled: zod.boolean().describe("Gets or sets a flag indicating if two factor authentication is enabled for this user."),
-														lockoutEnd: zod.iso
-															.datetime({ offset: true })
-															.nullish()
-															.describe("Gets or sets the date and time, in UTC, when any user lockout ends."),
-														lockoutEnabled: zod.boolean().describe("Gets or sets a flag indicating if the user could be locked out."),
-														accessFailedCount: zod.int().describe("Gets or sets the number of failed login attempts for the current user."),
+														id: zod.string(),
+														userName: zod.string().nullish(),
+														normalizedUserName: zod.string().nullish(),
+														email: zod.string().nullish(),
+														normalizedEmail: zod.string().nullish(),
+														emailConfirmed: zod.boolean(),
+														passwordHash: zod.string().nullish(),
+														securityStamp: zod.string().nullish(),
+														concurrencyStamp: zod.string().nullish(),
+														phoneNumber: zod.string().nullish(),
+														phoneNumberConfirmed: zod.boolean(),
+														twoFactorEnabled: zod.boolean(),
+														lockoutEnd: zod.iso.datetime({ offset: true }).nullish(),
+														lockoutEnabled: zod.boolean(),
+														accessFailedCount: zod.int(),
 														firstName: zod.string(),
 														lastName: zod.string(),
 														picture: zod.string().nullish(),
+														created: zod.iso.datetime({ offset: true }).nullish(),
 														userContracts: zod.array(
 															zod.object({
 																created: zod.iso.datetime({ offset: true }),
@@ -1349,19 +1930,16 @@ export const OutletGetAllResponse = zod.object({
 														),
 														userRoles: zod.array(
 															zod.object({
-																userId: zod.string().describe("Gets or sets the primary key of the user that is linked to a role."),
-																roleId: zod.string().describe("Gets or sets the primary key of the role that is linked to the user."),
+																userId: zod.string(),
+																roleId: zod.string(),
 																id: zod.int(),
 																facilityId: zod.int().nullish(),
 																facility: zod.union([zod.unknown(), zod.null()]).optional(),
 																role: zod.object({
-																	id: zod.string().describe("Gets or sets the primary key for this role."),
-																	name: zod.string().nullish().describe("Gets or sets the name for this role."),
-																	normalizedName: zod.string().nullish().describe("Gets or sets the normalized name for this role."),
-																	concurrencyStamp: zod
-																		.string()
-																		.nullish()
-																		.describe("A random value that should change whenever a role is persisted to the store"),
+																	id: zod.string(),
+																	name: zod.string().nullish(),
+																	normalizedName: zod.string().nullish(),
+																	concurrencyStamp: zod.string().nullish(),
 																}),
 															})
 														),
@@ -1489,6 +2067,84 @@ export const OutletGetAllResponse = zod.object({
 																})
 															),
 														}),
+														contractRateId: zod.int().nullish(),
+														contractRate: zod
+															.union([
+																zod.object({
+																	created: zod.iso.datetime({ offset: true }),
+																	createdBy: zod.string().nullish(),
+																	lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																	lastModifiedBy: zod.string().nullish(),
+																	id: zod.int(),
+																	facilityId: zod.int(),
+																	contractId: zod.int(),
+																	contractFacility: zod.object({
+																		contractId: zod.int(),
+																		contract: zod.object({
+																			created: zod.iso.datetime({ offset: true }),
+																			createdBy: zod.string().nullish(),
+																			lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																			lastModifiedBy: zod.string().nullish(),
+																			id: zod.int(),
+																			name: zod.string(),
+																			price: zod.number(),
+																			frequency: zod.int(),
+																			startDate: zod.iso.datetime({ offset: true }),
+																			endDate: zod.iso.datetime({ offset: true }),
+																			isActive: zod.boolean(),
+																			isPublic: zod.boolean(),
+																			contractFacilities: zod.array(zod.unknown()),
+																		}),
+																		facilityId: zod.int(),
+																		facility: zod.unknown(),
+																	}),
+																	description: zod.string(),
+																	defaultPrice: zod.number(),
+																	validationId: zod.int().nullish(),
+																	validation: zod
+																		.union([
+																			zod.object({
+																				id: zod.int(),
+																				name: zod.string(),
+																			}),
+																			zod.null(),
+																		])
+																		.optional(),
+																	canPayLater: zod.boolean(),
+																	isActive: zod.boolean(),
+																	rules: zod.array(
+																		zod.object({
+																			created: zod.iso.datetime({ offset: true }),
+																			createdBy: zod.string().nullish(),
+																			lastModified: zod.iso.datetime({ offset: true }).nullish(),
+																			lastModifiedBy: zod.string().nullish(),
+																			id: zod.int(),
+																			contractRateId: zod.int(),
+																			contractRate: zod.unknown(),
+																			priority: zod.int(),
+																			price: zod.number(),
+																			weekday: zod
+																				.union([
+																					zod.enum({
+																						Sunday: 0,
+																						Monday: 1,
+																						Tuesday: 2,
+																						Wednesday: 3,
+																						Thursday: 4,
+																						Friday: 5,
+																						Saturday: 6,
+																					}),
+																					zod.null(),
+																				])
+																				.optional(),
+																			startTimeFrom: zod.iso.time({}).nullish(),
+																			startTimeBefore: zod.iso.time({}).nullish(),
+																		})
+																	),
+																}),
+																zod.null(),
+															])
+															.optional(),
 														price: zod.number(),
 														validationId: zod.int().nullish(),
 														validation: zod

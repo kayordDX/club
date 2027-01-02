@@ -4,9 +4,9 @@
  * Club.Api
  * OpenAPI spec version: v1
  */
-import type { OutletBasicDTO, OutletDTO, OutletGetAllParams, PaginatedListOfOutlet } from "./server.schemas";
+import type { OutletBasicDTO, OutletDTO, OutletGetAllParams, PaginatedListOfOutlet } from "./server.schemas.ts";
 
-import { customServerInstance } from "../client";
+import { customServerInstance } from "../client.ts";
 
 export const getOutletGetBasicUrl = (slug: string) => {
 	return `/outlet/basic/${slug}`;

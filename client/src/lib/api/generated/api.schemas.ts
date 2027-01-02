@@ -334,6 +334,24 @@ export interface FacilityType {
 	name: string;
 }
 
+export interface Event {
+	created: string;
+	/** @nullable */
+	createdBy?: string | null;
+	/** @nullable */
+	lastModified?: string | null;
+	/** @nullable */
+	lastModifiedBy?: string | null;
+	id: number;
+	facilityId: number;
+	facility: Facility;
+	name: string;
+	/** @nullable */
+	description?: string | null;
+	isActive: boolean;
+	slots: Slot[];
+}
+
 export interface ContractFacility {
 	contractId: number;
 	contract: Contract;
@@ -365,6 +383,60 @@ export interface Validation {
 	name: string;
 }
 
+export type DayOfWeek = (typeof DayOfWeek)[keyof typeof DayOfWeek];
+
+export const DayOfWeek = {
+	Sunday: 0,
+	Monday: 1,
+	Tuesday: 2,
+	Wednesday: 3,
+	Thursday: 4,
+	Friday: 5,
+	Saturday: 6,
+} as const;
+
+export interface ContractRateRule {
+	created: string;
+	/** @nullable */
+	createdBy?: string | null;
+	/** @nullable */
+	lastModified?: string | null;
+	/** @nullable */
+	lastModifiedBy?: string | null;
+	id: number;
+	contractRateId: number;
+	contractRate: ContractRate;
+	priority: number;
+	price: number;
+	weekday?: DayOfWeek | null;
+	/** @nullable */
+	startTimeFrom?: string | null;
+	/** @nullable */
+	startTimeBefore?: string | null;
+}
+
+export interface ContractRate {
+	created: string;
+	/** @nullable */
+	createdBy?: string | null;
+	/** @nullable */
+	lastModified?: string | null;
+	/** @nullable */
+	lastModifiedBy?: string | null;
+	id: number;
+	facilityId: number;
+	contractId: number;
+	contractFacility: ContractFacility;
+	description: string;
+	defaultPrice: number;
+	/** @nullable */
+	validationId?: number | null;
+	validation?: Validation | null;
+	canPayLater: boolean;
+	isActive: boolean;
+	rules: ContractRateRule[];
+}
+
 export interface SlotContract {
 	created: string;
 	/** @nullable */
@@ -378,6 +450,9 @@ export interface SlotContract {
 	slot: Slot;
 	contractId: number;
 	contract: Contract;
+	/** @nullable */
+	contractRateId?: number | null;
+	contractRate?: ContractRate | null;
 	price: number;
 	/** @nullable */
 	validationId?: number | null;
@@ -425,29 +500,17 @@ export interface UserContract {
 }
 
 export interface Role {
-	/** Gets or sets the primary key for this role. */
 	id: string;
-	/**
-	 * Gets or sets the name for this role.
-	 * @nullable
-	 */
+	/** @nullable */
 	name?: string | null;
-	/**
-	 * Gets or sets the normalized name for this role.
-	 * @nullable
-	 */
+	/** @nullable */
 	normalizedName?: string | null;
-	/**
-	 * A random value that should change whenever a role is persisted to the store
-	 * @nullable
-	 */
+	/** @nullable */
 	concurrencyStamp?: string | null;
 }
 
 export interface UserRole {
-	/** Gets or sets the primary key of the user that is linked to a role. */
 	userId: string;
-	/** Gets or sets the primary key of the role that is linked to the user. */
 	roleId: string;
 	id: number;
 	/** @nullable */
@@ -523,67 +586,36 @@ export interface Wallet {
 }
 
 export interface User {
-	/** Gets or sets the primary key for this user. */
 	id: string;
-	/**
-	 * Gets or sets the user name for this user.
-	 * @nullable
-	 */
+	/** @nullable */
 	userName?: string | null;
-	/**
-	 * Gets or sets the normalized user name for this user.
-	 * @nullable
-	 */
+	/** @nullable */
 	normalizedUserName?: string | null;
-	/**
-	 * Gets or sets the email address for this user.
-	 * @nullable
-	 */
+	/** @nullable */
 	email?: string | null;
-	/**
-	 * Gets or sets the normalized email address for this user.
-	 * @nullable
-	 */
+	/** @nullable */
 	normalizedEmail?: string | null;
-	/** Gets or sets a flag indicating if a user has confirmed their email address. */
 	emailConfirmed: boolean;
-	/**
-	 * Gets or sets a salted and hashed representation of the password for this user.
-	 * @nullable
-	 */
+	/** @nullable */
 	passwordHash?: string | null;
-	/**
-	 * A random value that must change whenever a users credentials change (password changed, login removed)
-	 * @nullable
-	 */
+	/** @nullable */
 	securityStamp?: string | null;
-	/**
-	 * A random value that must change whenever a user is persisted to the store
-	 * @nullable
-	 */
+	/** @nullable */
 	concurrencyStamp?: string | null;
-	/**
-	 * Gets or sets a telephone number for the user.
-	 * @nullable
-	 */
+	/** @nullable */
 	phoneNumber?: string | null;
-	/** Gets or sets a flag indicating if a user has confirmed their telephone address. */
 	phoneNumberConfirmed: boolean;
-	/** Gets or sets a flag indicating if two factor authentication is enabled for this user. */
 	twoFactorEnabled: boolean;
-	/**
-	 * Gets or sets the date and time, in UTC, when any user lockout ends.
-	 * @nullable
-	 */
+	/** @nullable */
 	lockoutEnd?: string | null;
-	/** Gets or sets a flag indicating if the user could be locked out. */
 	lockoutEnabled: boolean;
-	/** Gets or sets the number of failed login attempts for the current user. */
 	accessFailedCount: number;
 	firstName: string;
 	lastName: string;
 	/** @nullable */
 	picture?: string | null;
+	/** @nullable */
+	created?: string | null;
 	userContracts: UserContract[];
 	userRoles: UserRole[];
 	wallet?: Wallet | null;
@@ -655,12 +687,13 @@ export interface Slot {
 	/** @nullable */
 	lastModifiedBy?: string | null;
 	id: string;
+	resourceId: number;
+	resource: Resource;
+	facilityId: number;
+	facility: Facility;
 	/** @nullable */
-	resourceId?: number | null;
-	resource?: Resource | null;
-	/** @nullable */
-	facilityId?: number | null;
-	facility?: Facility | null;
+	eventId?: number | null;
+	event?: Event | null;
 	startDatetime: string;
 	/** @nullable */
 	endDatetime?: string | null;
@@ -1406,25 +1439,15 @@ export type SlotGetAllParams = {
 };
 
 export type OutletGetAllParams = {
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
 	search?: string | null;
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
 	sorts?: string | null;
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
 	filters?: string | null;
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
 	page?: number | null;
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
 	pageSize?: number | null;
 };
 
@@ -1433,21 +1456,15 @@ export type ExampleVerifyParams = {
 };
 
 export type BookingGetUserParams = {
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
+	scope?: string | null;
+	/** @nullable */
 	sorts?: string | null;
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
 	filters?: string | null;
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
 	page?: number | null;
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
 	pageSize?: number | null;
 };
 
@@ -1465,27 +1482,17 @@ export type AdminBookingSearchCustomerParams = {
 
 export type AdminBookingGetOptionsParams = {
 	slotId: string;
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
 	userId?: string | null;
 };
 
 export type AdminBookingGetAllParams = {
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
 	sorts?: string | null;
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
 	filters?: string | null;
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
 	page?: number | null;
-	/**
-	 * @nullable
-	 */
+	/** @nullable */
 	pageSize?: number | null;
 };

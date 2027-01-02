@@ -4,9 +4,9 @@
  * Club.Api
  * OpenAPI spec version: v1
  */
-import type { Extra } from "./server.schemas";
+import type { Extra } from "./server.schemas.ts";
 
-import { customServerInstance } from "../client";
+import { customServerInstance } from "../client.ts";
 
 export const getExtraGetFacilityUrl = (facilityId: number) => {
 	return `/extra/facility/${facilityId}`;

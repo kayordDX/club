@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: test-client-${{ github.ref }}
   cancel-in-progress: true
@@ -13,6 +16,7 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -30,8 +34,16 @@ jobs:
         working-directory: client
         run: pnpm lint
 
+      - name: Generated API drift
+        working-directory: client
+        run: pnpm run api:check
+
+      - name: Documentation links
+        run: node tools/check-docs.mjs
+
   unit:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -66,6 +78,7 @@ jobs:
           - booking-payments.spec.ts
           - payment-results.spec.ts
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v6

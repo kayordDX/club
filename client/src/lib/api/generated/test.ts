@@ -4,7 +4,7 @@
  * Club.Api
  * OpenAPI spec version: v1
  */
-import type { ErrorResponse, InternalErrorResponse, TestParams, TestResponse } from "./api.schemas";
+import type { ErrorResponse, InternalErrorResponse, TestParams, TestResponse } from "./api.schemas.ts";
 
 export type testAnotherResponse204 = {
 	data: void;

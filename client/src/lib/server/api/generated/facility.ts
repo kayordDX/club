@@ -4,9 +4,9 @@
  * Club.Api
  * OpenAPI spec version: v1
  */
-import type { FacilityDTO, FacilityPaymentMethodsResponse } from "./server.schemas";
+import type { FacilityDTO, FacilityPaymentMethodsResponse } from "./server.schemas.ts";
 
-import { customServerInstance } from "../client";
+import { customServerInstance } from "../client.ts";
 
 export const getFacilityPaymentMethodsUrl = (facilityId: number) => {
 	return `/facility/${facilityId}/payment-methods`;
