@@ -84,7 +84,7 @@
 
 	function chooseSlot(id: string) {
 		if (busy) return;
-		const slot = slots.data?.find((slot) => slot.id === id);
+		const slot = slots.data?.find((candidate) => candidate.id === id);
 		if (!slot || !slot.isEnabled) return;
 		destination = { id: slot.id, startDatetime: slot.startDatetime, endDatetime: slot.endDatetime };
 	}

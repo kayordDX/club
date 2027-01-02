@@ -18,15 +18,15 @@ async function checkout(page: Page, amount = "30") {
 			headers: { authorization: "Bearer payment-test-token" },
 			data: { providerName: "payfast", amount: Number(amount) },
 		});
-		const checkout = await response.json();
+		const initiated = await response.json();
 		await page.evaluate(
 			({ transactionId, returnUrl }) => {
 				sessionStorage.setItem("payment-booking:" + transactionId, "44");
 				sessionStorage.setItem("payment-return:" + transactionId, JSON.stringify({ transactionId, bookingId: 44, admin: { facilityId: 1, returnUrl } }));
 			},
-			{ transactionId: checkout.transactionId, returnUrl: adminUrl }
+			{ transactionId: initiated.transactionId, returnUrl: adminUrl }
 		);
-		await page.goto(checkout.redirectUrl);
+		await page.goto(initiated.redirectUrl);
 	} else {
 		await expect(payments(page).getByLabel("Payment amount")).toHaveCount(0);
 		await payments(page).getByRole("radio", { name: "Payfast" }).click();

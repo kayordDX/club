@@ -25,7 +25,7 @@
 	const availabilityLabel = (minimum: number) => (minimum === 1 ? "Available only" : `${minimum}+ ${placeLabel} available`);
 	const isBookable = (slot: ScheduleSlot) => slot.isAvailable && slot.isEnabled && slot.total > slot.booked;
 	const resourceName = (slot: ScheduleSlot) => slot.resourceName?.trim() || "Other";
-	const resources = $derived([...new Set(slots.map(resourceName))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
+	const resources = $derived([...new Set(slots.map(resourceName))].toSorted((a, b) => a.localeCompare(b, undefined, { numeric: true })));
 	// A different day or facility may no longer offer the selected resource.
 	const activeResource = $derived(selectedResource !== null && resources.includes(selectedResource) ? selectedResource : null);
 	const filteredSlots = $derived(

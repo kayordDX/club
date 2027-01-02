@@ -208,7 +208,7 @@ it("refreshes balances and attempts after settlement", async () => {
 		amountOutstanding: 0,
 		amountAvailable: 0,
 		isPaid: true,
-		payments: balance.payments.map((attempt) => ({ ...attempt, paymentStatus: "Success" })),
+		payments: balance.payments.map((attempt) => Object.assign({}, attempt, { paymentStatus: "Success" })),
 	};
 	await page.getByRole("button", { name: "Refresh payments" }).click();
 	await expect.element(page.getByText("This booking is fully paid.")).toBeVisible();

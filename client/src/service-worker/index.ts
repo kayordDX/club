@@ -10,24 +10,23 @@ const CACHE = `cache-${version}`;
 const resolveManifestPath = resolve as (path: string) => string;
 const ASSETS = [...immutable.map((asset) => resolveManifestPath(asset.path)), ...assets.map((asset) => resolveManifestPath(asset.path))];
 
-self.addEventListener("install", (event) => {
-	// Create a new cache and add all files to it
-	async function addFilesToCache() {
-		const cache = await caches.open(CACHE);
-		await cache.addAll(ASSETS);
-	}
+// Create a new cache and add all files to it
+async function addFilesToCache() {
+	const cache = await caches.open(CACHE);
+	await cache.addAll(ASSETS);
+}
 
+// Remove previous cached data from disk
+async function deleteOldCaches() {
+	const keys = await caches.keys();
+	await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+}
+
+self.addEventListener("install", (event) => {
 	event.waitUntil(addFilesToCache());
 });
 
 self.addEventListener("activate", (event) => {
-	// Remove previous cached data from disk
-	async function deleteOldCaches() {
-		for (const key of await caches.keys()) {
-			if (key !== CACHE) await caches.delete(key);
-		}
-	}
-
 	event.waitUntil(deleteOldCaches());
 });
 

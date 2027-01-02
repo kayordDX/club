@@ -16,7 +16,7 @@
 
 	const resourceName = (slot: ScheduleSlot) => slot.resourceName?.trim() || "Other";
 
-	const sortedSlots = $derived([...slots].sort((a, b) => new Date(a.startDatetime).getTime() - new Date(b.startDatetime).getTime()));
+	const sortedSlots = $derived(slots.toSorted((a, b) => new Date(a.startDatetime).getTime() - new Date(b.startDatetime).getTime()));
 	const times = $derived([
 		...new Map(
 			sortedSlots.map((slot) => [
@@ -29,7 +29,7 @@
 			])
 		).values(),
 	]);
-	const resources = $derived([...new Set(sortedSlots.map(resourceName))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
+	const resources = $derived([...new Set(sortedSlots.map(resourceName))].toSorted((a, b) => a.localeCompare(b, undefined, { numeric: true })));
 	const slotMap = $derived(new Map(sortedSlots.map((slot) => [`${resourceName(slot)}|${slot.startDatetime}`, slot])));
 
 	const availableCount = (slot: ScheduleSlot) => Math.max(0, slot.total - slot.booked);

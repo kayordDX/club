@@ -136,8 +136,8 @@ sources = [
 output = "summary"
 
 [tasks."check:client:lint"]
-description = "Lint client with rsvelte (oxlint)"
-run = "pnpm --dir client exec rsvelte lint"
+description = "Check client formatting and lint with pnpm lint"
+run = "pnpm --dir client run lint"
 sources = [
     "client/**/*.js",
     "client/**/*.mjs",
@@ -148,6 +148,10 @@ sources = [
     "client/*.mjs",
     "client/*.cjs",
     "client/*.ts",
+    "client/.oxfmtrc.json",
+    "client/.prettierignore",
+    "client/package.json",
+    "client/pnpm-lock.yaml",
     "!client/node_modules/**",
     "!client/.svelte-kit/**",
     "!client/build/**",
